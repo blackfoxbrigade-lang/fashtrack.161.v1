@@ -255,7 +255,9 @@ function zoomChip() {
 }
 function overlays() { renderLayers() }
 // Programmatic camera moves do not fire onZoom in globe.gl 2.46, so refresh the zoom level when a move ends.
-function fly(lat, lng, altitude, ms) { g.pointOfView({ lat, lng, altitude }, ms); setTimeout(() => { const p = g.pointOfView(); POV = p; ALT = p.altitude; updateLevel() }, (ms || 0) + 80) }
+function fly(lat, lng, altitude, ms) {
+  if (altitude < 1.4) { ct.autoRotate = false; const r = $("#cr"); if (r) r.checked = false }   // otherwise the place drifts out of view
+  g.pointOfView({ lat, lng, altitude }, ms); setTimeout(() => { const p = g.pointOfView(); POV = p; ALT = p.altitude; updateLevel() }, (ms || 0) + 80) }
 window.__wwam = { pov: (lat, lng, altitude, ms) => fly(lat, lng, altitude, ms || 0), state: () => ({ LEVEL, FOCUS, ALT, TILES }) };   // used by the live check
 /* ---------- globe imagery: real NASA mosaic if available, generated texture otherwise; live day/night ---------- */
 const SMALL = matchMedia("(max-width: 820px)").matches, W = SMALL ? 2048 : 4096, HT = W / 2;
