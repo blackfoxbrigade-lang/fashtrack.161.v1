@@ -93,8 +93,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.unroute("**/data/events.json");
 
   // zoom levels: country -> province -> city, driven through the globe's zoom callback
-  await pg.goto("about:blank"); await pg.goto(base + "#/map"); await pg.waitForSelector("#bar.ok, #bar.stale");
-  const zoom = (lat, lng, altitude) => pg.evaluate(a => window.__globe.calls.onZoom[0](a), { lat, lng, altitude });
+  await pg.goto("about:blank"); await pg.goto(base + "#/map"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(1200);
+  const zoom = (lat, lng, altitude) => pg.evaluate(a => { window.__globe.pov = a; window.__globe.calls.onZoom[0](a) }, { lat, lng, altitude });
   const lastPolys = () => pg.evaluate(() => { const c = window.__globe.calls.polygonsData; return c[c.length - 1].length });
   const lastPts = () => pg.evaluate(() => { const c = window.__globe.calls.pointsData; return c[c.length - 1] });
   await zoom(31.5, 72, 1.0); await pg.waitForTimeout(700);

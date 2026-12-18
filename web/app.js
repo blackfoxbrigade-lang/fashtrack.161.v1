@@ -75,7 +75,7 @@ function home() {
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
 }
 function openCountry(id, tab) {
-  go("map"); if (CEN[id] && !QUIET) g.pointOfView({ lat: CEN[id][1], lng: CEN[id][0], altitude: .9 }, 900);
+  go("map"); if (CEN[id] && !QUIET) fly(CEN[id][1], CEN[id][0], .9, 900);
   if (FOCUS !== id) { FOCUS = id; loadCountryGeo(id).then(renderLayers) }
   tab = tab || "Overview"; const c = D.c[id], name = cname(id);
   if (!c) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div><h2>${esc(name)}</h2><div class="lvl">Country</div><p>No assessment yet. There is no baseline or enough recent coverage for this country.</p>`; return }
@@ -106,7 +106,7 @@ async function openPlace(id, c3) {
   const kind = p ? p.kind : o.k, name = p ? p.name : o.n, lat = p ? p.lat : o.lat, lng = p ? p.lng : o.lng;
   const parent = p ? p.parent : (o.a || null), parentName = parent ? ((PL[parent] && PL[parent].name) || (ALLP[parent] && ALLP[parent].n) || "") : "";
   const country = cname(c3), c = D.c[c3];
-  if (!QUIET) g.pointOfView({ lat, lng, altitude: kind === "city" ? .1 : .38 }, 900);
+  if (!QUIET) fly(lat, lng, kind === "city" ? .1 : .38, 900);
   // cities inside a province: scored first, then by population
   const kids = kind === "province" ? (GEO.places[c3] || []).filter(x => x.k === "city" && x.a === id)
     .map(x => ({ x, s: PL[x.id] })).sort((a, b) => (b.s ? 1e9 + b.s.pressure : b.x.p) - (a.s ? 1e9 + a.s.pressure : a.x.p)).slice(0, 15) : [];
@@ -122,7 +122,7 @@ async function openPlace(id, c3) {
   renderLayers();
 }
 function openEntity(id) {
-  go("map"); const e = ENT[id]; if (CEN[e.iso3] && !QUIET) g.pointOfView({ lat: CEN[e.iso3][1], lng: CEN[e.iso3][0], altitude: 1.3 }, 900);
+  go("map"); const e = ENT[id]; if (CEN[e.iso3] && !QUIET) fly(CEN[e.iso3][1], CEN[e.iso3][0], 1.3, 900);
   const ctry = D.c[e.iso3];
   $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › <a href="#/c/${esc(e.iso3)}">${esc(e.country)}</a> › ${esc(e.name)}</div>${shareBtn()}
   <h2>${esc(e.name)}</h2><div class="lvl"><span class="tag">${esc(KIND[e.type] || e.type)}</span> ${e.status && e.status !== "active" ? `<span class="tag">${esc(e.status)}</span>` : ""} ${e.type === "person" ? esc(e.public_role) : ""}</div>
@@ -166,7 +166,7 @@ const g = Globe()($("#gl")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7
   .ringLat(d => d.la).ringLng(d => d.lo).ringColor(() => t => `rgba(217,83,79,${1 - t})`).ringMaxRadius(5).ringPropagationSpeed(2).ringRepeatPeriod(1600);
 g.globeMaterial().color.set("#0b2230");
 let QUIET = false;
-const view0 = () => { if (!QUIET) g.pointOfView({ lat: 25, lng: 20, altitude: 2.4 }, 900) };
+const view0 = () => { if (!QUIET) fly(25, 20, 2.4, 900) };
 function fit() { const e = $("#gl"); g.width(e.clientWidth).height(e.clientHeight) }
 new ResizeObserver(fit).observe($("#gl")); fit();
 function centroid(f) {
@@ -254,7 +254,9 @@ function zoomChip() {
   el.innerHTML = `<span class="zl">${{ world: "World", country: "Country", province: "State / province", city: "City" }[LEVEL]}</span> ${parts.join(" › ")}`;
 }
 function overlays() { renderLayers() }
-window.__wwam = { pov: (lat, lng, altitude, ms) => g.pointOfView({ lat, lng, altitude }, ms || 0), state: () => ({ LEVEL, FOCUS, ALT, TILES }) };   // used by the live check
+// Programmatic camera moves do not fire onZoom in globe.gl 2.46, so refresh the zoom level when a move ends.
+function fly(lat, lng, altitude, ms) { g.pointOfView({ lat, lng, altitude }, ms); setTimeout(() => { const p = g.pointOfView(); POV = p; ALT = p.altitude; updateLevel() }, (ms || 0) + 80) }
+window.__wwam = { pov: (lat, lng, altitude, ms) => fly(lat, lng, altitude, ms || 0), state: () => ({ LEVEL, FOCUS, ALT, TILES }) };   // used by the live check
 /* ---------- globe imagery: real NASA mosaic if available, generated texture otherwise; live day/night ---------- */
 const SMALL = matchMedia("(max-width: 820px)").matches, W = SMALL ? 2048 : 4096, HT = W / 2;
 const cv = document.createElement("canvas"); cv.width = W; cv.height = HT;

@@ -18,6 +18,7 @@ window.__globe={calls:{}};
     el.innerHTML = ""; const c = document.createElement("canvas"); el.appendChild(c); el.setAttribute("data-globe-stub","1");
     const g=new Proxy(function(){},{get(_,k){
       if(k==="globeMaterial")return()=>mat; if(k==="controls")return()=>ctl;
+      if(k==="pointOfView")return function(a){ if(a){ window.__globe.pov=Object.assign({},window.__globe.pov||{},a); rec(k,a); return g } return Object.assign({lat:0,lng:0,altitude:2.5},window.__globe.pov) };
       return function(...a){ if(a.length)rec(k,a[0]); return a.length?g:(()=>{}) } }});
     return g; } };
 })();`;
