@@ -23,6 +23,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
       kb_total: kb(() => true), kb_data: kb(r => r.name.includes("/data/")), kb_imagery: kb(r => r.name.includes("/imagery/")), kb_libs: kb(r => r.name.includes("jsdelivr")) };
   });
   console.log("perf:", JSON.stringify(perf));
+  // a second day/night update should reuse the texture (no JPEG re-encode)
+  await pg.evaluate(() => { const c = document.querySelector("#cn"); c.checked = false; c.dispatchEvent(new Event("change")); c.checked = true; c.dispatchEvent(new Event("change")); });
+  await pg.waitForTimeout(500);
+  const p2 = await pg.evaluate(() => ({ mode: window.__perf.paint_mode, ms: window.__perf.paint_ms }));
+  console.log("repaint:", JSON.stringify(p2));
+  ok(p2.mode === "texture", "day/night repaint updates the texture in place");
+  await pg.waitForTimeout(4000);
+  await pg.screenshot({ path: shots + "/live-repaint.png", timeout: 120000 });
   ok(await pg.locator("#bar .live-dot").count() === 1, "live indicator shown");
   const n = await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => Object.keys(j.countries).length));
   ok(n >= 80, "countries.json has " + n + " countries");

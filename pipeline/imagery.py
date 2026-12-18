@@ -55,7 +55,7 @@ def build(w=4096, h=2048):
         mask = a.convert("L").point(lambda p: 255 if p > 4 else 0)  # black = swath gap or polar night
         out = Image.composite(a, b, mask)
         buf = io.BytesIO()
-        out.save(buf, "JPEG", quality=85, optimize=True)
+        out.save(buf, "JPEG", quality=80, optimize=True, progressive=True)
         return buf.getvalue(), {"layer": layer, "date": day, "note": "daily mosaic, gaps filled from Blue Marble"}
     except Exception as e:
         log("compositing skipped:", e)

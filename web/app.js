@@ -171,8 +171,12 @@ function paint() {
     for (let y = 0; y < MH; y++) { const la = (90 - (y + .5) / MH * 180) * r, a = Math.sin(la) * sd, b = Math.cos(la) * cd; for (let x = 0; x < MW; x++) { const f = ss(-.1, .1, a + b * Math.cos(((x + .5) / MW * 360 - 180 - s.lng) * r)), i = (y * MW + x) * 4; d[i] = 3; d[i + 1] = 9; d[i + 2] = 22; d[i + 3] = (1 - f) * 220 } }
     m.putImageData(o, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(mcv, 0, 0, W, HT);
   }
-  g.globeImageUrl(cv.toDataURL("image/jpeg", .9)); PERF.paint_ms = Math.round(performance.now() - t0);
+  // After the first upload, update the globe's existing texture in place: no JPEG re-encode, no reload.
+  const tex = TEX();
+  if (tex) { tex.image = cv; tex.needsUpdate = true } else g.globeImageUrl(cv.toDataURL("image/jpeg", .9));
+  PERF.paint_ms = Math.round(performance.now() - t0); PERF.paint_mode = tex ? "texture" : "dataurl";
 }
+function TEX() { try { const m = g.globeMaterial().map; return m && m.image ? m : null } catch (e) { return null } }
 const PERF = {}; window.__perf = PERF;
 function generated() {
   const c = cv.getContext("2d"), gr = c.createLinearGradient(0, 0, 0, HT); gr.addColorStop(0, "#0f3a55"); gr.addColorStop(.5, "#0a3a5e"); gr.addColorStop(1, "#0f3a55"); c.fillStyle = gr; c.fillRect(0, 0, W, HT); c.fillStyle = "#4b6b45";
@@ -180,10 +184,14 @@ function generated() {
   bcv.getContext("2d").drawImage(cv, 0, 0); base = true; paint(); $("#imgnote").textContent = "Imagery: generated fallback (real imagery not found)";
 }
 function loadImagery() {
-  const im = new Image(); im.crossOrigin = "anonymous";
-  im.onload = () => { bcv.getContext("2d").drawImage(im, 0, 0, W, HT); base = true; PERF.imagery_ms = Math.round(performance.now() - PERF.t_img); paint(); const d = D.img && D.img.date; $("#imgnote").textContent = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS." };
-  im.onerror = () => { if (LAND.length) generated() };
-  PERF.t_img = performance.now(); im.src = (SMALL ? "imagery/earth-2k.jpg?" : "imagery/earth.jpg?") + Math.floor(Date.now() / 3.6e6);
+  // Small image first (fast first paint), then full resolution on large screens. Canvas size never changes.
+  const d = D.img && D.img.date, credit = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS.";
+  const v = Math.floor(Date.now() / 3.6e6);
+  const get = (src, next) => { const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { bcv.getContext("2d").drawImage(im, 0, 0, W, HT); base = true; if (!PERF.imagery_ms) PERF.imagery_ms = Math.round(performance.now() - PERF.t_img); paint(); $("#imgnote").textContent = credit; if (next) next() };
+    im.onerror = () => { if (!base && LAND.length) generated() }; im.src = src };
+  PERF.t_img = performance.now();
+  get("imagery/earth-2k.jpg?" + v, SMALL ? null : () => setTimeout(() => get("imagery/earth.jpg?" + v, null), 300));
 }
 
 /* ---------- boot ---------- */

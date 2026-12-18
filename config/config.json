@@ -162,7 +162,7 @@
     }
   ],
   "gdelt": {
-    "enabled": true,
+    "enabled": false,
     "timespan": "6h",
     "queries": [
       "(\"state of emergency\" OR \"emergency decree\" OR \"martial law\" OR \"suspends constitution\")",
