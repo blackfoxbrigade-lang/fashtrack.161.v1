@@ -21,7 +21,10 @@ DEFAULT_MODEL = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"
 
 class Scorer:
     def __init__(self, model=None, batch=32):
+        import torch
         from transformers import pipeline   # imported lazily: optional dependency
+        torch.set_num_threads(max(1, os.cpu_count() or 1))
+        log("nli: torch", torch.__version__, "threads", torch.get_num_threads())
         self.model = model or os.environ.get("WWAM_NLI_MODEL") or DEFAULT_MODEL
         self.pipe = pipeline("zero-shot-classification", model=self.model, device=-1)
         self.batch = batch
@@ -33,7 +36,7 @@ class Scorer:
         out = []
         for i in range(0, len(titles), self.batch):
             chunk = titles[i:i + self.batch]
-            res = self.pipe(chunk, candidate_labels=self.labels, hypothesis_template="{}", multi_label=True, batch_size=self.batch)
+            res = self.pipe(chunk, candidate_labels=self.labels, hypothesis_template="{}", multi_label=True)
             if isinstance(res, dict):
                 res = [res]
             for r in res:

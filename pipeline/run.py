@@ -70,6 +70,7 @@ def run(args):
     nli_cfg = cfg.get("nli", {})
     scorer = nli.load_scorer(nli_cfg) if net or nli_cfg.get("offline_ok") else None
     new_events = []
+    t_cls = time.time()
     for it in raw:
         iid = it.get("id") or hashlib.sha1(it["url"].encode()).hexdigest()[:16]
         it["id"] = iid
@@ -78,17 +79,21 @@ def run(args):
         ev = classify.classify(it, allow_weak=llm_on, gaz=gaz, candidates=scorer is not None)
         if ev:
             new_events.append(ev)
+    log(f"classified {len(raw)} raw items in {time.time() - t_cls:.0f}s")
     llm_n = classify.llm_refine(new_events, cfg.get("llm", {}), st.review) if net else 0
     nli_n = nli_kept = 0
     if scorer:
-        todo = [e for e in new_events if e["type"] not in ("drop", "unreviewed") and not e.get("llm") and e["origin"] != "acled"]
+        add_only = nli_cfg.get("confirm", 0) <= 0 and nli_cfg.get("retype", 1.01) > 1
+        todo = [e for e in new_events if e["type"] not in ("drop", "unreviewed") and not e.get("llm") and e["origin"] != "acled"
+                and (e["type"] == "candidate" or not add_only)]      # add-only: rule hits never need the model
+        t_nli = time.time()
         for e, sc in zip(todo, scorer.score([classify.strip_site_suffix(e["title"]) for e in todo])):
             verdict = nli.decide(e.get("rule"), sc, nli_cfg)
             e["nli"] = round(max(sc.values()), 3)
             e["type"] = verdict or "drop"
             nli_kept += bool(verdict)
         nli_n = len(todo)
-        log(f"nli: judged {nli_n} headlines, kept {nli_kept}")
+        log(f"nli: judged {nli_n} headlines in {time.time() - t_nli:.0f}s, kept {nli_kept}")
     for e in new_events:
         if e["type"] == "candidate":
             e["type"] = "drop"
