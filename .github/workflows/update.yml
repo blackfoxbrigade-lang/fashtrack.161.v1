@@ -38,9 +38,11 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then echo run=true >> $GITHUB_OUTPUT; exit 0; fi
           last=$(gh api "repos/${{ github.repository }}/contents/last_run.txt?ref=data" --jq .content 2>/dev/null | base64 -d 2>/dev/null || echo 0)
+          sha=$(gh api "repos/${{ github.repository }}/contents/last_sha.txt?ref=data" --jq .content 2>/dev/null | base64 -d 2>/dev/null || echo none)
           age=$(( $(date +%s) - ${last:-0} ))
-          echo "last successful run ${age}s ago"
-          if [ "$age" -lt 1800 ]; then echo run=false >> $GITHUB_OUTPUT; else echo run=true >> $GITHUB_OUTPUT; fi
+          echo "last successful run ${age}s ago, deployed commit ${sha}, current ${{ github.sha }}"
+          # run if the data is 30+ minutes old, or the code changed since the last deploy (a push's run may have been replaced in the queue)
+          if [ "$age" -lt 1800 ] && [ "$sha" = "${{ github.sha }}" ]; then echo run=false >> $GITHUB_OUTPUT; else echo run=true >> $GITHUB_OUTPUT; fi
 
   build:
     needs: gate
@@ -95,6 +97,7 @@ jobs:
         run: |
           cd state
           date +%s > last_run.txt
+          echo "${{ github.sha }}" > last_sha.txt
           rm -rf .git
           git init -q -b data
           git config user.name "wwam-bot"
