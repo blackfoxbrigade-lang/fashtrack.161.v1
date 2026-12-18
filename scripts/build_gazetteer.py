@@ -1,5 +1,5 @@
 """Downloads GeoNames (CC BY 4.0, https://www.geonames.org) and writes the full province/city gazetteer.
-Usage: python scripts/build_gazetteer.py --out state/gazetteer.json [--min-pop 100000]
+Usage: python scripts/build_gazetteer.py --out state/gazetteer.json [--min-pop 15000]
 Needs network access; run in CI (see the workflow). If it fails the pipeline falls back to config/gazetteer_seed.json."""
 import argparse
 import io
@@ -19,7 +19,7 @@ BASE = "https://download.geonames.org/export/dump/"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="state/gazetteer.json")
-    ap.add_argument("--min-pop", type=int, default=100000)
+    ap.add_argument("--min-pop", type=int, default=15000)
     a = ap.parse_args()
     try:
         z = zipfile.ZipFile(io.BytesIO(http_get(BASE + "cities15000.zip", binary=True, timeout=120)))

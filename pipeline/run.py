@@ -40,7 +40,7 @@ def run(args):
     if os.environ.get("WWAM_LLM") == "1":
         cfg.setdefault("llm", {})["enabled"] = True
     st = Store(args.state)
-    gaz = geo.load([os.path.join(args.state, "gazetteer.json"), args.seed_gazetteer])
+    gaz = geo.load([args.gazetteer, os.path.join(args.state, "gazetteer.json"), args.seed_gazetteer])
     net = not (args.no_network or args.fixture)
     raw, health, social = [], [], None
 
@@ -189,6 +189,7 @@ def main(argv=None):
     ap.add_argument("--config", default="config/config.json")
     ap.add_argument("--entities", default="config/entities.json")
     ap.add_argument("--seed-gazetteer", default="config/gazetteer_seed.json")
+    ap.add_argument("--gazetteer", default="geo/gazetteer.json", help="built by the build-geo workflow")
     ap.add_argument("--fixture")
     ap.add_argument("--no-network", action="store_true")
     return run(ap.parse_args(argv))

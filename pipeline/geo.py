@@ -47,11 +47,15 @@ def _rx(names):
 
 
 class Gazetteer:
-    def __init__(self, places=None):
+    def __init__(self, places=None, title_min_pop=50000):
+        """title_min_pop: smaller towns are kept for coordinates (article locations, the map) but are not matched
+        by name in headlines, where short or common names would cause false hits."""
         self.by_id = {p["id"]: p for p in (places or [])}
         self.by_cn = {}       # iso3 -> {name: place}
         names_big = {}
         for p in self.by_id.values():
+            if p["k"] == "city" and p.get("p", 0) < title_min_pop:
+                continue
             for nm in [p["n"]] + p.get("alt", []):
                 if len(nm) < 4 or nm in STOP:
                     continue

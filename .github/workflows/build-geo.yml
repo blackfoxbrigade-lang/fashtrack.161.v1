@@ -1,0 +1,32 @@
+name: build-geo
+# Builds the geography the map and pipeline use, and commits it: the GeoNames gazetteer (every city >= 15,000
+# people and every province), state/province boundaries (Natural Earth, reconciled with GeoNames) and per-country
+# place lists. Run by hand when you want to refresh them (rarely needed).
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: pip install pycountry shapely && npm install -g mapshaper
+      - name: Gazetteer (GeoNames, CC BY 4.0)
+        run: mkdir -p geo && python scripts/build_gazetteer.py --out geo/gazetteer.json --min-pop 15000
+      - name: Boundaries (Natural Earth, public domain)
+        run: |
+          curl -sSfL -o /tmp/ne.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
+          curl -sSfL -o /tmp/admin1.txt https://download.geonames.org/export/dump/admin1CodesASCII.txt
+          python scripts/build_boundaries.py /tmp/ne.geojson web/geo/adm1 geo/gazetteer.json /tmp/admin1.txt
+      - run: python scripts/export_places.py geo/gazetteer.json web/geo/places
+      - name: Commit
+        run: |
+          git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
+          git add geo web/geo && git commit -qm "Rebuild geography (gazetteer, boundaries, place lists)" || echo "no changes"
+          git push -q origin HEAD:main
