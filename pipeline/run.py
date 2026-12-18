@@ -102,6 +102,11 @@ def run(args):
         if e["type"] in ("drop", "unreviewed"):
             continue
         e["places"] = gaz.find(e["title"], e["iso3"])
+        g = e.pop("geo", None)
+        if not e["places"] and g and e["iso3"] == [g.get("iso3")]:
+            # local outlet: the story is about its home state/province/city unless the headline says otherwise
+            e["places"] = gaz.resolve_feed_geo(g)
+            e["place_from"] = "outlet" if e["places"] else None
         if not e["places"] and e.get("loc") and len(e["iso3"]) == 1:
             # GDELT's full-text location (usually the dateline) when the headline names no place
             e["places"] = gaz.nearest(e["loc"][0], e["loc"][1], e["iso3"][0], e["loc"][2])

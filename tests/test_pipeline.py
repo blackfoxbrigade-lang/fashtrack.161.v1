@@ -267,6 +267,21 @@ class Tests(unittest.TestCase):
             self.assertTrue(any(p["name"] == "Lahore" for p in pl))
 
 
+    def test_local_outlet_geography(self):
+        from pipeline import classify, geo
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        g = geo.load([os.path.join(root, "config", "gazetteer_seed.json")])
+        prov = next(p for p in g.by_id.values() if p["k"] == "province" and p["c"] == "PAK")
+        ids = g.resolve_feed_geo({"iso3": "PAK", "province": prov["n"]})
+        self.assertEqual(ids, [prov["id"]])
+        city = next(p for p in g.by_id.values() if p["k"] == "city" and p["c"] == "PAK" and p.get("a"))
+        self.assertEqual(g.resolve_feed_geo({"iso3": "PAK", "city": city["n"]})[:2], [city["id"], city["a"]])
+        ev = classify.classify({"title": "Police arrest journalists covering protest at state capitol", "url": "https://x.example/1",
+                                "ts": 0, "source": "x", "geo": {"iso3": "PAK", "province": prov["n"]}}, gaz=g)
+        self.assertEqual(ev["iso3"], ["PAK"])
+        self.assertEqual(ev["geo"]["province"], prov["n"])
+
+
 HB = {"HUN": {"press": 50, "courts": 50, "elections": 50, "minorities": 50, "violence": 50}}
 CFG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.json")))["scoring"]
 

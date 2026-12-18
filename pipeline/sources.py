@@ -72,8 +72,11 @@ def fetch_rss(feeds, now, max_age_days=3, workers=10):
             for x in parse_feed(http_get(f["url"], timeout=25, retries=1))[:80]:
                 ts = x["ts"] or now
                 if ts >= cutoff:
-                    got.append({"title": x["title"], "url": x["url"], "ts": min(ts, now),
-                                "source": domain(x["url"]) or f["name"], "origin": "rss"})
+                    it = {"title": x["title"], "url": x["url"], "ts": min(ts, now),
+                          "source": domain(x["url"]) or f["name"], "origin": "rss"}
+                    if f.get("geo"):
+                        it["geo"] = f["geo"]          # local outlet: its default country/province/city
+                    got.append(it)
             h["ok"], h["count"] = True, len(got)
         except Exception as e:
             h["error"] = str(e)[:120]

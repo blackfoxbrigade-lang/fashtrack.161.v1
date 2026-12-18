@@ -79,6 +79,36 @@ class Gazetteer:
     def __len__(self):
         return len(self.by_id)
 
+    def resolve_feed_geo(self, g):
+        """A local outlet's default location -> place ids (city first, then its province), if the gazetteer knows them.
+        g: {"iso3", "province_code" | "province", "city"}."""
+        c3, out = g.get("iso3"), []
+        if not c3:
+            return out
+        def by_name(kind, name):
+            name = name.lower()
+            best = None
+            for p in self.by_id.values():
+                if p["c"] == c3 and p["k"] == kind and (p["n"].lower() == name or name in (a.lower() for a in p.get("alt", []))):
+                    if best is None or p.get("p", 0) > best.get("p", 0):
+                        best = p
+            return best
+        if g.get("city"):
+            cp = by_name("city", g["city"])
+            if cp:
+                out.append(cp["id"])
+                if cp.get("a") in self.by_id:
+                    out.append(cp["a"])
+        pid = None
+        if g.get("province_code"):
+            pid = f"a:{c3}.{g['province_code']}"
+        elif g.get("province"):
+            pp = by_name("province", g["province"])
+            pid = pp["id"] if pp else None
+        if pid and pid in self.by_id and pid not in out:
+            out.append(pid)
+        return out
+
     def country_at(self, lat, lng, max_km=60):
         """Country of the nearest gazetteer city to a point, if one lies within max_km (used when a GDELT
         article's own location is known but the headline names no country)."""

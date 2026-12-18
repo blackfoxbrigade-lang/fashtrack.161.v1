@@ -207,6 +207,8 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
     if NEG.search(rt):
         return None
     codes = resolve_countries(rt, gaz)
+    if not codes and item.get("geo", {}).get("iso3"):
+        codes = [item["geo"]["iso3"]]        # local outlet, headline names no country: the outlet's own country
     if not codes and gaz and item.get("loc"):
         c = gaz.country_at(item["loc"][0], item["loc"][1])
         codes = [c] if c else []
@@ -233,6 +235,7 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
         "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""),
         "n_override": 3 if item.get("origin") == "acled" else 0,
         **({"loc": item["loc"]} if item.get("loc") else {}),
+        **({"geo": item["geo"]} if item.get("geo") else {}),
     }
 
 

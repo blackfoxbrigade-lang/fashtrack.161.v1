@@ -11,6 +11,7 @@ import json, os, subprocess, sys, tempfile
 
 import pycountry
 
+SPECIAL = {"XK": "XKX"}
 src, out = sys.argv[1], sys.argv[2]
 gaz = json.load(open(sys.argv[3]))["places"] if len(sys.argv) > 3 else []
 ADMIN1 = {}     # every GeoNames admin-1 unit, whether or not it has a large city: id -> name
@@ -23,7 +24,6 @@ if len(sys.argv) > 4:
             if c3:
                 ADMIN1[f"a:{c3}.{code}"] = f[1]
 os.makedirs(out, exist_ok=True)
-SPECIAL = {"XK": "XKX"}
 
 
 def iso3(a2):
