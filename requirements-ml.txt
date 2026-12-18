@@ -1,6 +1,6 @@
 # optional local AI pass (CPU); installed by the update workflow. Without it the pipeline runs on rules alone.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch>=2.2,<3
-transformers>=4.48,<5
+transformers>=4.48,<6
 sentencepiece>=0.2,<1
 protobuf>=4,<7
