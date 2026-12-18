@@ -6,7 +6,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
 (async () => {
   const br = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const pg = await br.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; pg.setDefaultTimeout(120000);
-  pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+  pg.on("pageerror", e => errs.push(e.message)); pg.on("response", r => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); }); pg.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await pg.goto(url, { waitUntil: "networkidle", timeout: 90000 });
   await pg.waitForSelector("#bar.ok, #bar.stale", { timeout: 60000 });
   console.log("bar:", await pg.locator("#bar").innerText());
