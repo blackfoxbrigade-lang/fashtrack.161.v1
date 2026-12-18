@@ -43,7 +43,7 @@ function socialBlock() {
   const rows = Object.entries(so.series).map(([k, v]) => ({ k, v, last: v[v.length - 1][1] })).sort((a, b) => b.last - a.last);
   const mx = Math.max(.01, ...rows.flatMap(r => r.v.map(p => p[1])));
   const sp = v => v.length < 2 ? "" : `<svg viewBox="0 0 80 20" width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="var(--acc)" stroke-width="1.5" points="${v.map((p, i) => `${(i / (v.length - 1) * 78 + 1).toFixed(1)},${(19 - p[1] / mx * 17).toFixed(1)}`).join(" ")}"/></svg>`;
-  return `<h3>Online conversation</h3><div class="meta">Mentions per 1,000 public Bluesky posts, sampled each run (${so.samples} samples, ${so.posts_total.toLocaleString()} posts). Counts only: no posts or accounts are stored. A rough signal, not a measure of support.</div>
+  return `<h3>Online conversation</h3><div class="meta">Mentions per 1,000 public Bluesky posts, sampled each run (${so.samples} sample${so.samples === 1 ? "" : "s"}, ${so.posts_total.toLocaleString()} posts). Counts only: no posts or accounts are stored. A rough signal, not a measure of support.</div>
   ${rows.map(r => `<div class="srow"><span>${esc(SOC[r.k] || r.k)}</span>${sp(r.v)}<b>${r.last.toFixed(1)}</b></div>`).join("")}`;
 }
 

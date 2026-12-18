@@ -117,11 +117,11 @@ def run(args):
     sh = load_json(sh_path, [])
     if social and social.get("posts_seen"):
         n = social["posts_seen"]
-        sh.append({"ts": now, "posts": n, "rates": {k: round(1000 * v / n, 2) for k, v in social["topics"].items()}})
+        sh.append({"ts": now, "posts": n, "rates": {k: round(1000 * social["topics"].get(k, 0) / n, 2) for k in cfg["social"]["topics"]}})
     sh = [x for x in sh if x["ts"] >= now - 30 * 86400]
     save_json(sh_path, sh)
     if sh:
-        topics = sorted({k for x in sh for k in x["rates"]})
+        topics = sorted(set(cfg.get("social", {}).get("topics", {})) | {k for x in sh for k in x["rates"]})
         save_json(os.path.join(out, "social.json"), {"generated": gen, "samples": len(sh), "posts_total": sum(x["posts"] for x in sh),
                                                     "latest": social, "series": {k: [[x["ts"], x["rates"].get(k, 0)] for x in sh] for k in topics}})
 
