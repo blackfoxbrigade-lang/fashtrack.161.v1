@@ -82,7 +82,7 @@ function openCountry(id, tab) {
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id);
   let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country · updated ${D.gen ? ago(D.gen) : "recently"}</div>
   <div class="score"><b>${c.score}</b><span class="pill" style="background:${col(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score))}<div class="meta">${c.history_days < 14 ? "Trend builds as the monitor runs" : (c.delta >= 0 ? "Up " : "Down ") + Math.abs(c.delta) + " points in 12 weeks"}</div></div></div>
-  <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · confidence ${esc(c.confidence)}</div>
+  <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · confidence ${esc(c.confidence)} · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a></div>
   <div class="tabs">${[["Overview", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(x => `<button class="${x[0] === tab ? "on" : ""}" data-t="${x[0]}">${x[0]}${x[1] !== "" ? " (" + x[1] + ")" : ""}</button>`).join("")}</div>`;
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
@@ -315,7 +315,7 @@ try {
   g.polygonsData(LAND);
 } catch (e) { toast("Country borders could not load.") }
 
-const opt = u => j(u).catch(() => null);
+const opt = u => { const e = window.__early && window.__early[u]; if (e) { delete window.__early[u]; return e } return j(u).catch(() => null) };
 const FILES = ["data/countries.json", "data/events.json", "data/places.json", "data/entities.json", "data/meta.json", "imagery/meta.json", "site.json", "data/activity.json", "data/social.json"];
 function apply([c, e, p, n, m, i, s, a, so]) {
   if (a) D.act = a; if (so) D.soc = so;
@@ -436,8 +436,16 @@ function stories() {
 
 /* ---------- data page ---------- */
 function dataPage() {
-  const files = [["countries.csv", "Country scores and indicators"], ["places.csv", "Provinces and cities, local pressure"], ["events.csv", "Recent classified stories (headline and link)"], ["data/countries.json", "Country scores with trends and sources"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"], ["data/meta.json", "Run statistics and source health"], ["feed.xml", "Atom feed of significant recent stories"]];
-  $("#dl").innerHTML = files.map(f => `<a href="${f[0].startsWith("data/") || f[0] === "feed.xml" ? f[0] : "data/" + f[0]}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("");
+  const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
+    ["data/countries.json", "Country scores with trends and sources"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
+    ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ["data/meta.json", "Run statistics and source health"],
+    ["feed.xml", "Atom feed of significant recent stories"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
+  $("#dl").innerHTML = files.map(f => `<a href="${esc(f[0])}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("") +
+    `<a href="label.html"><span>Label headlines</span><span class="meta">Help measure and improve accuracy (keyboard-driven, stays in your browser)</span></a>`;
   const src = D.meta ? D.meta.sources : [];
-  $("#health").innerHTML = D.meta ? `<p>Last run ${esc(D.meta.generated)} (${D.meta.seconds}s). Baseline year ${esc(D.meta.baseline && D.meta.baseline.year)}, gazetteer ${esc(D.meta.gazetteer)} places.</p>` + (src.length ? `<table>${src.map(s => `<tr><td>${esc(s.name)}</td><td>${s.ok ? "ok" : "<span class='err'>failed</span>"}</td><td>${s.count}</td></tr>`).join("")}</table>` : "") : "No pipeline status available.";
+  const st = s => s.quarantined ? "<span class='err'>paused</span>" : !s.ok ? "<span class='err'>failed</span>" : s.not_modified ? "unchanged" : "ok";
+  const n = k => src.filter(k).length;
+  $("#health").innerHTML = D.meta ? `<p>Last run ${esc(D.meta.generated)} (${D.meta.seconds}s). Baseline year ${esc(D.meta.baseline && D.meta.baseline.year)}, gazetteer ${esc(D.meta.gazetteer)} places.
+    ${src.length} sources: ${n(s => s.ok && !s.not_modified)} delivered, ${n(s => s.not_modified)} unchanged since the last run, ${n(s => !s.ok && !s.quarantined)} failed, ${n(s => s.quarantined)} paused after repeated failures.</p>` +
+    (src.length ? `<table>${src.slice().sort((a, b) => (a.ok - b.ok) || a.name.localeCompare(b.name)).map(s => `<tr><td>${esc(s.name)}</td><td>${st(s)}</td><td>${s.count}</td><td class="meta">${esc(s.error || "")}</td></tr>`).join("")}</table>` : "") : "No pipeline status available.";
 }

@@ -37,17 +37,17 @@ def places_rows(places):
              "local_pressure": p["pressure"], "events_30d": p["events"], "sources_30d": p["sources"]} for p in places]
 
 
-def atom_feed(events, now, site_url, title="World Wide Authoritarianism Monitor"):
+def atom_feed(events, now, site_url, title="World Wide Authoritarianism Monitor", path="feed.xml", days=3, feed_id="feed"):
     """Atom 1.0 feed of the most significant recent stories. Entries link to the ORIGINAL publisher."""
-    top = sorted([e for e in events if e["ts"] >= now - 3 * 86400 and e["type"] != "context"],
+    top = sorted([e for e in events if e["ts"] >= now - days * 86400 and e["type"] != "context"],
                  key=lambda e: (-e["sev"], -e["n_src"], -e["ts"]))[:40]
     top.sort(key=lambda e: -e["ts"])
     base = (site_url or "").rstrip("/")
     out = ['<?xml version="1.0" encoding="utf-8"?>', '<feed xmlns="http://www.w3.org/2005/Atom">',
            f"<title>{escape(title)}</title>", "<subtitle>Recent reports of threats to democratic governance, linked to original publishers.</subtitle>",
-           f"<id>urn:wwam:feed</id>", f"<updated>{_iso(now)}</updated>"]
+           f"<id>urn:wwam:{escape(feed_id)}</id>", f"<updated>{_iso(now)}</updated>"]
     if base:
-        out += [f'<link rel="self" href="{escape(base)}/feed.xml"/>', f'<link href="{escape(base)}/"/>']
+        out += [f'<link rel="self" href="{escape(base)}/{escape(path)}"/>', f'<link href="{escape(base)}/"/>']
     for e in top:
         out += ["<entry>", f"<title>{escape(e['title'])}</title>", f'<link href="{escape(e["url"])}"/>', f"<id>urn:wwam:event:{escape(e['id'])}</id>",
                 f"<updated>{_iso(e['ts'])}</updated>", f"<category term=\"{escape(e['type'])}\"/>",

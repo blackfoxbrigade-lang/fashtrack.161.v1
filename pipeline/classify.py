@@ -236,6 +236,7 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
         "n_override": 3 if item.get("origin") == "acled" else 0,
         **({"loc": item["loc"]} if item.get("loc") else {}),
         **({"geo": item["geo"]} if item.get("geo") else {}),
+        **({"themes": item["themes"]} if item.get("themes") else {}),
     }
 
 

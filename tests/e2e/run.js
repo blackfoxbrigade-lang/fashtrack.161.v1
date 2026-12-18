@@ -7,7 +7,13 @@ const [site, shots] = [process.argv[2], process.argv[3] || "."];
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".csv": "text/csv", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".png": "image/png" };
 const srv = http.createServer((q, r) => {
   let p = path.join(site, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html";
-  fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "Content-Type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(b); } });
+  fs.readFile(p, (e, b) => {
+    if (e) { r.writeHead(404); r.end(); return; }
+    // the CDN libraries are replaced by stubs here, so their integrity hashes cannot match: strip them (test server only;
+    // tests/e2e/live.js checks the real site with integrity enforced)
+    if (p.endsWith(".html")) b = Buffer.from(b.toString().replace(/ integrity="[^"]*"/g, ""));
+    r.writeHead(200, { "Content-Type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(b);
+  });
 });
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 (async () => {
@@ -120,6 +126,30 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await hash("#/map"); await pg.fill("#q", "faisal"); await pg.waitForTimeout(600);
   ok(/Faisalabad/.test(await txt("#res")), "search finds a city from the global place index");
   await pg.fill("#q", "");
+
+  // per-country Atom feed linked from the country panel
+  await hash("#/c/PAK"); await pg.waitForTimeout(300);
+  const feedHref = await pg.getAttribute('#panel a[href^="feeds/"]', "href");
+  ok(feedHref === "feeds/PAK.xml" && (await pg.request.get(base + feedHref)).ok(), "country Atom feed linked and served");
+
+  // labelling page: keyboard labels, verdict shown after choosing, stats, export
+  const lp = await ctx.newPage(); const lerr = [];
+  lp.on("pageerror", e => lerr.push(e.message));
+  await lp.goto(base + "label.html"); await lp.waitForSelector(".hl a");
+  const first = await lp.locator(".hl").innerText();
+  ok(!(await lp.locator("#v").innerText()), "pipeline verdict hidden before labelling");
+  await lp.keyboard.press("2"); await lp.waitForTimeout(150);
+  ok(/Pipeline said/.test(await lp.locator("#v").innerText()), "verdict revealed after labelling");
+  await lp.waitForTimeout(600);
+  ok((await lp.locator(".hl").innerText()) !== first, "next headline shown");
+  await lp.keyboard.press("7"); await lp.waitForTimeout(700);
+  ok(/2 labelled/.test(await lp.locator("#count").innerText()), "label count: " + await lp.locator("#count").innerText());
+  ok(/%|–/.test(await lp.locator("#P").innerText()), "precision computed");
+  const [dl] = await Promise.all([lp.waitForEvent("download"), lp.click("#dl")]);
+  const txtOut = fs.readFileSync(await dl.path(), "utf8");
+  ok(/^# type\|headline/.test(txtOut) && txtOut.trim().split("\n").filter(l => !l.startsWith("#")).length === 2 && /^press\|/m.test(txtOut), "labels export in test format");
+  ok(lerr.length === 0, "label page has no errors" + (lerr.length ? ": " + lerr.join(" | ") : ""));
+  await lp.close();
 
   // live refresh: a new pipeline run appears without a reload and without moving the camera
   await pg.goto("about:blank"); await pg.goto(base + "#/c/PAK"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(300);

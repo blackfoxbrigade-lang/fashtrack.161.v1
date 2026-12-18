@@ -4,6 +4,9 @@
 <title>World Wide Authoritarianism Monitor</title>
 <meta name="description" content="Daily tracking of threats to democratic governance, from countries to provinces and cities, scored from observable actions.">
 <meta name="theme-color" content="#0f1d25">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; connect-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta property="og:title" content="World Wide Authoritarianism Monitor"><meta property="og:description" content="Daily tracking of threats to democratic governance, scored from observable actions.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="alternate" type="application/atom+xml" title="Recent stories" href="feed.xml">
@@ -126,12 +129,13 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <h3>How a country score is built</h3><ul><li><b>Baseline:</b> expert-coded V-Dem democracy indices, converted to risk. This anchors the score and changes slowly.</li><li><b>Recent events:</b> classified reports from the last 30 days add up to 25 points per indicator at most. Recent, severe and multi-outlet events count more, with diminishing returns so heavily covered countries are not over-penalised.</li><li><b>Indicators:</b> political violence, press freedom, courts and law, elections, minority rights.</li></ul>
 <h3>Provinces and cities</h3><p>No expert baseline exists below country level, so places show <b>local pressure</b>: reports tagged to that place only, shown next to the country score, and published only with at least two events from two outlets.</p>
 <h3>Groups and public figures</h3><p>Profiles are written by human reviewers from cited public sources. People appear only in a public role (office holder, candidate, public figure) and only for public conduct. The <b>activity index</b> counts what has been reported, not guilt or intent. Private details are never collected or published.</p>
-<h3>Limits</h3><ul><li>Headline classification is automated and imperfect: it rarely flags irrelevant headlines but misses roughly 3 in 10 relevant ones on our test set.</li><li>English-language sources dominate, so some countries are undercounted.</li><li>Coverage volume reflects media attention as well as events.</li><li>Scores are prompts for investigation, not verdicts.</li></ul>
+<h3>Limits</h3><ul><li>Headline classification is automated (rules plus a local AI model) and imperfect. On 250 real headlines labelled blind, about 4 in 10 stories it keeps are not relevant and roughly half of relevant stories are missed. You can help measure and improve this: <a class="up" href="label.html">label headlines</a>.</li><li>English-language sources dominate, so some countries are undercounted.</li><li>Coverage volume reflects media attention as well as events.</li><li>Scores are prompts for investigation, not verdicts.</li></ul>
 <h3>Corrections and right of reply</h3><p id="corr"></p>
 <h3>Privacy</h3><p>This site sets no cookies and runs no analytics. Social media data is collected as aggregate topic counts only.</p></div></section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/d3@3.5.17/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<script src="early.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@3.5.17/d3.min.js" integrity="sha384-N8EP0Yml0jN7e0DcXlZ6rt+iqKU9Ck6f1ZQ+j2puxatnBq4k9E8Q6vqBcY34LNbn" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js" integrity="sha384-qIeVkQUjqL4rVM5oRjgNeJYj4wvU1QnXwHf6F1ZAK91RBvSX8+XFH5dV8SGeIEiM" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js" integrity="sha384-1uolMBZ25k3zJcNwCLEv49+L+m2dZudqAzsoSAJfQTzDCSBxJzrMuZ2dkp/5JKiT" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body></html>

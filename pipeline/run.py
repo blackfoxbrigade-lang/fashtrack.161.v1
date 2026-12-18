@@ -3,6 +3,7 @@ Usage: python -m pipeline.run --state state --out dist/data [--fixture items.jso
 import argparse
 import hashlib
 import os
+import random
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -103,7 +104,7 @@ def run(args):
     llm_on = bool(cfg.get("llm", {}).get("enabled") and os.environ.get("ANTHROPIC_API_KEY") and net)
     nli_cfg = cfg.get("nli", {})
     scorer = nli.load_scorer(nli_cfg) if net or nli_cfg.get("offline_ok") else None
-    new_events = []
+    new_events, judged = [], []
     t_cls = time.time()
     for it in raw:
         iid = it.get("id") or hashlib.sha1(it["url"].encode()).hexdigest()[:16]
@@ -113,6 +114,7 @@ def run(args):
         ev = classify.classify(it, allow_weak=llm_on, gaz=gaz, candidates=scorer is not None)
         if ev:
             new_events.append(ev)
+        judged.append((it, ev))
     log(f"classified {len(raw)} raw items in {time.time() - t_cls:.0f}s")
     llm_n = classify.llm_refine(new_events, cfg.get("llm", {}), st.review) if net else 0
     nli_n = nli_kept = 0
@@ -120,6 +122,14 @@ def run(args):
         add_only = nli_cfg.get("confirm", 0) <= 0 and nli_cfg.get("retype", 1.01) > 1
         todo = [e for e in new_events if e["type"] not in ("drop", "unreviewed") and not e.get("llm") and e["origin"] != "acled"
                 and (e["type"] == "candidate" or not add_only)]      # add-only: rule hits never need the model
+        cap = nli_cfg.get("max_per_run", 500)
+        if len(todo) > cap:
+            # bounded run time however much news arrives: GDELT-themed and newest candidates first; the rest are dropped
+            todo.sort(key=lambda e: (not e.get("themes"), -e["ts"]))
+            for e in todo[cap:]:
+                e["type"] = "drop"
+            log(f"nli: {len(todo)} candidates, judging the first {cap}")
+            todo = todo[:cap]
         t_nli = time.time()
         for e, sc in zip(todo, scorer.score([classify.strip_site_suffix(e["title"]) for e in todo])):
             verdict = nli.decide(e.get("rule"), sc, nli_cfg)
@@ -131,6 +141,17 @@ def run(args):
     for e in new_events:
         if e["type"] == "candidate":
             e["type"] = "drop"
+    # Human review sample: a random slice of everything judged this run (kept AND rejected), so labels measure
+    # both precision and recall. Feeds the labelling page (label.html); headlines and links only.
+    rp = os.path.join(args.state, "review_pool.json")
+    pool = load_json(rp, [])
+    rng = random.Random(now)
+    for it, ev in rng.sample(judged, min(len(judged), cfg.get("review_sample_per_run", 60))):
+        v = ev["type"] if ev and ev["type"] not in ("drop", "candidate", "unreviewed") else "none"
+        pool.append({"id": it["id"], "title": it["title"], "url": it["url"], "source": it.get("source", ""), "ts": it["ts"],
+                     "verdict": v, "origin": it.get("origin", "")})
+    pool = [x for x in pool if x["ts"] >= now - 14 * 86400][-cfg.get("review_pool_max", 800):]
+    save_json(rp, pool)
     added = 0
     for e in new_events:
         if e["type"] in ("drop", "unreviewed"):
@@ -200,6 +221,8 @@ def run(args):
             act[d][e["type"]] = act[d].get(e["type"], 0) + 1
     save_json(os.path.join(out, "activity.json"), {"generated": gen, "days": days,
                                                   "by_type": {t: [act[d].get(t, 0) for d in days] for t in sorted({t for v in act.values() for t in v})}})
+    save_json(os.path.join(out, "review_sample.json"), {"generated": gen, "note": "Random sample of recently judged headlines "
+              "(kept and rejected) for human labelling; see label.html", "items": load_json(os.path.join(args.state, "review_pool.json"), [])})
     exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen),
                       ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence", "generated"])
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
@@ -208,6 +231,16 @@ def run(args):
                       ["id", "name", "kind", "iso3", "lat", "lng", "local_pressure", "events_30d", "sources_30d"])
     with open(os.path.join(os.path.dirname(out.rstrip("/")) or ".", "feed.xml"), "w", encoding="utf-8") as f:
         f.write(exports.atom_feed(events_out, now, os.environ.get("SITE_URL", "")))
+    # one Atom feed per country (30 days), for journalists and researchers following a single country
+    fdir = os.path.join(os.path.dirname(out.rstrip("/")) or ".", "feeds")
+    os.makedirs(fdir, exist_ok=True)
+    by_c = {}
+    for e in events_out:
+        for c in e["iso3"]:
+            by_c.setdefault(c, []).append(e)
+    for c, evs in by_c.items():
+        with open(os.path.join(fdir, f"{c}.xml"), "w", encoding="utf-8") as f:
+            f.write(exports.atom_feed(evs, now, os.environ.get("SITE_URL", ""), title=f"WWAM: {NAMES.get(c, c)}", path=f"feeds/{c}.xml", days=30, feed_id=f"feed:{c}"))
     save_json(os.path.join(out, "meta.json"), {
         "generated": gen, "version": 2, "seconds": round(time.time() - t0, 1),
         "counts": {"raw_items": len(raw), "new_events": added, "events_in_state": len(st.events), "countries_scored": len(scores),
