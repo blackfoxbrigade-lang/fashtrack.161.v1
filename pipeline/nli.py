@@ -20,29 +20,34 @@ DEFAULT_MODEL = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"
 
 
 class Scorer:
-    def __init__(self, model=None, batch=32):
+    """Direct batched inference (the transformers zero-shot pipeline ran 20-50x slower on GitHub's runners)."""
+
+    def __init__(self, model=None, batch=48, max_len=96):
         import torch
-        from transformers import pipeline   # imported lazily: optional dependency
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer   # optional dependency
         torch.set_num_threads(max(1, os.cpu_count() or 1))
-        log("nli: torch", torch.__version__, "threads", torch.get_num_threads())
+        self.torch = torch
         self.model = model or os.environ.get("WWAM_NLI_MODEL") or DEFAULT_MODEL
-        self.pipe = pipeline("zero-shot-classification", model=self.model, device=-1)
-        self.batch = batch
-        self.labels = list(HYPOTHESES.values())
+        self.tok = AutoTokenizer.from_pretrained(self.model)
+        self.net = AutoModelForSequenceClassification.from_pretrained(self.model).eval()
+        labels = {v.lower(): int(k) for k, v in self.net.config.id2label.items()}
+        self.ent = next(i for l, i in labels.items() if l.startswith("entail"))
+        self.batch, self.max_len = batch, max_len
         self.keys = list(HYPOTHESES)
+        log("nli: torch", torch.__version__, "threads", torch.get_num_threads())
 
     def score(self, titles):
-        """Return one {category: probability} dict per title (multi-label: each is an independent entailment prob)."""
-        out = []
-        for i in range(0, len(titles), self.batch):
-            chunk = titles[i:i + self.batch]
-            res = self.pipe(chunk, candidate_labels=self.labels, hypothesis_template="{}", multi_label=True)
-            if isinstance(res, dict):
-                res = [res]
-            for r in res:
-                m = dict(zip(r["labels"], r["scores"]))
-                out.append({k: round(float(m[HYPOTHESES[k]]), 4) for k in self.keys})
-        return out
+        """One {category: entailment probability} dict per title."""
+        pairs = [(t, HYPOTHESES[k]) for t in titles for k in self.keys]
+        probs = []
+        with self.torch.inference_mode():
+            for i in range(0, len(pairs), self.batch):
+                chunk = pairs[i:i + self.batch]
+                enc = self.tok([a for a, _ in chunk], [b for _, b in chunk], truncation=True, max_length=self.max_len,
+                               padding=True, return_tensors="pt")
+                probs += self.torch.softmax(self.net(**enc).logits, dim=-1)[:, self.ent].tolist()
+        n = len(self.keys)
+        return [{k: round(probs[j * n + i], 4) for i, k in enumerate(self.keys)} for j in range(len(titles))]
 
 
 def load_scorer(cfg):
