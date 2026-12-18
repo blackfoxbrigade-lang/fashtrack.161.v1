@@ -11,8 +11,8 @@ const ago = t => { const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60
 const j = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(u); return r.json() });
 const pill = (s, small) => `<span class="pill${small ? " sm" : ""}" style="background:${col(s)}">${s} ${lab(s)}</span>`;
 
-let D = { c: {}, ev: [], pl: [], ent: [], meta: null, img: null, gen: null, site: {} }, LAND = [], NAME = {}, CEN = {}, PL = {}, ENT = {}, base = null, near = false;
-const S = { co: true, cp: true, cn: true, cb: true, cl: true };
+let D = { c: {}, ev: [], pl: [], ent: [], meta: null, img: null, gen: null, site: {} }, LAND = [], NAME = {}, CEN = {}, PL = {}, ENT = {}, base = null;
+const S = { co: true, cp: true, cn: true, cb: true, cl: true, ct: true };
 $("#legend").innerHTML = [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"]].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join("");
 
 const spark = (v, c) => v && v.length ? `<svg viewBox="0 0 120 32" width="100%" height="34" role="img" aria-label="12 week trend"><polyline fill="none" stroke="${c}" stroke-width="2" points="${v.map((x, k) => `${k * 10.9},${30 - x * .28}`).join(" ")}"/></svg>` : "";
@@ -53,7 +53,7 @@ function go(v) { $$("nav a").forEach(x => x.classList.toggle("on", x.dataset.v =
 function route() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
   if (a === "c" && (NAME[b] || D.c[b])) return openCountry(b);
-  if (a === "p" && PL[b]) return openPlace(b);
+  if (a === "p") { const c3 = /^[A-Z]{3}$/.test(r[0] || "") && r.length > 1 ? r[0] : null, id = decodeURIComponent(c3 ? r.slice(1).join("/") : r.join("/")); return openPlace(id, c3) }
   if (a === "e" && ENT[b]) return openEntity(b);
   if (VIEWS[a] && a !== "map") return go(VIEWS[a]);
   go("map"); home(); view0();
@@ -75,7 +75,8 @@ function home() {
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
 }
 function openCountry(id, tab) {
-  go("map"); if (CEN[id] && !QUIET) g.pointOfView({ lat: CEN[id][1], lng: CEN[id][0], altitude: 1.3 }, 900);
+  go("map"); if (CEN[id] && !QUIET) g.pointOfView({ lat: CEN[id][1], lng: CEN[id][0], altitude: .9 }, 900);
+  if (FOCUS !== id) { FOCUS = id; loadCountryGeo(id).then(renderLayers) }
   tab = tab || "Overview"; const c = D.c[id], name = cname(id);
   if (!c) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div><h2>${esc(name)}</h2><div class="lvl">Country</div><p>No assessment yet. There is no baseline or enough recent coverage for this country.</p>`; return }
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id);
@@ -88,23 +89,37 @@ function openCountry(id, tab) {
     h += `<h3>How this score is built</h3><div class="kv"><span>${c.has_baseline ? "Baseline (V-Dem " + esc(D.meta && D.meta.baseline && D.meta.baseline.year) + ")" : "Baseline (no expert data, neutral prior)"}</span><b>${c.baseline}</b><span>Recent-event adjustment</span><b>${c.adjustment >= 0 ? "+" : ""}${c.adjustment}</b></div><h3>Things to watch</h3>${watchHtml(c.watch)}`;
   } else if (tab === "Places") {
     h += `<div class="note">Local pressure counts reports tagged to a place only. There is no expert baseline below country level, so read it next to the country score (${c.score}).</div>` +
-      (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="#/p/${encodeURIComponent(p.id)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span><b style="color:${col(p.pressure)};font-size:18px">${p.pressure}</b></a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
+      (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span><b style="color:${col(p.pressure)};font-size:18px">${p.pressure}</b></a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
   } else if (tab === "Events") h += evHtml(D.ev.filter(e => e.iso3.includes(id)));
   else h += entList(ents);
   $("#panel").innerHTML = h; $$(".tabs button").forEach(b => b.onclick = () => openCountry(id, b.dataset.t));
 }
 const entList = ents => ents.sort((a, b) => b.activity - a.activity).map(e => `<a class="wl" href="#/e/${esc(e.id)}"><span><b>${esc(e.name)}</b><span class="lvlp">${esc(KIND[e.type] || e.type)}</span><br><span class="meta">${e.type === "person" ? esc(e.public_role) : esc((e.ideology || []).join(", ") || "reviewed profile")}</span></span><span></span><b style="color:${col(e.activity)};font-size:18px">${e.activity}</b></a>`).join("") || `<p class="meta">No reviewed profiles yet. Profiles appear only after human review with cited sources.</p>`;
-function openPlace(id) {
-  go("map"); const p = PL[id], c = D.c[p.iso3];
-  if (!QUIET) g.pointOfView({ lat: p.lat, lng: p.lng, altitude: p.kind === "city" ? .45 : .8 }, 900);
-  const kids = D.pl.filter(x => x.parent === id).sort((a, b) => b.pressure - a.pressure);
-  $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › <a href="#/c/${esc(p.iso3)}">${esc(p.country)}</a>${p.parent ? ` › <a href="#/p/${encodeURIComponent(p.parent)}">${esc(p.parent_name)}</a>` : ""} › ${esc(p.name)}</div>${shareBtn()}
-  <h2>${esc(p.name)}</h2><div class="lvl">${esc(KIND[p.kind])} in ${esc(p.country)}</div>
-  <div class="score"><b>${p.pressure}</b>${pill(p.pressure, false).replace(/\d+ /, "")}<div class="meta" style="flex:1">Local pressure<br>${p.events} events from ${p.sources} outlets in 30 days</div></div>
-  <div class="note">Local pressure counts reports tagged to this place only; it has no expert baseline. Country context: ${c ? `<a class="up" href="#/c/${esc(p.iso3)}">${esc(p.country)} scores ${c.score} (${lab(c.score)})</a>` : "not scored"}.</div>
-  <div class="chips">${Object.entries(p.by_type).map(([t, n]) => `<span class="tag">${esc(TYPE[t] || t)} ${n}</span>`).join(" ")}</div>
-  <h3>Things to watch</h3>${watchHtml(p.watch)}${kids.length ? `<h3>Places within</h3>${kids.map(k => `<a class="wl" href="#/p/${encodeURIComponent(k.id)}"><span><b>${esc(k.name)}</b></span><span></span><b style="color:${col(k.pressure)};font-size:18px">${k.pressure}</b></a>`).join("")}` : ""}
-  <h3>Events</h3>${evHtml(D.ev.filter(e => (e.places || []).includes(id)))}`;
+const placeHref = (id, c3) => "#/p/" + (c3 ? c3 + "/" : "") + encodeURIComponent(id);
+const fmtPop = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " million" : n >= 1e3 ? Math.round(n / 1e3) + ",000" : String(n);
+async function openPlace(id, c3) {
+  go("map");
+  c3 = c3 || (PL[id] && PL[id].iso3) || (id.startsWith("a:") ? id.slice(2, 5) : null);
+  if (c3) { FOCUS = c3; await loadCountryGeo(c3) }
+  const p = PL[id], o = ALLP[id];
+  if (!p && !o) { home(); return }
+  const kind = p ? p.kind : o.k, name = p ? p.name : o.n, lat = p ? p.lat : o.lat, lng = p ? p.lng : o.lng;
+  const parent = p ? p.parent : (o.a || null), parentName = parent ? ((PL[parent] && PL[parent].name) || (ALLP[parent] && ALLP[parent].n) || "") : "";
+  const country = cname(c3), c = D.c[c3];
+  if (!QUIET) g.pointOfView({ lat, lng, altitude: kind === "city" ? .1 : .38 }, 900);
+  // cities inside a province: scored first, then by population
+  const kids = kind === "province" ? (GEO.places[c3] || []).filter(x => x.k === "city" && x.a === id)
+    .map(x => ({ x, s: PL[x.id] })).sort((a, b) => (b.s ? 1e9 + b.s.pressure : b.x.p) - (a.s ? 1e9 + a.s.pressure : a.x.p)).slice(0, 15) : [];
+  const evs = D.ev.filter(e => (e.places || []).includes(id));
+  $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › <a href="#/c/${esc(c3)}">${esc(country)}</a>${parent ? ` › <a href="${placeHref(parent, c3)}">${esc(parentName)}</a>` : ""} › ${esc(name)}</div>${shareBtn()}
+  <h2>${esc(name)}</h2><div class="lvl">${esc(KIND[kind])} in ${esc(country)}${o && o.p ? " · population about " + fmtPop(o.p) : ""}</div>
+  ${p ? `<div class="score"><b>${p.pressure}</b>${pill(p.pressure, false).replace(/\d+ /, "")}<div class="meta" style="flex:1">Local pressure<br>${p.events} events from ${p.sources} outlets in 30 days</div></div>`
+      : `<div class="score"><div class="meta" style="flex:1"><b>No local score yet.</b><br>${evs.length ? evs.length + " report" + (evs.length > 1 ? "s" : "") + " tagged here; a local score needs 2+ reports from 2+ outlets in 30 days." : "No reports tagged to this place in the last 30 days."}</div></div>`}
+  <div class="note">Local pressure counts reports tagged to this place only; it has no expert baseline. Country context: ${c ? `<a class="up" href="#/c/${esc(c3)}">${esc(country)} scores ${c.score} (${lab(c.score)})</a>` : "not scored"}.</div>
+  ${p ? `<div class="chips">${Object.entries(p.by_type).map(([t, n]) => `<span class="tag">${esc(TYPE[t] || t)} ${n}</span>`).join(" ")}</div><h3>Things to watch</h3>${watchHtml(p.watch)}` : ""}
+  ${kids.length ? `<h3>Cities and towns</h3>${kids.map(k => `<a class="wl" href="${placeHref(k.x.id, c3)}"><span><b>${esc(k.x.n)}</b><br><span class="meta">${k.s ? k.s.events + " events" : "population " + fmtPop(k.x.p)}</span></span><span></span>${k.s ? `<b style="color:${col(k.s.pressure)};font-size:18px">${k.s.pressure}</b>` : `<span class="meta">no score</span>`}</a>`).join("")}` : ""}
+  <h3>Reports tagged here</h3>${evHtml(evs)}`;
+  renderLayers();
 }
 function openEntity(id) {
   go("map"); const e = ENT[id]; if (CEN[e.iso3] && !QUIET) g.pointOfView({ lat: CEN[e.iso3][1], lng: CEN[e.iso3][0], altitude: 1.3 }, 900);
@@ -124,37 +139,117 @@ function openEntity(id) {
 
 /* ---------- globe ---------- */
 let H = null;
+const TIP = t => `<div style="font:13px Public Sans,sans-serif;background:#07131aee;color:#e6edf0;padding:4px 8px;border-radius:4px;max-width:260px">${t}</div>`;
 const g = Globe()($("#gl")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7fb7c9").atmosphereAltitude(.2)
-  .polygonCapColor(d => { const s = D.c[d.id]; return S.co && s ? col(s.score) + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
-  .polygonSideColor(() => "rgba(0,0,0,0)").polygonStrokeColor(() => S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
-  .polygonAltitude(d => D.c[d.id] ? .006 : .003)
-  .polygonLabel(d => { const s = D.c[d.id]; return `<div style="font:13px Public Sans,sans-serif;background:#07131aee;color:#e6edf0;padding:4px 8px;border-radius:4px">${esc(d.properties.name)}${s ? ": " + s.score + " (" + lab(s.score) + ")" : ""}</div>` })
+  .polygonCapColor(d => {
+    if (d.__adm) { const p = PL[d.id]; return p ? col(p.pressure) + (H === d ? "f0" : "b8") : H === d ? "rgba(93,182,214,.35)" : "rgba(255,255,255,.04)" }
+    if (d.id === FOCUS && showAdm()) return H === d ? "rgba(93,182,214,.12)" : "rgba(0,0,0,0)";
+    const s = D.c[d.id]; return S.co && s ? col(s.score) + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
+  .polygonSideColor(() => "rgba(0,0,0,0)")
+  .polygonStrokeColor(d => d.__adm ? "rgba(255,255,255,.6)" : S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
+  .polygonAltitude(d => d.__adm ? .008 : D.c[d.id] ? .006 : .003)
+  .polygonLabel(d => {
+    if (d.__adm) { const p = PL[d.id]; return TIP(`<b>${esc(d.properties.n)}</b><br>${p ? "Local pressure " + p.pressure + " (" + lab(p.pressure) + "), " + p.events + " reports" : "No local score yet"}<br><span style="opacity:.7">Click for details</span>`) }
+    const s = D.c[d.id]; return TIP(`<b>${esc(d.properties.name)}</b>${s ? ": " + s.score + " (" + lab(s.score) + ")" : ""}`) })
   .onPolygonHover(d => { H = d; g.polygonCapColor(g.polygonCapColor()) })
-  .onPolygonClick(d => { location.hash = "#/c/" + d.id })
-  .pointLat("lat").pointLng("lng").pointColor(d => col(d.pressure)).pointAltitude(d => .012 + d.pressure / 1400)
-  .pointRadius(d => (d.kind === "city" ? .28 : .42) + d.pressure / 300).pointResolution(8)
-  .pointLabel(d => `<div style="font:13px Public Sans,sans-serif;background:#07131aee;color:#e6edf0;padding:4px 8px;border-radius:4px">${esc(d.name)}, ${esc(d.country)}<br>Local pressure ${d.pressure} (${lab(d.pressure)})</div>`)
-  .onPointClick(d => { location.hash = "#/p/" + encodeURIComponent(d.id) })
-  .labelLat(d => d.la).labelLng(d => d.lo).labelText(d => d.t).labelSize(d => d.s).labelDotRadius(0).labelAltitude(.02).labelColor(() => "#fff").labelResolution(2)
+  .onPolygonClick(d => { location.hash = d.__adm ? placeHref(d.id, d.__c) : "#/c/" + d.id })
+  .pointLat("lat").pointLng("lng").pointColor(d => d.pressure != null ? col(d.pressure) : "rgba(230,237,240,.75)")
+  .pointAltitude(d => d.pressure != null ? .012 + d.pressure / 1400 : .004)
+  .pointRadius(d => d.pressure != null ? (d.kind === "city" ? .28 : .42) * Math.min(1, ALT * 1.6 + .25) + d.pressure / 300 * Math.min(1, ALT + .3) : Math.max(.025, Math.min(.18, Math.sqrt(d.pop) / 9000)) * Math.min(1, ALT * 3 + .2))
+  .pointResolution(8)
+  .pointLabel(d => TIP(`<b>${esc(d.name)}</b>, ${esc(d.country)}<br>${d.pressure != null ? "Local pressure " + d.pressure + " (" + lab(d.pressure) + ")" : "No local score yet" + (d.pop ? " · pop. " + fmtPop(d.pop) : "")}`))
+  .onPointClick(d => { location.hash = placeHref(d.id, d.c3) })
+  .labelLat(d => d.la).labelLng(d => d.lo).labelText(d => d.t).labelSize(d => d.s).labelDotRadius(0).labelAltitude(.012).labelColor(d => d.col || "#fff").labelResolution(2)
   .onLabelClick(d => { location.hash = d.h })
-  .ringLat(d => d.la).ringLng(d => d.lo).ringColor(() => t => `rgba(217,83,79,${1 - t})`).ringMaxRadius(5).ringPropagationSpeed(2).ringRepeatPeriod(1600)
-  .onZoom(p => { const n = p.altitude < 1.3; if (n !== near) { near = n; overlays() } });
+  .ringLat(d => d.la).ringLng(d => d.lo).ringColor(() => t => `rgba(217,83,79,${1 - t})`).ringMaxRadius(5).ringPropagationSpeed(2).ringRepeatPeriod(1600);
 g.globeMaterial().color.set("#0b2230");
 let QUIET = false;
 const view0 = () => { if (!QUIET) g.pointOfView({ lat: 25, lng: 20, altitude: 2.4 }, 900) };
 function fit() { const e = $("#gl"); g.width(e.clientWidth).height(e.clientHeight) }
 new ResizeObserver(fit).observe($("#gl")); fit();
-function overlays() {
-  const sc = scored().filter(c => CEN[c.id]);
-  const labels = !S.cl ? [] : near ? D.pl.slice(0, 60).map(p => ({ la: p.lat, lo: p.lng, t: p.name, s: .45, h: "#/p/" + encodeURIComponent(p.id) }))
-    : sc.sort((a, b) => b.score - a.score).slice(0, 14).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0], t: c.name, s: .9, h: "#/c/" + c.id }));
-  g.labelsData(labels).pointsData(S.cp ? D.pl : []).ringsData(sc.filter(c => c.adjustment >= 6).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0] })));
-}
 function centroid(f) {
   const r = f.geometry.type === "Polygon" ? f.geometry.coordinates[0] : f.geometry.coordinates.reduce((a, b) => b[0].length > a.length ? b[0] : a, []);
   return [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
 }
 
+/* ---------- zoom levels: world > country > province/state > city ---------- */
+// Boundaries and place lists load per country, only when you zoom into it.
+const GEO = { adm1: {}, places: {}, pending: {} }, ALLP = {};
+let FOCUS = null, LEVEL = "world", ALT = 2.4, POV = { lat: 25, lng: 20, altitude: 2.4 }, TILES = false;
+const showAdm = () => S.cp && FOCUS && ALT < 1.0 && (GEO.adm1[FOCUS] || []).length > 0;
+function loadCountryGeo(c3) {
+  if (!c3 || GEO.places[c3]) return Promise.resolve();
+  return GEO.pending[c3] = GEO.pending[c3] || Promise.all([j(`geo/adm1/${c3}.json`).catch(() => null), j(`geo/places/${c3}.json`).catch(() => null)]).then(([a, p]) => {
+    GEO.adm1[c3] = a ? a.features.map(f => Object.assign(f, { __adm: true, __c: c3 })) : [];
+    const list = [];
+    if (p) for (const r of p.rows) { const o = { id: r[0], k: r[1] === "c" ? "city" : "province", n: r[2], lat: r[3], lng: r[4], p: r[5], a: r[6], c: c3 }; ALLP[o.id] = o; list.push(o) }
+    for (const f of GEO.adm1[c3]) if (!ALLP[f.id]) { const [lng, lat] = centroid(f); const o = { id: f.id, k: "province", n: f.properties.n, lat, lng, p: 0, a: "", c: c3 }; ALLP[f.id] = o; list.push(o) }
+    GEO.places[c3] = list;
+  });
+}
+function inRing(x, y, r) { let c = false; for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const a = r[i], b = r[k]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c } return c }
+function contains(f, lng, lat) { const ps = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates; return ps.some(p => inRing(lng, lat, p[0]) && !p.slice(1).some(h => inRing(lng, lat, h))) }
+const countryAt = (lat, lng) => { const f = LAND.find(f => contains(f, lng, lat)); return f ? f.id : null };
+const provinceAt = (lat, lng) => { const f = (GEO.adm1[FOCUS] || []).find(f => contains(f, lng, lat)); return f || null };
+// great-circle distance in degrees, for "what is on screen"
+const arc = (a, b, c, d) => { const r = Math.PI / 180; return Math.acos(Math.min(1, Math.sin(a * r) * Math.sin(c * r) + Math.cos(a * r) * Math.cos(c * r) * Math.cos((b - d) * r))) / r };
+let zt; g.onZoom(p => { POV = p; ALT = p.altitude; clearTimeout(zt); zt = setTimeout(updateLevel, 160) });
+async function updateLevel() {
+  LEVEL = ALT > 1.4 ? "world" : ALT > .5 ? "country" : ALT > .14 ? "province" : "city";
+  if (ALT < 1.4) { const c = countryAt(POV.lat, POV.lng); if (c && c !== FOCUS) { FOCUS = c; await loadCountryGeo(c) } }
+  renderLayers();
+}
+function renderLayers() {
+  const sc = scored().filter(c => CEN[c.id]), view = Math.min(90, ALT * 38 + 2);
+  const adm = showAdm() ? GEO.adm1[FOCUS] : [];
+  g.polygonsData(adm.length ? LAND.concat(adm) : LAND);
+  // points: scored places everywhere; plus unscored cities of the focus country when zoomed in
+  const pts = S.cp ? D.pl.map(p => ({ id: p.id, name: p.name, country: p.country, lat: p.lat, lng: p.lng, kind: p.kind, pressure: p.pressure, c3: p.iso3 })) : [];
+  if (S.cp && FOCUS && ALT < .5) {
+    const have = new Set(pts.map(x => x.id)), minPop = ALT > .3 ? 250000 : ALT > .14 ? 60000 : 0;
+    (GEO.places[FOCUS] || []).filter(o => o.k === "city" && o.p >= minPop && !have.has(o.id) && arc(POV.lat, POV.lng, o.lat, o.lng) < view)
+      .slice(0, 900).forEach(o => pts.push({ id: o.id, name: o.n, country: cname(FOCUS), lat: o.lat, lng: o.lng, kind: "city", pressure: null, pop: o.p, c3: FOCUS }));
+  }
+  g.pointsData(pts);
+  // labels by level
+  let labels = [];
+  if (S.cl) {
+    if (LEVEL === "world") labels = sc.sort((a, b) => b.score - a.score).slice(0, 14).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0], t: c.name, s: .9, h: "#/c/" + c.id }));
+    else if (LEVEL === "country") labels = (adm.length ? (GEO.places[FOCUS] || []).filter(o => o.k === "province").sort((a, b) => b.p - a.p).slice(0, 40)
+      .map(o => ({ la: o.lat, lo: o.lng, t: o.n, s: Math.min(.7, ALT * .5), h: placeHref(o.id, FOCUS), col: "#dfe9ee" })) : [])
+      .concat(D.pl.slice(0, 30).map(p => ({ la: p.lat, lo: p.lng, t: p.name, s: Math.min(.55, ALT * .4), h: placeHref(p.id, p.iso3) })));
+    else {
+      const sz = Math.max(.035, ALT * .55);
+      labels = (GEO.places[FOCUS] || []).filter(o => o.k === "city" && arc(POV.lat, POV.lng, o.lat, o.lng) < view * .8).slice(0, LEVEL === "city" ? 45 : 25)
+        .map(o => ({ la: o.lat, lo: o.lng, t: o.n, s: sz, h: placeHref(o.id, FOCUS), col: PL[o.id] ? col(PL[o.id].pressure) : "#f2f6f8" }));
+    }
+  }
+  g.labelsData(labels).ringsData(LEVEL === "world" ? sc.filter(c => c.adjustment >= 6).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0] })) : []);
+  tiles(ALT < .45 && S.ct);
+  zoomChip();
+}
+// Sharp imagery when zoomed in: NASA GIBS tiles (VIIRS, ~250-375 m per pixel), no key needed.
+function tiles(on) {
+  if (on === TILES || typeof g.globeTileEngineUrl !== "function") return;
+  TILES = on;
+  const layer = (D.img && /VIIRS/.test(D.img.layer || "")) ? D.img.layer : "VIIRS_NOAA21_CorrectedReflectance_TrueColor";
+  const day = (D.img && D.img.date) || new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  if (on) g.globeTileEngineMaxLevel(9).globeTileEngineUrl((x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${layer}/default/${day}/GoogleMapsCompatible_Level9/${l}/${y}/${x}.jpg`);
+  else g.globeTileEngineUrl(null);
+  $("#imgnote").dataset.tiles = on ? "1" : "";
+}
+function zoomChip() {
+  const el = $("#zoomlvl"); if (!el) return;
+  const parts = [`<a href="#/map">World</a>`];
+  if (LEVEL !== "world" && FOCUS) {
+    parts.push(`<a href="#/c/${esc(FOCUS)}">${esc(cname(FOCUS))}</a>`);
+    if (LEVEL === "province" || LEVEL === "city") { const f = provinceAt(POV.lat, POV.lng); if (f) parts.push(`<a href="${placeHref(f.id, FOCUS)}">${esc(f.properties.n)}</a>`) }
+    if (LEVEL === "city") { const near = (GEO.places[FOCUS] || []).filter(o => o.k === "city").reduce((b, o) => { const d = arc(POV.lat, POV.lng, o.lat, o.lng); return d < b[0] ? [d, o] : b }, [9, null])[1]; if (near) parts.push(`<a href="${placeHref(near.id, FOCUS)}">${esc(near.n)}</a>`) }
+  }
+  el.innerHTML = `<span class="zl">${{ world: "World", country: "Country", province: "State / province", city: "City" }[LEVEL]}</span> ${parts.join(" › ")}`;
+}
+function overlays() { renderLayers() }
+window.__wwam = { pov: (lat, lng, altitude, ms) => g.pointOfView({ lat, lng, altitude }, ms || 0), state: () => ({ LEVEL, FOCUS, ALT, TILES }) };   // used by the live check
 /* ---------- globe imagery: real NASA mosaic if available, generated texture otherwise; live day/night ---------- */
 const SMALL = matchMedia("(max-width: 820px)").matches, W = SMALL ? 2048 : 4096, HT = W / 2;
 const cv = document.createElement("canvas"); cv.width = W; cv.height = HT;
@@ -244,6 +339,7 @@ $("#co").onchange = e => { S.co = e.target.checked; g.polygonCapColor(g.polygonC
 $("#cb").onchange = e => { S.cb = e.target.checked; g.polygonStrokeColor(g.polygonStrokeColor()) };
 $("#cl").onchange = e => { S.cl = e.target.checked; overlays() };
 $("#cp").onchange = e => { S.cp = e.target.checked; overlays() };
+$("#ct").onchange = e => { S.ct = e.target.checked; renderLayers() };
 $("#cr").onchange = setRot;
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => { });
 
@@ -252,14 +348,17 @@ let sel = -1, hits = [];
 function find(v) {
   v = v.trim().toLowerCase(); if (v.length < 2) return [];
   const a = Object.entries(NAME).filter(([id, n]) => n.toLowerCase().includes(v)).slice(0, 5).map(([id, n]) => ({ n, k: D.c[id] ? "Country · " + D.c[id].score : "Country", h: "#/c/" + id }));
-  const pl = D.pl.filter(p => p.name.toLowerCase().includes(v)).slice(0, 4).map(p => ({ n: p.name, k: KIND[p.kind] + " · " + p.country, h: "#/p/" + encodeURIComponent(p.id) }));
+  const seen = new Set(D.pl.map(p => p.id));
+  const pl = D.pl.filter(p => p.name.toLowerCase().includes(v)).slice(0, 4).map(p => ({ n: p.name, k: KIND[p.kind] + " · " + p.country + " · " + p.pressure, h: placeHref(p.id, p.iso3) }))
+    .concat((PIDX || []).filter(r => !seen.has(r[0]) && r[2].toLowerCase().startsWith(v)).slice(0, 6).map(r => ({ n: r[2], k: (r[1] === "c" ? "City" : "State / province") + " · " + cname(r[3]), h: placeHref(r[0], r[3]) })));
   const en = D.ent.filter(x => x.name.toLowerCase().includes(v) || (x.aliases || []).some(al => al.toLowerCase() === v)).slice(0, 4).map(x => ({ n: x.name, k: KIND[x.type] + " · " + x.country, h: "#/e/" + x.id }));
   const ev = D.ev.filter(e => e.title.toLowerCase().includes(v)).slice(0, 3).map(e => ({ n: e.title.slice(0, 70), k: "Story", h: "#/news", q: v }));
   return [...a, ...pl, ...en, ...ev];
 }
 function draw() { const r = $("#res"); r.style.display = hits.length ? "block" : "none"; r.innerHTML = hits.map((h, i) => `<button role="option" class="${i === sel ? "on" : ""}" data-i="${i}"><span>${esc(h.n)}</span><span class="meta">${esc(h.k)}</span></button>`).join(""); $$("#res button").forEach(b => b.onclick = () => choose(+b.dataset.i)) }
 function choose(i) { const h = hits[i]; if (!h) return; if (h.q) { nq = h.q } $("#q").value = ""; hits = []; draw(); if (location.hash === h.h) route(); else location.hash = h.h }
-$("#q").oninput = e => { hits = find(e.target.value); sel = -1; draw() };
+let PIDX = null;
+$("#q").oninput = e => { if (!PIDX) { PIDX = []; j("geo/places/_index.json").then(x => { PIDX = x.rows; hits = find($("#q").value); draw() }).catch(() => { }) } hits = find(e.target.value); sel = -1; draw() };
 $("#q").onkeydown = e => { if (e.key === "ArrowDown") { sel = Math.min(hits.length - 1, sel + 1); draw(); e.preventDefault() } else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); draw(); e.preventDefault() } else if (e.key === "Enter" && hits.length) choose(Math.max(0, sel)); else if (e.key === "Escape") { hits = []; draw() } };
 document.addEventListener("click", e => { if (!e.target.closest(".sw")) { hits = []; draw() } });
 

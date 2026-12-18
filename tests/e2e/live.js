@@ -37,6 +37,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.screenshot({ path: shots + "/live-home.png", timeout: 120000 });
   const top = await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => Object.entries(j.countries).sort((a, b) => b[1].score - a[1].score).slice(0, 12).map(([k, v]) => k + " " + v.score + " " + v.confidence).join(", ")));
   console.log("top 12:", top);
+  // real globe, real boundaries: zoom into the US, then to New York City
+  await pg.evaluate(() => window.__wwam.pov(39, -98, .6)); await pg.waitForTimeout(6000);
+  const z1 = await pg.evaluate(() => ({ ...window.__wwam.state(), chip: document.querySelector("#zoomlvl").textContent }));
+  console.log("zoom US:", JSON.stringify(z1));
+  ok(z1.FOCUS === "USA" && /United States/.test(z1.chip), "zooming into the US focuses it");
+  await pg.screenshot({ path: shots + "/live-zoom-usa.png", timeout: 120000 });
+  await pg.evaluate(() => window.__wwam.pov(40.73, -73.99, .06)); await pg.waitForTimeout(12000);
+  const z2 = await pg.evaluate(() => ({ ...window.__wwam.state(), chip: document.querySelector("#zoomlvl").textContent }));
+  console.log("zoom NYC:", JSON.stringify(z2));
+  ok(z2.LEVEL === "city" && /New York/.test(z2.chip), "city level over New York");
+  await pg.screenshot({ path: shots + "/live-zoom-nyc.png", timeout: 120000 });
+  await pg.evaluate(() => window.__wwam.pov(25, 20, 2.4)); await pg.waitForTimeout(1500);
   await pg.evaluate(() => { location.hash = "#/c/RUS" }); await pg.waitForTimeout(3000);
   await pg.screenshot({ path: shots + "/live-country.png" });
   await pg.evaluate(() => { location.hash = "#/news" }); await pg.waitForTimeout(800);

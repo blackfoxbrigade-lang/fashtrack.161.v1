@@ -46,7 +46,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.click('.tabs button[data-t="Events"]'); ok((await pg.locator(".ev").count()) >= 2, "Events tab lists stories");
   await pg.click('.tabs button[data-t="Profiles"]'); ok(/No reviewed profiles/.test(await txt("#panel")), "empty Profiles tab explains review rule");
 
-  await hash("#/p/" + encodeURIComponent("c:seed023")); t = await txt("#panel");
+  const lahoreId = await pg.evaluate(() => fetch("data/places.json").then(r => r.json()).then(j => j.places.find(p => p.name === "Lahore").id));
+  await hash("#/p/" + encodeURIComponent(lahoreId)); t = await txt("#panel");
   ok(/Lahore/.test(t) && /Local pressure/.test(t) && /no expert baseline/.test(t), "city panel shows local-pressure caveat");
   ok(/Pakistan scores/.test(t), "city panel links to country score");
   ok((await pg.locator('.bc a[href="#/p/a%3APAK.PUNJAB"], .bc a[href^="#/p/"]').count()) >= 1, "city breadcrumb links to province");
@@ -90,6 +91,35 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   ok(!(await pg.evaluate(() => window.__xss)) && (await pg.locator(".story img").count()) === 0, "markup in headline is escaped");
   ok((await pg.getAttribute(".story h4 a", "href")) === "#", "javascript: URL neutralised");
   await pg.unroute("**/data/events.json");
+
+  // zoom levels: country -> province -> city, driven through the globe's zoom callback
+  await pg.goto("about:blank"); await pg.goto(base + "#/map"); await pg.waitForSelector("#bar.ok, #bar.stale");
+  const zoom = (lat, lng, altitude) => pg.evaluate(a => window.__globe.calls.onZoom[0](a), { lat, lng, altitude });
+  const lastPolys = () => pg.evaluate(() => { const c = window.__globe.calls.polygonsData; return c[c.length - 1].length });
+  const lastPts = () => pg.evaluate(() => { const c = window.__globe.calls.pointsData; return c[c.length - 1] });
+  await zoom(31.5, 72, 1.0); await pg.waitForTimeout(700);
+  ok(/Country/.test(await txt("#zoomlvl")) && /Pakistan/.test(await txt("#zoomlvl")), "zoom chip: country level: " + await txt("#zoomlvl"));
+  await zoom(31.5, 74.3, .45); await pg.waitForTimeout(700);
+  ok((await lastPolys()) > 5, "province boundaries added when zoomed into a country (" + (await lastPolys()) + " polygons)");
+  ok(/State \/ province/.test(await txt("#zoomlvl")) && /Punjab/.test(await txt("#zoomlvl")), "zoom chip names the province under view: " + await txt("#zoomlvl"));
+  await zoom(31.55, 74.34, .1); await pg.waitForTimeout(700);
+  const pts = await lastPts();
+  ok(pts.filter(p => p.pressure == null).length >= 5, "unscored cities shown at city level (" + pts.length + " points)");
+  ok(/City/.test(await txt("#zoomlvl")), "zoom chip: city level: " + await txt("#zoomlvl"));
+  const tileCalls = await pg.evaluate(() => (window.__globe.calls.globeTileEngineUrl || []).length);
+  ok(tileCalls >= 1, "sharp satellite tiles requested when zoomed in");
+  // unscored places open with a useful panel
+  const town = pts.find(p => p.pressure == null);
+  await hash("#/p/PAK/" + encodeURIComponent(town.id)); await pg.waitForTimeout(400);
+  ok((await txt("#panel h2")) === town.name && /No local score yet/.test(await txt("#panel")) && /Pakistan scores|not scored/.test(await txt("#panel")), "unscored city panel: " + town.name);
+  await hash("#/p/" + encodeURIComponent("a:PAK.04")); await pg.waitForTimeout(400);
+  ok(/Punjab/.test(await txt("#panel h2")) && /Cities and towns/.test(await txt("#panel")), "province panel lists its cities");
+  await zoom(25, 20, 2.4); await pg.waitForTimeout(700);
+  ok((await lastPolys()) === 5 && /World/.test(await txt("#zoomlvl")), "zooming out removes province layer");
+  // search covers every province and large city
+  await hash("#/map"); await pg.fill("#q", "faisal"); await pg.waitForTimeout(600);
+  ok(/Faisalabad/.test(await txt("#res")), "search finds a city from the global place index");
+  await pg.fill("#q", "");
 
   // live refresh: a new pipeline run appears without a reload and without moving the camera
   await pg.goto("about:blank"); await pg.goto(base + "#/c/PAK"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(300);
