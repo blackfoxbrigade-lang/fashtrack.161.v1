@@ -2,3 +2,7 @@ dist/
 state/
 __pycache__/
 *.pyc
+fixture-site/
+shots/
+.venv/
+node_modules/
