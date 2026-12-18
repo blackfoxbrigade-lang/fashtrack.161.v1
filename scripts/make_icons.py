@@ -1,5 +1,6 @@
 """Generates PWA icons into web/icons (needs Pillow). Run once; the output is committed."""
 import os
+
 from PIL import Image, ImageDraw
 
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "icons")

@@ -35,3 +35,10 @@ Read the holdout line: the rules rarely flag irrelevant headlines but **miss rou
 
 ## Known limits
 English-language sources dominate. Headlines are short and sometimes misleading. Counts reflect coverage as well as events. Violence from armed conflict between states or insurgents is excluded by design. Scores are prompts for investigation, not verdicts.
+
+## How stories are classified and placed
+
+Rules decide most headlines; headlines no rule matched but with political vocabulary or GDELT signal themes are judged
+by a local zero-shot model that may only add a story, at ≥ 99 % confidence. Place resolution tries the headline, then a
+local outlet's home state/province/city, then GDELT's article dateline. Full pipeline: `ARCHITECTURE.md`. Measured
+accuracy on blind real headlines, and what was tried: `EVALUATION.md`.

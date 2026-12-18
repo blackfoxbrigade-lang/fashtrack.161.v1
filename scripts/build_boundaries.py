@@ -7,7 +7,11 @@ code is not a gazetteer province are merged into the gazetteer province that mos
 to (or the nearest city's province), so every shape on the map is a province the pipeline knows.
 Usage: python scripts/build_boundaries.py ne_admin1.geojson web/geo/adm1 [gazetteer.json [admin1CodesASCII.txt]]
 Needs: mapshaper (npm i -g mapshaper), pycountry, shapely. Output is committed; rebuild when boundaries change."""
-import json, os, subprocess, sys, tempfile
+import json
+import os
+import subprocess
+import sys
+import tempfile
 
 import pycountry
 
@@ -53,7 +57,7 @@ for f in feats:
                                   "geometry": f["geometry"]})
 # ---- reconcile with the gazetteer's provinces
 if gaz:
-    from shapely.geometry import shape, mapping, Point
+    from shapely.geometry import Point, mapping, shape
     from shapely.ops import unary_union
     from shapely.strtree import STRtree
     gprov = {p["id"]: p for p in gaz if p["k"] == "province"}
@@ -74,7 +78,7 @@ if gaz:
         geoms = [shape(f["geometry"]).buffer(0) for f in bad]
         tree = STRtree([Point(p["lng"], p["lat"]) for p in pts])
         groups = {}
-        for f, gm in zip(bad, geoms):
+        for _f, gm in zip(bad, geoms):
             inside = [pts[i] for i in tree.query(gm, predicate="contains")] if not gm.is_empty else []
             if inside:
                 votes = {}
@@ -105,7 +109,8 @@ for f in os.listdir(out):
     if f.endswith(".json"):
         os.remove(os.path.join(out, f))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from orient_boundaries import fix as _orient   # d3/globe.gl winding: exteriors clockwise
+from orient_boundaries import fix as _orient  # d3/globe.gl winding: exteriors clockwise
+
 for fs in by.values():
     for f in fs:
         _orient(f["geometry"])

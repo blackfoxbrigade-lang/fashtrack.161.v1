@@ -1,7 +1,7 @@
 """Open-data downloads (CSV) and an Atom feed for journalists and researchers."""
 import csv
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from xml.sax.saxutils import escape
 
 from .scoring import IND
@@ -17,7 +17,7 @@ def write_csv(path, rows, fields):
 
 
 def _iso(ts):
-    return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def countries_rows(scores, gen):

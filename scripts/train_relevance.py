@@ -5,7 +5,10 @@ uses broad political vocabulary, an ordinary-crime flag and a natural-hazard fla
 5-fold cross-validation on the REAL labelled headlines only (synthetic sets may be added to training folds), compared
 on the same folds with the deployed baseline (rules + add-only AI at 0.99). Writes config/relevance_model.json.
 Usage: python scripts/train_relevance.py nli_scores.json [--write]"""
-import json, os, sys
+import json
+import os
+import sys
+
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import RepeatedStratifiedKFold

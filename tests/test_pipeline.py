@@ -3,7 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import date
+from datetime import UTC, date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import baseline, classify, run, scoring
@@ -200,7 +200,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(parse_csv(t), {"AFG": (2025, 0.02), "ZWE": (2025, 0.268)})
 
     def test_gdelt_gkg_slice(self):
-        import io, zipfile, time
+        import io
+        import time
+        import zipfile
+
         from pipeline import sources
         def row(url, title, coll="1"):
             c = [""] * 27; c[1] = "20261218040000"; c[2] = coll; c[3] = "x.com"; c[4] = url
@@ -226,7 +229,7 @@ class Tests(unittest.TestCase):
 
 
     def test_gkg_location_and_nearest_city(self):
-        from pipeline import sources, geo
+        from pipeline import geo, sources
         v2 = "1#Pakistan#PK##0#30#70#PK#10;4#Lahore, Punjab, Pakistan#PK#PK04#0#31.5497#74.3436#-1919#55;5#Punjab#PK#PK04#0#31#72#PK04#120"
         self.assertEqual(sources.gkg_lead_location(v2), [31.55, 74.344, "city"])
         self.assertIsNone(sources.gkg_lead_location("1#Pakistan#PK##0#30#70#PK#10"))
@@ -237,13 +240,15 @@ class Tests(unittest.TestCase):
         self.assertEqual(g.nearest(31.55, 74.34, "BRA", "city"), [])     # wrong country: nothing
 
     def test_imagery_cache(self):
-        import json as _j, subprocess, sys
-        from datetime import datetime, timezone
+        import json as _j
+        import subprocess
+        import sys
+        from datetime import datetime
         with tempfile.TemporaryDirectory() as d:
             cache, out = os.path.join(d, "cache"), os.path.join(d, "out")
             os.makedirs(cache)
             open(os.path.join(cache, "earth.jpg"), "wb").write(b"\xff\xd8cached")
-            _j.dump({"generated": datetime.now(timezone.utc).isoformat(), "date": "2026-12-17"}, open(os.path.join(cache, "meta.json"), "w"))
+            _j.dump({"generated": datetime.now(UTC).isoformat(), "date": "2026-12-17"}, open(os.path.join(cache, "meta.json"), "w"))
             root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             r = subprocess.run([sys.executable, "-m", "pipeline.imagery", "--out", out, "--cache", cache], cwd=root, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0)

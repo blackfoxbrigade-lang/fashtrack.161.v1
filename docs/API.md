@@ -1,0 +1,90 @@
+# Data API
+
+Everything the site shows is published as static files, refreshed every hour. Base URL:
+`https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/`
+
+- No key, no rate limit beyond GitHub Pages' fair use. Please cache: files change at most once an hour (`generated` in each file).
+- Licence: data CC BY-SA 4.0. Credit "World Wide Authoritarianism Monitor" and the underlying sources (`DATA_SOURCES.md`).
+- Headlines and links only: every story links to its original publisher. ACLED data is used in scores but never republished.
+- Schemas are stable within major version `meta.json → version`; fields may be added, not removed or renamed.
+
+## Files
+
+| Path | Content |
+|---|---|
+| `data/countries.json` | Country scores |
+| `data/events.json` | Recent classified stories (30 days) |
+| `data/places.json` | Provinces/states and cities with a local score |
+| `data/entities.json` | Human-reviewed group and public-figure profiles |
+| `data/activity.json` | Stories per day and category, 30 days |
+| `data/social.json` | Bluesky mention rates per 1,000 posts (aggregate; absent until sampled) |
+| `data/meta.json` | Run statistics and per-source health |
+| `data/review_sample.json` | Random sample of recently judged headlines (kept and rejected) for labelling |
+| `data/countries.csv`, `data/events.csv`, `data/places.csv` | CSV versions |
+| `feed.xml` | Atom feed, most significant stories of the last 3 days |
+| `feeds/<ISO3>.xml` | Atom feed per country, last 30 days |
+| `geo/adm1/<ISO3>.json` | State/province boundaries (GeoJSON, d3 winding), `id` = province id |
+| `geo/places/<ISO3>.json` | Every gazetteer province and city ≥ 15,000 people in a country |
+| `geo/places/_index.json` | Every province and city ≥ 100,000 worldwide (search index) |
+
+## `data/countries.json`
+
+```json
+{"generated": "2026-12-18T20:39:00+00:00",
+ "countries": {"TUR": {
+   "name": "Turkey", "score": 71, "confidence": "high", "has_baseline": true,
+   "components": {"violence": 48, "press": 82, "courts": 79, "elections": 70, "minorities": 77},
+   "baseline": 68, "adjustment": 3,
+   "events30": 14, "sources30": 9,
+   "trend": [70, 70, 71], "history_days": 42, "delta": 1,
+   "watch": [{"title": "…", "url": "https://publisher.example/…"}]}}}
+```
+
+| Field | Meaning |
+|---|---|
+| `score` | 0–100, higher = more risk. Weighted mean of `components` (violence .25, press .20, courts .20, elections .20, minorities .15) |
+| `components.*` | Indicator risk: V-Dem baseline `100 × (1 − index)` plus a recent-event adjustment of at most 25 points |
+| `baseline` / `adjustment` | Overall baseline and the part added by recent events |
+| `confidence` | `high` (baseline + 5 or more outlets), `medium` (baseline), `low` (no expert baseline) |
+| `trend` | Up to 12 weekly values, oldest first; `delta` = change over that span, meaningful only if `history_days` ≥ 14 |
+| `watch` | Most significant recent stories (headline + publisher link) |
+
+## `data/events.json`
+
+```json
+{"generated": "…", "events": [{
+  "id": "35a915e5f9490cea", "ts": 1797627139, "type": "press", "sev": 2,
+  "iso3": ["PAK"], "places": ["c:1172451", "a:PAK.04"],
+  "title": "Police detain journalists in Lahore over protest coverage",
+  "url": "https://publisher.example/…", "source": "publisher.example", "n_src": 3, "ideo": []}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `type` | `violence`, `press`, `courts`, `elections`, `minorities`, or `context` (mentions of an ideology/movement; not scored) |
+| `sev` | Severity 1–3 from the wording (e.g. killings, mass arrests = 3) |
+| `places` | Gazetteer ids: `c:<geonameid>` city, `a:<ISO3>.<admin1 code>` province/state |
+| `n_src` | Distinct outlets that reported this story (near-duplicates merged) |
+| `ideo` | Ideology words in the headline (descriptive only; never affects scores) |
+
+## `data/places.json`
+
+Each place: `id`, `name`, `kind` (`city` / `province`), `iso3`, `country`, `lat`, `lng`, `parent` / `parent_name`
+(a city's province), `pressure` (0–100 local pressure from reports tagged here; **no expert baseline**, read next to the
+country score), `events`, `sources`, `by_type`, `watch`.
+
+## `data/meta.json`
+
+`generated`, `version`, `seconds` (run time), `counts` (raw items, new events, classifier and AI-pass counts),
+`baseline` (V-Dem year), `gazetteer` (places), `sources`: one entry per source with `name`, `ok`, `count`, and when
+relevant `not_modified` (feed unchanged since last run), `quarantined` (paused after repeated failures), `error`.
+
+## Example
+
+```python
+import json, urllib.request
+base = "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/"
+c = json.load(urllib.request.urlopen(base + "data/countries.json"))["countries"]
+for iso, x in sorted(c.items(), key=lambda kv: -kv[1]["score"])[:10]:
+    print(iso, x["name"], x["score"], x["confidence"])
+```

@@ -5,10 +5,10 @@ import hashlib
 import os
 import random
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from . import nli, baseline as bl
-from . import classify, entities, exports, geo, scoring, sources
+from . import baseline as bl
+from . import classify, entities, exports, geo, nli, scoring, sources
 from .countries import NAMES, find_countries
 from .store import Store
 from .util import HttpCache, load_json, log, save_json
@@ -36,7 +36,7 @@ def place_records(events, gaz, now, cfg):
 def run(args):
     t0 = time.time()
     now = int(t0)
-    today = datetime.fromtimestamp(now, timezone.utc).date()
+    today = datetime.fromtimestamp(now, UTC).date()
     cfg = load_json(args.config, {})
     if os.environ.get("WWAM_LLM") == "1":
         cfg.setdefault("llm", {})["enabled"] = True
@@ -131,12 +131,18 @@ def run(args):
             log(f"nli: {len(todo)} candidates, judging the first {cap}")
             todo = todo[:cap]
         t_nli = time.time()
-        for e, sc in zip(todo, scorer.score([classify.strip_site_suffix(e["title"]) for e in todo])):
+        todo.sort(key=lambda e: (not e.get("themes"), -e["ts"]))      # priority order for the time budget
+        scores = scorer.score([classify.strip_site_suffix(e["title"]) for e in todo], budget_s=nli_cfg.get("time_budget_s", 240))
+        for e in todo[len(scores):]:
+            e["type"] = "drop"                                         # out of time: unjudged candidates are not kept
+        if len(scores) < len(todo):
+            log(f"nli: time budget reached after {len(scores)} of {len(todo)} candidates")
+        for e, sc in zip(todo, scores):
             verdict = nli.decide(e.get("rule"), sc, nli_cfg)
             e["nli"] = round(max(sc.values()), 3)
             e["type"] = verdict or "drop"
             nli_kept += bool(verdict)
-        nli_n = len(todo)
+        nli_n = len(scores)
         log(f"nli: judged {nli_n} headlines in {time.time() - t_nli:.0f}s, kept {nli_kept}")
     for e in new_events:
         if e["type"] == "candidate":
@@ -180,7 +186,7 @@ def run(args):
         s["name"] = NAMES.get(c, c)
         s["trend"], s["history_days"] = scoring.trend(st.history.get(c, []), today)
         s["delta"] = s["trend"][-1] - s["trend"][0] if s["trend"] else 0
-    gen = datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")
+    gen = datetime.fromtimestamp(now, UTC).isoformat(timespec="seconds")
 
     places = place_records([e for e in st.events if e["type"] != "drop"], gaz, now, sc)
     ent_ok, ent_bad = entities.load_all(load_json(args.entities, []))
@@ -216,7 +222,7 @@ def run(args):
     for e in st.events:
         if e["type"] in ("drop", "unreviewed"):
             continue
-        d = datetime.fromtimestamp(e["ts"], timezone.utc).date().isoformat()
+        d = datetime.fromtimestamp(e["ts"], UTC).date().isoformat()
         if d in act:
             act[d][e["type"]] = act[d].get(e["type"], 0) + 1
     save_json(os.path.join(out, "activity.json"), {"generated": gen, "days": days,
@@ -240,11 +246,13 @@ def run(args):
             by_c.setdefault(c, []).append(e)
     for c, evs in by_c.items():
         with open(os.path.join(fdir, f"{c}.xml"), "w", encoding="utf-8") as f:
-            f.write(exports.atom_feed(evs, now, os.environ.get("SITE_URL", ""), title=f"WWAM: {NAMES.get(c, c)}", path=f"feeds/{c}.xml", days=30, feed_id=f"feed:{c}"))
+            f.write(exports.atom_feed(evs, now, os.environ.get("SITE_URL", ""), title=f"WWAM: {NAMES.get(c, c)}",
+                                      path=f"feeds/{c}.xml", days=30, feed_id=f"feed:{c}"))
     save_json(os.path.join(out, "meta.json"), {
         "generated": gen, "version": 2, "seconds": round(time.time() - t0, 1),
         "counts": {"raw_items": len(raw), "new_events": added, "events_in_state": len(st.events), "countries_scored": len(scores),
-                   "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out), "llm_refined": llm_n, "nli_judged": nli_n, "nli_kept": nli_kept,
+                   "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out),
+                   "llm_refined": llm_n, "nli_judged": nli_n, "nli_kept": nli_kept,
                    "nli_model": getattr(scorer, "model", None)},
         "baseline": {"year": (st.baseline or {}).get("year"), "countries": len(base), "indicators": (st.baseline or {}).get("ok", {})},
         "gazetteer": len(gaz), "entities_rejected": [{"id": i, "errors": e} for i, e in ent_bad],

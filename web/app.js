@@ -258,7 +258,8 @@ function zoomChip() {
     if (LEVEL === "province" || LEVEL === "city") { const f = provinceAt(POV.lat, POV.lng); if (f) parts.push(`<a href="${placeHref(f.id, FOCUS)}">${esc(f.properties.n)}</a>`) }
     if (LEVEL === "city") { const near = (GEO.places[FOCUS] || []).filter(o => o.k === "city").reduce((b, o) => { const d = arc(POV.lat, POV.lng, o.lat, o.lng); return d < b[0] ? [d, o] : b }, [9, null])[1]; if (near) parts.push(`<a href="${placeHref(near.id, FOCUS)}">${esc(near.n)}</a>`) }
   }
-  el.innerHTML = `<span class="zl">${{ world: "World", country: "Country", province: "State / province", city: "City" }[LEVEL]}</span> ${parts.join(" › ")}`;
+  el.innerHTML = LEVEL === "world" ? `<span class="zl">World</span> drag to rotate, scroll to zoom into a country`
+    : `<span class="zl">${{ country: "Country", province: "State / province", city: "City" }[LEVEL]}</span> ${parts.join(" › ")}`;
 }
 function overlays() { renderLayers() }
 // Programmatic camera moves do not fire onZoom in globe.gl 2.46, so refresh the zoom level when a move ends.

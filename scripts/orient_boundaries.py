@@ -1,7 +1,9 @@
 """Normalise ring winding in boundary files to the d3 / globe.gl convention: exterior rings clockwise, holes
 counter-clockwise (in longitude/latitude). Mixed winding makes the globe fill "everything except" a shape.
 Usage: python scripts/orient_boundaries.py web/geo/adm1"""
-import json, os, sys
+import json
+import os
+import sys
 
 
 def area(r):

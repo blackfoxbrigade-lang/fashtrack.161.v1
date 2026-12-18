@@ -901,6 +901,8 @@
     "confirm": 0.0,
     "add": 0.99,
     "retype": 1.01,
-    "_note": "add-only: the model never overrules a rule; it adds rule-missed headlines it is >=99% sure about. Thresholds chosen on tuning sets (scripts/tune_nli.py); blind2 relevance F1 0.33 -> 0.40."
+    "_note": "add-only: the model never overrules a rule; it adds rule-missed headlines it is >=99% sure about. Thresholds chosen on tuning sets (scripts/tune_nli.py); blind2 relevance F1 0.33 -> 0.40.",
+    "time_budget_s": 240,
+    "max_per_run": 500
   }
 }

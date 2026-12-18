@@ -24,7 +24,7 @@ class Scorer:
 
     def __init__(self, model=None, batch=48, max_len=96):
         import torch
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer   # optional dependency
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer  # optional dependency
         torch.set_num_threads(max(1, os.cpu_count() or 1))
         self.torch = torch
         self.model = model or os.environ.get("WWAM_NLI_MODEL") or DEFAULT_MODEL
@@ -36,18 +36,29 @@ class Scorer:
         self.keys = list(HYPOTHESES)
         log("nli: torch", torch.__version__, "threads", torch.get_num_threads())
 
-    def score(self, titles):
-        """One {category: entailment probability} dict per title."""
-        pairs = [(t, HYPOTHESES[k]) for t in titles for k in self.keys]
-        probs = []
+    def score(self, titles, budget_s=None):
+        """One {category: entailment probability} dict per title, in order. With budget_s, stops once the time is up
+        and returns scores for a prefix only (callers pass titles in priority order). Pairs are length-sorted within
+        each chunk to minimise padding."""
+        import time
+        t0, out, n = time.time(), [], len(self.keys)
+        step = max(1, self.batch // n)                    # headlines per forward pass
         with self.torch.inference_mode():
-            for i in range(0, len(pairs), self.batch):
-                chunk = pairs[i:i + self.batch]
-                enc = self.tok([a for a, _ in chunk], [b for _, b in chunk], truncation=True, max_length=self.max_len,
-                               padding=True, return_tensors="pt")
-                probs += self.torch.softmax(self.net(**enc).logits, dim=-1)[:, self.ent].tolist()
-        n = len(self.keys)
-        return [{k: round(probs[j * n + i], 4) for i, k in enumerate(self.keys)} for j in range(len(titles))]
+            for i in range(0, len(titles), step * 4):
+                if budget_s is not None and time.time() - t0 > budget_s:
+                    break
+                chunk = titles[i:i + step * 4]
+                pairs = [(t, HYPOTHESES[k]) for t in chunk for k in self.keys]
+                order = sorted(range(len(pairs)), key=lambda j: len(pairs[j][0]))
+                probs = [0.0] * len(pairs)
+                for b in range(0, len(order), self.batch):
+                    idx = order[b:b + self.batch]
+                    enc = self.tok([pairs[j][0] for j in idx], [pairs[j][1] for j in idx], truncation=True,
+                                   max_length=self.max_len, padding=True, return_tensors="pt")
+                    for j, p in zip(idx, self.torch.softmax(self.net(**enc).logits, dim=-1)[:, self.ent].tolist()):
+                        probs[j] = p
+                out += [{k: round(probs[h * n + c], 4) for c, k in enumerate(self.keys)} for h in range(len(chunk))]
+        return out
 
 
 def load_scorer(cfg):

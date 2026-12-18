@@ -76,8 +76,8 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: python scripts/validate_entities.py config/entities.json
 
-      - name: Build province and city gazetteer (first run only; delete state/gazetteer.json to rebuild)
-        run: test -f state/gazetteer.json || python scripts/build_gazetteer.py --out state/gazetteer.json
+      - name: Gazetteer fallback (only if the committed geo/gazetteer.json is missing; rebuild it with build-geo)
+        run: test -f geo/gazetteer.json || test -f state/gazetteer.json || python scripts/build_gazetteer.py --out state/gazetteer.json
         continue-on-error: true   # falls back to the small seed gazetteer
 
       - name: Collect, classify, score

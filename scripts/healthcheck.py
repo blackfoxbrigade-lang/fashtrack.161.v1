@@ -3,8 +3,7 @@ Usage: python scripts/healthcheck.py dist/data [--min-countries 80] [--max-age-h
 import argparse
 import json
 import os
-import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 REQUIRED = ["countries.json", "places.json", "events.json", "entities.json", "meta.json", "countries.csv", "events.csv"]
 
@@ -26,7 +25,7 @@ def check(d, min_countries=80, max_age_hours=24, min_sources_ok=3):
         return [f"unreadable output: {e}"]
     if len(countries) < min_countries:
         errs.append(f"only {len(countries)} countries scored (need {min_countries}); baseline fetch probably failed")
-    age = (datetime.now(timezone.utc) - datetime.fromisoformat(meta["generated"])).total_seconds() / 3600
+    age = (datetime.now(UTC) - datetime.fromisoformat(meta["generated"])).total_seconds() / 3600
     if age > max_age_hours:
         errs.append(f"data is {age:.0f} h old")
     srcs = meta.get("sources", [])

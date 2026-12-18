@@ -1,7 +1,7 @@
 """Transparent scoring. Score(country, indicator) = min(100, baseline + max_points * pressure),
 where pressure = 1 - exp(-weighted_recent_events / K). Events add at most `adjust_max_points` to an indicator."""
 import math
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 IND = ["violence", "press", "courts", "elections", "minorities"]
 W = {"violence": .25, "press": .20, "courts": .20, "elections": .20, "minorities": .15}

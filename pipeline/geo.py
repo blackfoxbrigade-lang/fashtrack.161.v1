@@ -9,10 +9,7 @@ import unicodedata
 
 SUFFIX = re.compile(r"\s+(?:Province|Region|State|Governorate|Oblast|County|District|Department|Area|Prefecture|Municipality|Territory|Capital Territory|Metropolitan Area|Autonomous Region)$")
 # Names that are also everyday words, other places, or political metonyms (e.g. "Washington says").
-STOP = set("""Washington Georgia Jordan Chad Turkey Nice Reading Mobile Orange Bath Buffalo Phoenix Jackson Salem Hamilton Victoria Columbia
-Jersey Santiago Mexico Panama Lima Granada Guinea Niger Congo Sudan Cuba Peru Iran Iraq Syria China India Brazil Russia Israel Madison Lincoln Providence
-Charlotte Marion Mercy Bristol Cork Derby Hull Lancaster Windsor Bishop Cambridge Oxford Springfield Richmond Kingston Aurora Independence Liberty
-Union Central North South East West Capital National Federal Royal Holy Grand Bay Cape Mount Lake River Fort Port Saint Santa San""".split())
+STOP = set(["Washington", "Georgia", "Jordan", "Chad", "Turkey", "Nice", "Reading", "Mobile", "Orange", "Bath", "Buffalo", "Phoenix", "Jackson", "Salem", "Hamilton", "Victoria", "Columbia", "Jersey", "Santiago", "Mexico", "Panama", "Lima", "Granada", "Guinea", "Niger", "Congo", "Sudan", "Cuba", "Peru", "Iran", "Iraq", "Syria", "China", "India", "Brazil", "Russia", "Israel", "Madison", "Lincoln", "Providence", "Charlotte", "Marion", "Mercy", "Bristol", "Cork", "Derby", "Hull", "Lancaster", "Windsor", "Bishop", "Cambridge", "Oxford", "Springfield", "Richmond", "Kingston", "Aurora", "Independence", "Liberty", "Union", "Central", "North", "South", "East", "West", "Capital", "National", "Federal", "Royal", "Holy", "Grand", "Bay", "Cape", "Mount", "Lake", "River", "Fort", "Port", "Saint", "Santa", "San"])
 FOLD = lambda s: "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
 

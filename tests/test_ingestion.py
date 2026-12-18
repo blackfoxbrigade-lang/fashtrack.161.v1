@@ -5,6 +5,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import sources  # noqa: E402
@@ -59,7 +60,7 @@ class IngestionTests(unittest.TestCase):
     def test_retry_on_503_but_not_on_404(self):
         self.assertEqual(http_get(self.base + "/flaky", retries=2), "ok")
         before = Handler.hits["gone"]
-        with self.assertRaises(Exception):
+        with self.assertRaises(urllib.error.HTTPError):
             http_get(self.base + "/gone", retries=3)
         self.assertEqual(Handler.hits["gone"] - before, 1)        # 404 is final: no retries
 
@@ -91,6 +92,43 @@ class IngestionTests(unittest.TestCase):
     def test_gkg_themes(self):
         self.assertEqual(sources.gkg_themes("ARREST,120;TAX_FNCACT_POLICE,130;MEDIA_CENSORSHIP,300"), ["ARREST", "MEDIA_CENSORSHIP"])
         self.assertEqual(sources.gkg_themes("ECON_STOCKMARKET;SPORTS"), [])
+
+
+class AIPassBudgetTest(unittest.TestCase):
+    def test_unjudged_candidates_are_dropped_when_time_runs_out(self):
+        import json
+
+        from pipeline import nli, run
+
+        class Fake:
+            model = "fake"
+            calls = []
+
+            def score(self, titles, budget_s=None):
+                Fake.calls.append((len(titles), budget_s))
+                return [{"press": 0.995, "courts": .1, "elections": .1, "violence": .1, "minorities": .1, "context": .1}]  # only the first
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        orig = nli.load_scorer
+        nli.load_scorer = lambda cfg: Fake()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                cfg = json.load(open(os.path.join(root, "config", "config.json")))
+                cfg["nli"].update({"enabled": True, "offline_ok": True})
+                json.dump(cfg, open(os.path.join(d, "cfg.json"), "w"))
+                # headlines no rule matches, but with political vocabulary: candidates for the AI pass
+                items = [{"title": f"Turkey: {w} in the capital draws questions", "url": f"https://x{i}.example/a", "ts": 1797600000 + i,
+                          "source": f"x{i}.example"} for i, w in enumerate(["opposition gathering", "regime statement", "media regulator move"])]
+                json.dump(items, open(os.path.join(d, "fx.json"), "w"))
+                run.main(["--fixture", os.path.join(d, "fx.json"), "--out", os.path.join(d, "out", "data"), "--state", os.path.join(d, "st"),
+                          "--config", os.path.join(d, "cfg.json"), "--entities", os.path.join(root, "config", "entities.json")])
+                meta = json.load(open(os.path.join(d, "out", "data", "meta.json")))
+                self.assertEqual(Fake.calls[0][1], cfg["nli"]["time_budget_s"])
+                self.assertEqual(meta["counts"]["nli_judged"], 1)
+                self.assertEqual(meta["counts"]["nli_kept"], 1)
+                self.assertEqual(len(json.load(open(os.path.join(d, "out", "data", "events.json")))["events"]), 1)
+        finally:
+            nli.load_scorer = orig
 
 
 if __name__ == "__main__":

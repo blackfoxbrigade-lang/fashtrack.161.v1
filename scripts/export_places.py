@@ -1,6 +1,8 @@
 """Per-country place lists for the map (every gazetteer province and city), so any place can be opened and
 labelled even before it has reports. Usage: python scripts/export_places.py geo/gazetteer.json web/geo/places"""
-import json, os, sys
+import json
+import os
+import sys
 
 src, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)

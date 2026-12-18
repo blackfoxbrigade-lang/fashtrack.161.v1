@@ -1,6 +1,10 @@
 """Pick hybrid thresholds on the TUNING sets only, then report the blind sets once.
 Usage: python scripts/tune_nli.py scores.json [scores2.json ...]"""
-import itertools, json, os, sys
+import itertools
+import json
+import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import classify, nli
 

@@ -1,6 +1,10 @@
 """Score every labelled headline set with an NLI model and save raw scores (for threshold tuning offline).
 Usage: python scripts/eval_nli.py <model> <out.json>"""
-import json, os, sys, time
+import json
+import os
+import sys
+import time
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline.nli import Scorer
 
@@ -15,7 +19,7 @@ if extra and os.path.exists(extra):
     sets["blind2_unlabelled"] = [{"label": "?", "title": t} for t in json.load(open(extra))]
 t0 = time.time(); s = Scorer(model); load = time.time() - t0
 n = 0; t1 = time.time()
-for k, rows in sets.items():
+for rows in sets.values():
     for r, sc in zip(rows, s.score([r["title"] for r in rows])):
         r["scores"] = sc
     n += len(rows)

@@ -5,15 +5,15 @@ import io
 import json
 import re
 import time
-import zipfile
 import xml.etree.ElementTree as ET
+import zipfile
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode
 
-from .util import NotModified, canonical_url, domain, http_get, http_post, log, sha
 from .classify import strip_site_suffix
+from .util import NotModified, canonical_url, domain, http_get, http_post, log
 
 
 def _ts(s):
@@ -28,7 +28,7 @@ def _ts(s):
         except Exception:
             return None
     if d.tzinfo is None:
-        d = d.replace(tzinfo=timezone.utc)
+        d = d.replace(tzinfo=UTC)
     return int(d.timestamp())
 
 
@@ -139,7 +139,7 @@ def fetch_gdelt(cfg, now):
             arts = json.loads(raw).get("articles", []) if raw.strip().startswith("{") else []
             for a in arts:
                 try:
-                    ts = int(datetime.strptime(a["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).timestamp())
+                    ts = int(datetime.strptime(a["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC).timestamp())
                 except Exception:
                     ts = now
                 title = _clean(a.get("title"))
@@ -168,7 +168,7 @@ def fetch_acled(cfg, now, email, password):
         tok = json.loads(http_post("https://acleddata.com/oauth/token",
                                    {"username": email, "password": password,
                                     "grant_type": "password", "client_id": "acled"}, as_json=False))["access_token"]
-        end = datetime.fromtimestamp(now, timezone.utc).date()
+        end = datetime.fromtimestamp(now, UTC).date()
         start = end - timedelta(days=cfg.get("days", 14))
         q = urlencode({"event_date": f"{start}|{end}", "event_date_where": "BETWEEN", "limit": 5000, "_format": "json"})
         data = json.loads(http_get("https://acleddata.com/api/acled/read?" + q,
@@ -180,7 +180,7 @@ def fetch_acled(cfg, now, email, password):
                 continue
             try:
                 fat = int(r.get("fatalities") or 0)
-                ts = int(datetime.strptime(r["event_date"], "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
+                ts = int(datetime.strptime(r["event_date"], "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
             except Exception:
                 continue
             items.append({"id": "acled:" + str(r.get("event_id_cnty")), "title": f"{st or et} in {r.get('location','')}, {r.get('country','')}",
@@ -285,12 +285,11 @@ def gkg_lead_location(v2):
 
 
 def _gkg_rows(data):
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        with z.open(z.namelist()[0]) as f:
-            for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
-                cols = line.rstrip("\n").split("\t")
-                if len(cols) >= 27:
-                    yield cols
+    with zipfile.ZipFile(io.BytesIO(data)) as z, z.open(z.namelist()[0]) as f:
+        for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) >= 27:
+                yield cols
 
 
 def parse_gkg(data, now, seen_urls=None, limit=3000):
@@ -311,7 +310,7 @@ def parse_gkg(data, now, seen_urls=None, limit=3000):
         if not title or len(title) < 25 or not (GKG_PRE.search(title) or th):
             continue
         try:
-            ts = int(datetime.strptime(c[1], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).timestamp())
+            ts = int(datetime.strptime(c[1], "%Y%m%d%H%M%S").replace(tzinfo=UTC).timestamp())
         except ValueError:
             ts = now
         seen.add(url)

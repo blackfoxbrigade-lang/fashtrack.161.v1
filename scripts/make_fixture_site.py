@@ -1,7 +1,12 @@
 """Build a throwaway site directory from invented test headlines, for tests/e2e/run.js.
 Usage: python scripts/make_fixture_site.py <site_dir>
 The headlines and the 'Example Defence League' profile are fictional test data and are never published."""
-import json, os, sys, tempfile, time, shutil
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

@@ -4,7 +4,7 @@ import re
 
 from .util import load_json, save_json
 
-STOP = set("the and for with from that this after over into amid says say new have has was were are will would about".split())
+STOP = set(["the", "and", "for", "with", "from", "that", "this", "after", "over", "into", "amid", "says", "say", "new", "have", "has", "was", "were", "are", "will", "would", "about"])
 
 
 def tokens(title):

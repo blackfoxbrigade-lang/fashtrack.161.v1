@@ -3,7 +3,7 @@ mosaic, with gaps filled from the Blue Marble base map. Writes earth.jpg and met
 import argparse
 import io
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from .util import http_get, load_json, log, save_json
 
@@ -25,7 +25,7 @@ def grab(layer, w, h, day=None):
 
 
 def build(w=4096, h=2048):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     daily, day, layer = None, None, DAILY
     for back in (1, 2, 3):
         d = (now - timedelta(days=back)).date().isoformat()
@@ -73,7 +73,7 @@ def main():
     if a.cache:
         cm = load_json(os.path.join(a.cache, "meta.json"), None)
         if cm and os.path.exists(os.path.join(a.cache, "earth.jpg")):
-            age = (datetime.now(timezone.utc) - datetime.fromisoformat(cm["generated"])).total_seconds() / 3600
+            age = (datetime.now(UTC) - datetime.fromisoformat(cm["generated"])).total_seconds() / 3600
             if age < a.max_age_hours:
                 for fn in ("earth.jpg", "earth-2k.jpg", "meta.json"):
                     if os.path.exists(os.path.join(a.cache, fn)):
@@ -93,7 +93,7 @@ def main():
     except Exception as e:
         log("2k copy skipped:", e)
         shutil.copy(os.path.join(a.out, "earth.jpg"), os.path.join(a.out, "earth-2k.jpg"))
-    meta["generated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    meta["generated"] = datetime.now(UTC).isoformat(timespec="seconds")
     meta["credit"] = "Imagery courtesy of NASA EOSDIS GIBS / Worldview"
     save_json(os.path.join(a.out, "meta.json"), meta)
     if a.cache:

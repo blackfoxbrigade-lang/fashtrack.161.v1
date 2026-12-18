@@ -1,7 +1,11 @@
 """Probe candidate RSS feeds and dump real headlines for evaluation. Diagnostic only.
 Usage: python scripts/probe_feeds.py candidates.json out_dir"""
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import sources
 from pipeline.util import http_get
@@ -33,8 +37,9 @@ json.dump([x["title"] for x in gk], open(os.path.join(out, "gdelt_titles.json"),
 print("gdelt titles:", len(gk))
 # older slices (default 30-33 h ago) give headlines that were not used for tuning: a blind evaluation pool
 off = int(os.environ.get("BLIND_OFFSET_HOURS", "30"))
-from datetime import datetime, timedelta, timezone
-t0 = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(hours=off)
+from datetime import UTC, datetime, timedelta
+
+t0 = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(hours=off)
 t0 = t0.replace(minute=t0.minute - t0.minute % 15)
 old = []
 for k in range(12):

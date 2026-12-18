@@ -1,7 +1,11 @@
 """Download one recent GDELT GKG slice and report how the classifier handles it (diagnostic only)."""
-import collections, os, sys, time
+import collections
+import os
+import sys
+import time
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pipeline import sources, classify, geo
+from pipeline import classify, geo, sources
 from pipeline.countries import find_countries
 from pipeline.util import http_get
 
