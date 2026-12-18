@@ -1,0 +1,126 @@
+{
+  "rss": [
+    {
+      "name": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    {
+      "name": "Guardian World",
+      "url": "https://www.theguardian.com/world/rss"
+    },
+    {
+      "name": "Al Jazeera",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    {
+      "name": "DW",
+      "url": "https://rss.dw.com/xml/rss-en-all"
+    },
+    {
+      "name": "France 24",
+      "url": "https://www.france24.com/en/rss"
+    },
+    {
+      "name": "NPR World",
+      "url": "https://feeds.npr.org/1004/rss.xml"
+    },
+    {
+      "name": "Global Voices",
+      "url": "https://globalvoices.org/feed/"
+    },
+    {
+      "name": "Committee to Protect Journalists",
+      "url": "https://cpj.org/feed/"
+    },
+    {
+      "name": "Human Rights Watch",
+      "url": "https://www.hrw.org/rss/news"
+    },
+    {
+      "name": "Amnesty International",
+      "url": "https://www.amnesty.org/en/latest/news/feed/"
+    }
+  ],
+  "gdelt": {
+    "enabled": true,
+    "timespan": "6h",
+    "queries": [
+      "(\"state of emergency\" OR \"emergency decree\" OR \"martial law\" OR \"suspends constitution\")",
+      "journalist (arrested OR detained OR jailed OR killed)",
+      "(\"press freedom\" OR \"internet shutdown\" OR \"media crackdown\" OR \"foreign agents law\")",
+      "election (postponed OR rigged OR disqualified OR annulled OR fraud)",
+      "(\"opposition leader\" OR \"opposition candidate\") (arrested OR jailed OR barred)",
+      "(\"supreme court\" OR \"constitutional court\") (defied OR ignored OR packed OR dismissed)",
+      "(\"term limits\" OR coup OR \"power grab\")",
+      "protesters (killed OR \"tear gas\" OR crackdown OR shot)",
+      "(\"ethnic cleansing\" OR persecution OR \"hate crime\" OR \"mass deportation\")",
+      "(militia OR paramilitary OR \"political violence\")",
+      "(\"far-right\" OR \"neo-nazi\" OR \"white supremacist\" OR fascist) (march OR attack OR rally OR arrested)",
+      "(authoritarian OR authoritarianism OR \"democratic backsliding\")",
+      "(spyware OR \"mass surveillance\" OR \"social credit\") (journalists OR opposition OR activists)",
+      "(\"christian nationalism\" OR \"christian nationalist\")"
+    ]
+  },
+  "acled": {
+    "enabled": true,
+    "days": 14
+  },
+  "social": {
+    "enabled": true,
+    "seconds": 90,
+    "topics": {
+      "far_right": [
+        "far[- ]right",
+        "neo-?nazi",
+        "white supremacis\\w+",
+        "ultra-?nationalis\\w+"
+      ],
+      "far_left": [
+        "far[- ]left",
+        "stalinis\\w+"
+      ],
+      "fascism": [
+        "fascis\\w+"
+      ],
+      "christian_nationalism": [
+        "christian nationalis\\w+"
+      ],
+      "populism": [
+        "populis\\w+"
+      ],
+      "techno_authoritarianism": [
+        "techno-?fascis\\w+",
+        "surveillance state",
+        "spyware"
+      ],
+      "press_freedom": [
+        "press freedom",
+        "journalist arrested"
+      ],
+      "election_integrity": [
+        "election fraud",
+        "voter suppression",
+        "gerrymander\\w*"
+      ]
+    }
+  },
+  "scoring": {
+    "window_days": 30,
+    "half_life_days": 10,
+    "pressure_k": 5,
+    "local_k": 8,
+    "min_events_no_baseline": 2,
+    "min_sources_no_baseline": 2,
+    "local_min_events": 2,
+    "local_min_sources": 2,
+    "adjust_max_points": 25
+  },
+  "llm": {
+    "enabled": false,
+    "max_per_run": 150,
+    "batch": 10
+  },
+  "retention_days": 90,
+  "max_item_age_days": 3,
+  "baseline_refresh_days": 14
+}

@@ -1,0 +1,145 @@
+"""Orchestrator: collect -> classify -> place-tag -> merge -> score -> link profiles -> write public data.
+Usage: python -m pipeline.run --state state --out dist/data [--fixture items.json] [--no-network]"""
+import argparse
+import hashlib
+import os
+import time
+from datetime import datetime, timezone
+
+from . import baseline as bl
+from . import classify, entities, exports, geo, scoring, sources
+from .countries import NAMES, find_countries
+from .store import Store
+from .util import load_json, log, save_json
+
+
+def place_records(events, gaz, now, cfg):
+    ids = {p for e in events if e.get("publish", True) for p in e.get("places", [])}
+    out = []
+    for pid in ids:
+        pl = gaz.by_id.get(pid)
+        if not pl:
+            continue
+        lp = scoring.local_pressure(events, now, cfg, pid)
+        if lp["events"] < cfg.get("local_min_events", 2) or lp["sources"] < cfg.get("local_min_sources", 2):
+            continue
+        top = sorted([e for e in lp["sel"] if e.get("publish", True)], key=lambda e: (-e["sev"], -e["ts"]))[:3]
+        parent = gaz.by_id.get(pl.get("a")) if pl.get("a") else None
+        out.append({"id": pid, "name": pl["n"], "kind": pl["k"], "iso3": pl["c"], "country": NAMES.get(pl["c"], pl["c"]),
+                    "lat": pl["lat"], "lng": pl["lng"], "parent": parent["id"] if parent else None, "parent_name": parent["n"] if parent else None,
+                    "pressure": lp["pressure"], "events": lp["events"], "sources": lp["sources"], "by_type": lp["by_type"],
+                    "watch": [{"title": e["title"], "url": e["url"]} for e in top]})
+    return sorted(out, key=lambda p: -p["pressure"])
+
+
+def run(args):
+    t0 = time.time()
+    now = int(t0)
+    today = datetime.fromtimestamp(now, timezone.utc).date()
+    cfg = load_json(args.config, {})
+    if os.environ.get("WWAM_LLM") == "1":
+        cfg.setdefault("llm", {})["enabled"] = True
+    st = Store(args.state)
+    gaz = geo.load([os.path.join(args.state, "gazetteer.json"), args.seed_gazetteer])
+    net = not (args.no_network or args.fixture)
+    raw, health, social = [], [], None
+
+    if args.fixture:
+        raw = load_json(args.fixture, [])
+    if net:
+        its, h = sources.fetch_rss(cfg.get("rss", []), now, cfg.get("max_item_age_days", 3)); raw += its; health += h
+        if cfg.get("gdelt", {}).get("enabled"):
+            its, h = sources.fetch_gdelt(cfg["gdelt"], now); raw += its; health += h
+        em, pw = os.environ.get("ACLED_EMAIL"), os.environ.get("ACLED_PASSWORD")
+        if cfg.get("acled", {}).get("enabled") and em and pw:
+            its, h = sources.fetch_acled(cfg["acled"], now, em, pw); raw += its; health += h
+        if cfg.get("social", {}).get("enabled"):
+            social, h = sources.fetch_bluesky(cfg["social"]["seconds"], cfg["social"]["topics"], find_countries); health += h
+
+    age = (now - st.baseline.get("fetched", 0)) / 86400 if st.baseline else 1e9
+    if net and age > cfg.get("baseline_refresh_days", 14):
+        b = bl.fetch_baseline()
+        if b["data"]:
+            b["fetched"] = now
+            st.baseline = b
+    base = (st.baseline or {}).get("data", {})
+
+    llm_on = bool(cfg.get("llm", {}).get("enabled") and os.environ.get("ANTHROPIC_API_KEY") and net)
+    new_events = []
+    for it in raw:
+        iid = it.get("id") or hashlib.sha1(it["url"].encode()).hexdigest()[:16]
+        it["id"] = iid
+        if not st.is_new(iid, it["ts"], now):
+            continue
+        ev = classify.classify(it, allow_weak=llm_on, gaz=gaz)
+        if ev:
+            new_events.append(ev)
+    llm_n = classify.llm_refine(new_events, cfg.get("llm", {}), st.review) if net else 0
+    added = 0
+    for e in new_events:
+        if e["type"] in ("drop", "unreviewed"):
+            continue
+        e["places"] = gaz.find(e["title"], e["iso3"])
+        added += bool(st.add(e))
+    st.prune(now, cfg.get("retention_days", 90))
+
+    sc = cfg["scoring"]
+    scores = scoring.compute(st.events, base, now, sc)
+    scoring.update_history(st.history, scores, today)
+    for c, s in scores.items():
+        s["name"] = NAMES.get(c, c)
+        s["trend"], s["history_days"] = scoring.trend(st.history.get(c, []), today)
+        s["delta"] = s["trend"][-1] - s["trend"][0] if s["trend"] else 0
+    gen = datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")
+
+    places = place_records([e for e in st.events if e["type"] != "drop"], gaz, now, sc)
+    ent_ok, ent_bad = entities.load_all(load_json(args.entities, []))
+    ent_out = entities.link(ent_ok, st.events, now, sc)
+    cands = entities.suggest_candidates(st.events, [e["name"] for e in ent_ok] + [a for e in ent_ok for a in e.get("aliases", [])], now)
+    st.review = [r for r in st.review if r.get("origin") == "llm"][-200:] + [{**c, "origin": "rules"} for c in cands]
+
+    pub = [e for e in st.events if e.get("publish", True) and e["type"] not in ("drop", "unreviewed") and e["ts"] >= now - 14 * 86400][:600]
+    events_out = [{"id": e["id"], "ts": e["ts"], "iso3": e["iso3"], "places": e.get("places", []), "type": e["type"], "sev": e["sev"],
+                   "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]), "ideo": e.get("ideo", [])} for e in pub]
+
+    out = args.out
+    save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})
+    save_json(os.path.join(out, "places.json"), {"generated": gen, "places": places})
+    save_json(os.path.join(out, "events.json"), {"generated": gen, "events": events_out})
+    save_json(os.path.join(out, "entities.json"), {"generated": gen, "entities": ent_out})
+    if social:
+        save_json(os.path.join(out, "social.json"), {"generated": gen, **social})
+    exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen),
+                      ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence", "generated"])
+    exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
+                      ["id", "date_utc", "iso3", "places", "type", "severity", "source", "n_sources", "title", "url"])
+    exports.write_csv(os.path.join(out, "places.csv"), exports.places_rows(places),
+                      ["id", "name", "kind", "iso3", "lat", "lng", "local_pressure", "events_30d", "sources_30d"])
+    with open(os.path.join(os.path.dirname(out.rstrip("/")) or ".", "feed.xml"), "w", encoding="utf-8") as f:
+        f.write(exports.atom_feed(events_out, now, os.environ.get("SITE_URL", "")))
+    save_json(os.path.join(out, "meta.json"), {
+        "generated": gen, "version": 2, "seconds": round(time.time() - t0, 1),
+        "counts": {"raw_items": len(raw), "new_events": added, "events_in_state": len(st.events), "countries_scored": len(scores),
+                   "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out), "llm_refined": llm_n},
+        "baseline": {"year": (st.baseline or {}).get("year"), "countries": len(base), "indicators": (st.baseline or {}).get("ok", {})},
+        "gazetteer": len(gaz), "entities_rejected": [{"id": i, "errors": e} for i, e in ent_bad],
+        "sources": health})
+    st.save()
+    log(f"done: {len(raw)} raw, {added} new events, {len(scores)} countries, {len(places)} places, {len(ent_out)} profiles")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--state", default="state")
+    ap.add_argument("--out", default="dist/data")
+    ap.add_argument("--config", default="config/config.json")
+    ap.add_argument("--entities", default="config/entities.json")
+    ap.add_argument("--seed-gazetteer", default="config/gazetteer_seed.json")
+    ap.add_argument("--fixture")
+    ap.add_argument("--no-network", action="store_true")
+    return run(ap.parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

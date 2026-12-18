@@ -1,0 +1,27 @@
+name: Correction or right of reply
+description: Report an error in a score, a headline classification, or a profile. Subjects of profiles may use this to respond.
+labels: [correction]
+body:
+  - type: markdown
+    attributes:
+      value: "Corrections are reviewed by a maintainer. Do not post private details (addresses, phone numbers, ID numbers) in this issue."
+  - type: input
+    id: where
+    attributes:
+      label: Where is the problem? (country, place, story, or profile)
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and what should it say?
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence (links to public sources)
+    validations: {required: true}
+  - type: dropdown
+    id: who
+    attributes:
+      label: Are you the subject of the entry or their representative?
+      options: ["No", "Yes, the subject", "Yes, a representative"]

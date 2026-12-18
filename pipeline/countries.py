@@ -1,0 +1,225 @@
+"""Country gazetteer: finds countries mentioned in text. ISO3 codes match the map's borders."""
+import re
+
+# ISO3|Name|aliases (demonyms, capitals). Short aliases (<=3 chars) match case-sensitively.
+RAW = """AFG|Afghanistan|Afghan;Kabul
+ALB|Albania|Albanian;Tirana
+DZA|Algeria|Algerian;Algiers
+AGO|Angola|Angolan;Luanda
+ARG|Argentina|Argentine;Argentinian;Buenos Aires
+ARM|Armenia|Armenian;Yerevan
+AUS|Australia|Australian;Canberra
+AUT|Austria|Austrian
+AZE|Azerbaijan|Azerbaijani;Baku
+BHS|Bahamas|Bahamian
+BHR|Bahrain|Bahraini
+BGD|Bangladesh|Bangladeshi;Dhaka
+BLR|Belarus|Belarusian;Minsk
+BEL|Belgium|Belgian
+BLZ|Belize
+BEN|Benin|Beninese
+BTN|Bhutan
+BOL|Bolivia|Bolivian;La Paz
+BIH|Bosnia and Herzegovina|Bosnia;Bosnian;Sarajevo
+BWA|Botswana|Gaborone
+BRA|Brazil|Brazilian;Brasilia;Brasília
+BRN|Brunei
+BGR|Bulgaria|Bulgarian
+BFA|Burkina Faso|Burkinabe;Ouagadougou
+BDI|Burundi|Burundian
+KHM|Cambodia|Cambodian;Phnom Penh
+CMR|Cameroon|Cameroonian;Yaounde
+CAN|Canada|Canadian;Ottawa
+CPV|Cape Verde|Cabo Verde
+CAF|Central African Republic
+TCD|Chad|Chadian
+CHL|Chile|Chilean
+CHN|China|Chinese;Beijing;PRC
+COL|Colombia|Colombian;Bogota;Bogotá
+COM|Comoros
+COG|Republic of the Congo|Congo-Brazzaville;Brazzaville
+COD|Democratic Republic of the Congo|DR Congo;DRC;Congolese;Kinshasa
+CRI|Costa Rica|Costa Rican
+CIV|Ivory Coast|Côte d'Ivoire;Cote d'Ivoire;Ivorian;Abidjan
+HRV|Croatia|Croatian;Zagreb
+CUB|Cuba|Cuban;Havana
+CYP|Cyprus|Cypriot;Nicosia
+CZE|Czech Republic|Czechia;Czech;Prague
+DNK|Denmark|Danish;Copenhagen
+DJI|Djibouti
+DOM|Dominican Republic
+ECU|Ecuador|Ecuadorian;Quito
+EGY|Egypt|Egyptian;Cairo
+SLV|El Salvador|Salvadoran;San Salvador
+GNQ|Equatorial Guinea
+ERI|Eritrea|Eritrean;Asmara
+EST|Estonia|Estonian;Tallinn
+SWZ|Eswatini|Swaziland
+ETH|Ethiopia|Ethiopian;Addis Ababa
+FJI|Fiji|Fijian
+FIN|Finland|Finnish;Helsinki
+FRA|France|French;Paris
+GAB|Gabon|Gabonese
+GMB|Gambia|Gambian
+GEO|Georgia|Georgian;Tbilisi
+DEU|Germany|German;Berlin
+GHA|Ghana|Ghanaian;Accra
+GRC|Greece|Greek;Athens
+GRL|Greenland
+GTM|Guatemala|Guatemalan
+GIN|Guinea|Guinean;Conakry
+GNB|Guinea-Bissau
+GUY|Guyana|Guyanese
+HTI|Haiti|Haitian;Port-au-Prince
+HND|Honduras|Honduran;Tegucigalpa
+HKG|Hong Kong
+HUN|Hungary|Hungarian;Budapest
+ISL|Iceland|Icelandic;Reykjavik
+IND|India|Indian;New Delhi
+IDN|Indonesia|Indonesian;Jakarta
+IRN|Iran|Iranian;Tehran
+IRQ|Iraq|Iraqi;Baghdad
+IRL|Ireland|Irish;Dublin
+ISR|Israel|Israeli
+ITA|Italy|Italian;Rome
+JAM|Jamaica|Jamaican
+JPN|Japan|Japanese;Tokyo
+JOR|Jordan|Jordanian;Amman
+KAZ|Kazakhstan|Kazakh;Astana
+KEN|Kenya|Kenyan;Nairobi
+KOS|Kosovo|Kosovar;Pristina
+KWT|Kuwait|Kuwaiti
+KGZ|Kyrgyzstan|Kyrgyz;Bishkek
+LAO|Laos|Laotian
+LVA|Latvia|Latvian;Riga
+LBN|Lebanon|Lebanese;Beirut
+LSO|Lesotho
+LBR|Liberia|Liberian;Monrovia
+LBY|Libya|Libyan;Tripoli
+LTU|Lithuania|Lithuanian;Vilnius
+LUX|Luxembourg
+MDG|Madagascar|Malagasy
+MWI|Malawi|Malawian;Lilongwe
+MYS|Malaysia|Malaysian;Kuala Lumpur
+MDV|Maldives|Maldivian
+MLI|Mali|Malian;Bamako
+MLT|Malta|Maltese
+MRT|Mauritania|Mauritanian
+MUS|Mauritius
+MEX|Mexico|Mexican;Mexico City
+MDA|Moldova|Moldovan;Chisinau
+MNG|Mongolia|Mongolian;Ulaanbaatar
+MNE|Montenegro|Montenegrin
+MAR|Morocco|Moroccan;Rabat
+MOZ|Mozambique|Mozambican;Maputo
+MMR|Myanmar|Burma;Burmese;Naypyidaw
+NAM|Namibia|Namibian;Windhoek
+NPL|Nepal|Nepali;Nepalese;Kathmandu
+NLD|Netherlands|Dutch;Amsterdam;Holland
+NZL|New Zealand|Kiwi
+NIC|Nicaragua|Nicaraguan;Managua
+NER|Niger|Nigerien;Niamey
+NGA|Nigeria|Nigerian;Abuja;Lagos
+PRK|North Korea|North Korean;Pyongyang
+MKD|North Macedonia|Macedonian;Skopje
+NOR|Norway|Norwegian;Oslo
+OMN|Oman|Omani;Muscat
+PAK|Pakistan|Pakistani;Islamabad
+PSE|Palestine|Palestinian;Gaza;West Bank;Ramallah
+PAN|Panama|Panamanian
+PNG|Papua New Guinea
+PRY|Paraguay|Paraguayan;Asuncion
+PER|Peru|Peruvian;Lima
+PHL|Philippines|Philippine;Filipino;Manila
+POL|Poland|Polish;Warsaw
+PRT|Portugal|Portuguese;Lisbon
+QAT|Qatar|Qatari;Doha
+ROU|Romania|Romanian;Bucharest
+RUS|Russia|Russian;Moscow;Kremlin
+RWA|Rwanda|Rwandan;Kigali
+SAU|Saudi Arabia|Saudi;Riyadh
+SEN|Senegal|Senegalese;Dakar
+SRB|Serbia|Serbian;Belgrade
+SLE|Sierra Leone
+SGP|Singapore|Singaporean
+SVK|Slovakia|Slovak;Bratislava
+SVN|Slovenia|Slovenian;Ljubljana
+SOM|Somalia|Somali;Mogadishu
+ZAF|South Africa|South African;Pretoria;Johannesburg
+KOR|South Korea|South Korean;Seoul
+SSD|South Sudan|South Sudanese;Juba
+ESP|Spain|Spanish;Madrid
+LKA|Sri Lanka|Sri Lankan;Colombo
+SDN|Sudan|Sudanese;Khartoum
+SUR|Suriname
+SWE|Sweden|Swedish;Stockholm
+CHE|Switzerland|Swiss
+SYR|Syria|Syrian;Damascus
+TWN|Taiwan|Taiwanese;Taipei
+TJK|Tajikistan|Tajik;Dushanbe
+TZA|Tanzania|Tanzanian;Dodoma
+THA|Thailand|Thai;Bangkok
+TLS|East Timor|Timor-Leste
+TGO|Togo|Togolese;Lome
+TTO|Trinidad and Tobago
+TUN|Tunisia|Tunisian;Tunis
+TUR|Turkey|Türkiye;Turkiye;Turkish;Ankara
+TKM|Turkmenistan|Turkmen
+UGA|Uganda|Ugandan;Kampala
+UKR|Ukraine|Ukrainian;Kyiv;Kiev
+ARE|United Arab Emirates|UAE;Emirati;Abu Dhabi;Dubai
+GBR|United Kingdom|UK;Britain;British;Scotland;Scottish;Welsh
+USA|United States|US;USA;U.S.;America;American;Americans
+URY|Uruguay|Uruguayan;Montevideo
+UZB|Uzbekistan|Uzbek;Tashkent
+VEN|Venezuela|Venezuelan;Caracas
+VNM|Vietnam|Vietnamese;Hanoi
+YEM|Yemen|Yemeni;Sanaa
+ZMB|Zambia|Zambian;Lusaka
+ZWE|Zimbabwe|Zimbabwean;Harare
+ESH|Western Sahara|Sahrawi"""
+
+NAMES = {}      # iso3 -> display name
+_TERMS = {}     # term -> iso3
+for _line in RAW.splitlines():
+    _p = _line.split("|")
+    NAMES[_p[0]] = _p[1]
+    for _t in [_p[1]] + (_p[2].split(";") if len(_p) > 2 else []):
+        _TERMS[_t] = _p[0]
+
+ISO3 = set(NAMES)
+_US_HINT = re.compile(r"Atlanta|Savannah|Peach State|Republican|Democrat|Senate|Trump|Biden|U\.S\.|\bUS\b")
+
+
+def _rx(terms, flags=0):
+    if not terms:
+        return None
+    terms = sorted(terms, key=len, reverse=True)
+    return re.compile(r"(?<![\w])(?:" + "|".join(re.escape(t) for t in terms) + r")(?![\w])", flags)
+
+
+_short = [t for t in _TERMS if len(t) <= 3 or t in ("U.S.",)]
+_long = [t for t in _TERMS if t not in _short]
+_RX_CS = _rx(_short)
+_RX_CI = _rx(_long, re.I)
+_LOWER = {t.lower(): c for t, c in _TERMS.items()}
+
+
+def find_countries(text):
+    """Return ISO3 codes mentioned in text, ordered by first appearance."""
+    hits = []
+    for rx, cs in ((_RX_CI, False), (_RX_CS, True)):
+        if rx is None:
+            continue
+        for m in rx.finditer(text):
+            s = m.group(0)
+            code = _TERMS.get(s) if cs else _LOWER.get(s.lower())
+            if code == "GEO" and s.lower() == "georgia" and _US_HINT.search(text):
+                continue
+            hits.append((m.start(), code))
+    hits.sort()
+    out = []
+    for _, c in hits:
+        if c and c not in out:
+            out.append(c)
+    return out

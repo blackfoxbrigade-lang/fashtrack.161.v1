@@ -1,0 +1,72 @@
+# type|headline  Blind holdout v1. Scored once at freeze: accuracy 0.800, macro F1 0.816 (relevance P 0.967 R 0.707). Then ONE hazard-vocabulary fix was applied (see README). Treat as burned: write a new holdout before the next tuning round.
+# Synthetic wire-style headlines written by the maintainers. Real-world accuracy will be lower.
+press|Police detain two reporters filming demonstration in Cambodia
+press|Government shuts down opposition-linked television channel in Venezuela
+press|Cybercrime law used to jail online critics, rights group says, in Jordan
+press|Journalist killed in targeted attack in Mexico
+press|Authorities block access to news websites during vote in Iran
+press|Editor deported after publishing corruption expose in Equatorial Guinea
+press|Newspaper forced to close after tax raid in Hungary
+press|Reporters Without Borders ranks Eritrea last for press freedom
+press|Satirist arrested for mocking president on social media in Thailand
+courts|Parliament passes law letting president pick judges in Hungary
+courts|Leader declares state of emergency after opposition rally in Kenya
+courts|Constitution amended to scrap two-term limit in Rwanda
+courts|Soldiers seize state broadcaster in apparent coup in Gabon
+courts|Supreme court judges arrested after ruling against ruling party in Pakistan
+courts|Government refuses to implement court ruling on land rights in Zimbabwe
+courts|Interim leader postpones transition to civilian rule by two years in Chad
+courts|Rights groups say rule of law eroding in El Salvador
+elections|Authorities reject opposition candidate's registration in Ghana
+elections|Vote count suspended amid fraud claims in Tanzania
+elections|Election commission bars main opposition party from ballot in Zimbabwe
+elections|Observers say poll marred by violence and ballot stuffing in Nigeria
+elections|President's chief rival jailed ahead of presidential vote in Belarus
+elections|Opposition cries foul over disputed election result in Gabon
+elections|Referendum on extending leader's rule held amid boycott in Guinea
+elections|Ruling party wins vote criticised as sham by monitors in Cambodia
+elections|Election postponed for second time in Libya
+violence|Soldiers open fire on protesters in Guinea
+violence|Armed men attack opposition headquarters in Haiti
+violence|Human rights lawyer shot dead in Colombia
+violence|Thugs beat opposition supporters at rally in Uganda
+violence|Police tear gas crowd demanding electoral reform in Togo
+violence|Political rival assassinated in Ecuador
+violence|Gunmen kill campaign worker in Mexico
+minorities|Mob attacks Christian village in Nigeria
+minorities|Authorities demolish Rohingya shelters in Bangladesh
+minorities|Hate crimes against Muslims rise sharply in the United Kingdom
+minorities|Government expels thousands of Haitian migrants from Dominican Republic
+minorities|New decree bans Hindu festival processions in Pakistan
+minorities|Anti-LGBT law passed in Kenya
+minorities|Ethnic minority villages burned in Ethiopia
+minorities|Indigenous leaders threatened as land seized in Brazil
+context|Far-right party gains in regional vote in Spain
+context|Neo-Nazi group holds rally in Slovakia
+context|Populist leader's popularity slips in Mexico
+context|Christian nationalist group launches campaign in Brazil
+none|Heavy rains trigger state of emergency in Indonesia
+none|Court orders company to pay damages in Canada
+none|Newspaper wins press award in Australia
+none|Judge retires after 30 years on the bench in India
+none|Opposition leader gives speech on economy in Argentina
+none|Election results show record turnout in Costa Rica
+none|Police arrest man over robbery in Kenya
+none|Protesters gather to demand better schools in Peru
+none|Journalists given access to new stadium in Qatar
+none|Migrants rescued after boat capsizes off coast of Libya
+none|Refugees receive aid as camp expands in Chad
+none|Army parade marks national day in Egypt
+none|Bomb disposal team defuses wartime shell in Germany
+none|Students protest tuition fees peacefully in Chile
+none|Government passes budget amid opposition criticism in Canada
+none|Fire destroys church in Norway
+none|Minister visits mosque to mark festival in Malaysia
+none|Residents flee wildfire near town in Greece
+none|Taxi drivers strike over fuel prices in Nigeria
+none|Parliament debates new tax law as opposition objects in Poland
+none|Journalists and editors gather for annual conference in Germany
+none|Teenager arrested over stabbing in Brazil
+none|Gunmen kill soldiers in attack on army base in Mali
+none|Flooded villages receive relief supplies in Bangladesh
+none|Judge hears case over disputed will in Ireland

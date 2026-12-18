@@ -1,0 +1,91 @@
+name: update-and-deploy
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"      # every 3 hours
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write   # to save pipeline state on the `data` branch
+  pages: write
+  id-token: write
+
+concurrency:
+  group: wwam
+  cancel-in-progress: false
+
+env:
+  SITE_URL: ${{ vars.SITE_URL || 'https://blackfoxbrigade-lang.github.io/fashtrack.161.v1' }}        # e.g. https://yourname.github.io/wwam (optional; used by feed and sitemap)
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Restore state (events, history, baseline and gazetteer caches) from the single-commit `data` branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: state
+        continue-on-error: true   # first run: branch does not exist yet
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+      - run: mkdir -p state dist
+      - run: python -m unittest discover -s tests
+      - run: python scripts/validate_entities.py config/entities.json
+
+      - name: Build province and city gazetteer (first run only; delete state/gazetteer.json to rebuild)
+        run: test -f state/gazetteer.json || python scripts/build_gazetteer.py --out state/gazetteer.json
+        continue-on-error: true   # falls back to the small seed gazetteer
+
+      - name: Collect, classify, score
+        env:
+          ACLED_EMAIL: ${{ secrets.ACLED_EMAIL }}
+          ACLED_PASSWORD: ${{ secrets.ACLED_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WWAM_LLM: ${{ vars.WWAM_LLM }}
+        run: python -m pipeline.run --state state --out dist/data
+
+      # Keep state as ONE commit, force-pushed, so the repository never grows. Saved even if the gate below fails.
+      - name: Save state
+        run: |
+          cd state
+          rm -rf .git
+          git init -q -b data
+          git config user.name "wwam-bot"
+          git config user.email "wwam-bot@users.noreply.github.com"
+          git add -A
+          git commit -qm "state $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      - name: Publish gate (keeps the last good site live if this build looks broken)
+        run: python scripts/healthcheck.py dist/data
+
+      - name: Fetch NASA satellite imagery
+        run: python -m pipeline.imagery --out dist/imagery
+        continue-on-error: true
+
+      - run: python scripts/build_site.py dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

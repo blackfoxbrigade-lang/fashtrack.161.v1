@@ -1,0 +1,19 @@
+name: Propose a group or public-figure profile
+description: Suggest an organisation, party, agency, or public official/candidate for review.
+labels: [profile]
+body:
+  - type: markdown
+    attributes:
+      value: "Profiles cover organisations and people in public roles, from public sources only. Private individuals are never profiled. See docs/EDITORIAL_POLICY.md."
+  - type: input
+    id: name
+    attributes: {label: Name, description: "Organisation, or the public office-holder/candidate and their public role"}
+    validations: {required: true}
+  - type: input
+    id: country
+    attributes: {label: Country}
+    validations: {required: true}
+  - type: textarea
+    id: actions
+    attributes: {label: "Documented actions (what they did, when) with a source link for each"}
+    validations: {required: true}

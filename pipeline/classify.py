@@ -1,0 +1,222 @@
+"""Classifies headlines into observable-action indicators. Rules by default; optional Claude refinement.
+Ideology mentions are descriptive tags only and never affect scores.
+
+Design: a headline is relevant when an *actor/target* term sits near an *action* term (proximity match),
+or when it contains an unambiguous phrase. Hazard (floods, disease) and inter-state combat headlines are
+filtered out. Rules are crude by nature: measure them with scripts/evaluate.py before changing them."""
+import json
+import os
+import re
+
+from .countries import ISO3, find_countries
+from .util import domain, http_post, log, sha
+
+TYPES = ["violence", "press", "courts", "elections", "minorities"]
+
+
+def P(*p):
+    return re.compile("|".join(p), re.I)
+
+
+def near(a, b, gap=8):
+    """Regex: a term from `a` within `gap` words of a term from `b`, in either order."""
+    w = r"(?:\W+\w+){0,%d}?\W+" % gap
+    return re.compile(r"(?:\b(?:%s)\b%s\b(?:%s)\b)|(?:\b(?:%s)\b%s\b(?:%s)\b)" % (a, w, b, b, w, a), re.I)
+
+
+NEG = P(r"\b(football|soccer|cricket|rugby|tennis|olympic\w*|box office|album|concert|celebrity|recipe|fashion|premier league)\b")
+HAZARD = P(r"\b(rains?|rainfall|monsoon|flood\w*|earthquake\w*|wildfire\w*|hurricane\w*|typhoon\w*|cyclone\w*|storm\w*|drought\w*|outbreak\w*|pandemic|covid\w*|ebola|cholera|landslide\w*|tsunami\w*|heat ?wave|blizzard\w*|volcan\w*|measles|dengue)\b")
+CONFLICT = P(r"airstrikes?", r"missiles?", r"shelling", r"drone strikes?", r"\boffensive\b", r"front ?lines?", r"ceasefire", r"artillery", r"troops advance")
+CIVIC = P(r"protesters?", r"demonstrators?", r"opposition", r"activists?", r"journalists?", r"dissidents?", r"critics?")
+
+PRESS_S = r"journalists?|reporters?|editors?|bloggers?|commentators?|youtubers?|vloggers?|podcasters?|influencers?|correspondents?|newspapers?|newsrooms?|broadcasters?|media outlets?|news (?:sites?|agency|agencies|outlets?|websites?)|tv (?:stations?|channels?)|radio stations?|television stations?|publishers?"
+PRESS_A = r"missing|disappear\w*|face\w* (?:prison|jail|charges)|prison|take(?:n)? (?:down|off air)|off air|takedown|arrest\w*|detain\w*|jail\w*|imprison\w*|abduct\w*|expel\w*|deport\w*|charged|sentenc\w*|attack\w*|assault\w*|beaten|harass\w*|threat\w*|silenc\w*|gag\w*|ban\w*|suspend\w*|block\w*|raid\w*|clos(?:e|es|ed|ure)|shut\w*|censor\w*|seiz\w*|revok\w*|stripp\w*|spyware|loses? (?:its |their )?licen[cs]e|licen[cs]e (?:revoked|suspended|withdrawn|stripped)|label\w* (?:a )?foreign agents?"
+CT_S = r"judges?|top court|courts?|judiciary|judicial|prosecutors?|constitutional court|supreme court"
+CT_A = r"sack\w*|dissolv\w*|dismiss\w*|purg\w*|pack(?:s|ed|ing)?|def(?:y|ies|ied|ying)|ignor\w*|curb\w*|strip\w*|abolish\w*|undermin\w*|captur\w*|fired|impeach\w*|loyalists?|forced (?:in)?to (?:early )?retire\w*|forced out|early retirement"
+EL_S = r"elections?|votes?|voters?|voting|ballots?|referendum|candidates?|electoral|presidential race|poll observers?|polling stations?|tallies|vote counts?|results"
+EL_A = r"remov\w*|struck off|strike off|exclud\w*|called off|scrapp\w*|alter\w*|falsif\w*|doctor\w*|postpon\w*|cancel\w*|delay\w*|rigg\w*|fraud\w*|disqualif\w*|barred|annul\w*|boycott\w*|suppress\w*|manipulat\w*|irregularit\w*|stolen|stole|marred|disputed|tamper\w*|stuff\w*|intimidat\w*|sham|illegitimate"
+VI_S = r"protest\w*|demonstrat\w*|crowds?|organi[sz]ers?|activists?|opposition|dissidents?|critics?|candidates?|politicians?|lawmakers?|marchers?|march|students?|rally"
+VI_A = r"batons?|injured|killed|killing|kills?|gunfire|shot|shoot\w*|fired on|open(?:ed)? fire|beat(?:s|ing|en)?|dead|massacre\w*|tortur\w*|abduct\w*|disappear\w*|attacked|stabb\w*|gunmen|clubb\w*|tear ?gas|live (?:ammunition|rounds)|rubber bullets|crack\w* down|crackdown|plainclothes|assassinat\w*|blast|bomb\w*"
+MI_S = r"minorit\w+|ethnic|religious|migrants?|refugees?|immigrants?|asylum[- ]seekers?|muslims?|jews|jewish|christians?|hindus?|sikhs?|buddhists?|lgbt\w*|gay|queer|transgender|roma|rohingya|uyghurs?|kurd\w*|baha'?is?|indigenous|foreigners|churches|church|mosques?|temples?|synagogues?|villages|families|communities"
+MI_A = r"set on fire|torched|arson|driven (?:from|out)|flee\w*|fled|displac\w*|cancel\w*|revok\w*|relocat\w*|demolish\w*|barred|attack\w*|target\w*|persecut\w*|expel\w*|deport\w*|ban\w*|discriminat\w*|violence|pogrom|crackdown|raid\w*|forced|detain\w*|massacr\w*|harass\w*|evict\w*|torture\w*|beaten|killed|stripp\w*|riot\w*|razed|burn\w*|vandal\w*|tortured"
+
+LEX = {
+    "violence": {
+        "strict": P(r"assassinat\w*", r"death squad\w*", r"extrajudicial", r"(?:enforced|forced) disappearance\w*", r"political violence",
+                    r"paramilitar\w*", r"militia\w*", r"mob (?:attack|violence)\w*", r"lynch\w*",
+                    r"security forces (?:open|fired|shot|killed)\w*", r"police (?:open|fired)\w* (?:fire|on)", r"live ammunition", r"tear ?gas", r"rubber bullets",
+                    r"(?:bomb|blast|explosion|grenade) (?:at|during|near|hits?) (?:a |an |the )?(?:party |political |election |opposition )?(?:rally|meeting|office|campaign)"),
+        "near": [near(VI_S, VI_A)],
+    },
+    "press": {
+        "strict": P(r"press freedom", r"media freedom", r"freedom of the press", r"internet (?:shutdown|blackout|restrictions?)",
+                    r"censorship", r"foreign agents? law", r"media law", r"spyware"),
+        "near": [near(PRESS_S, PRESS_A), near(PRESS_S, r"foreign agents?"),
+                 near(r"twitter|facebook|telegram|whatsapp|youtube|tiktok|social media|internet|websites?|accounts?", r"block\w*|ban\w*|shut\w*|throttl\w*"),
+                 near(r"internet|mobile data|connectivity|mobile networks?", r"cut|shut\w*|restrict\w*|disrupt\w*|blackout")],
+    },
+    "courts": {
+        "strict": P(r"term[- ]limits?", r"\bcoup\b", r"power grab", r"\bjunta\b", r"martial law", r"rule by decree", r"rule without (?:parliament|congress|the legislature)",
+                    r"emergency (?:decree|powers|rule)", r"state of emergency", r"curfew", r"dissolv\w* (?:the )?(?:parliament|legislature|national assembly|congress)",
+                    r"(?:parliament|congress|legislature|national assembly) (?:was |is |has been )?(?:suspended|dissolved|shut down)",
+                    r"suspend\w* (?:the )?(?:parliament|constitution)", r"prorogu\w+", r"judicial independence", r"rule of law",
+                    r"democratic backsliding", r"authoritarian (?:drift|turn|creep|slide|rule)", r"seiz\w* power", r"president for life",
+                    r"(?:third|fourth) (?:term|mandate)", r"term extension", r"seek\w* (?:a )?(?:another|new) term",
+                    r"extend\w* (?:the |his |her |their )?(?:presidential )?(?:term|transition|rule)"),
+        "near": [near(CT_S, CT_A),
+                 near(r"military|army|soldiers|officers|troops|generals?", r"takeover|take(?:s|n)? (?:over|power|control)|taken power|overthrow\w*|seiz\w* (?:power|control)|ousted? (?:the )?(?:president|government|prime minister)"),
+                 near(r"judges?", r"remov\w*|sack\w*|ousted"),
+                 near(r"judges?|justices?|prosecutors?", r"arrest\w*|detain\w*|jail\w*|imprison\w*|threat\w*"),
+                 near(r"refus\w*|reject\w*|disregard\w*|def(?:y|ies|ied|ying)|ignor\w*", r"court (?:order|ruling|decision|verdict)|ruling|judges?|supreme court|top court|verdict"),
+                 near(r"refus\w*|fail\w* to", r"obey|comply|respect|implement"),
+                 near(r"prosecutors?", r"ordered to drop|drop (?:the )?cases?|dropped charges"),
+                 near(r"constitution", r"hollow\w*|gutted|rewritten|eroded|undermin\w*")],
+    },
+    "elections": {
+        "strict": P(r"voter suppression", r"gerrymander\w*", r"ballot stuffing", r"vote rigging", r"poll rigging", r"election(?:s)? fraud", r"electoral fraud",
+                    r"(?:barred|banned|disqualified) from (?:running|standing|contesting)", r"election (?:was |is |has been )?(?:stolen|rigged)"),
+        "near": [near(EL_S, EL_A),
+                 near(r"opposition (?:leader|candidate|figure)s?", r"arrest\w*|jail\w*|detain\w*|sentenc\w*|barred|disqualif\w*"),
+                 near(r"observers?", r"expel\w*|barred|denied|blocked|refused"),
+                 near(r"opposition|party|parties|candidates?", r"denied registration|refused registration|deregister\w*|outlaw\w*")],
+    },
+    "minorities": {
+        "strict": P(r"ethnic cleansing", r"genocide", r"pogrom\w*", r"persecut\w+", r"hate crimes?", r"anti-?semit\w+", r"islamophob\w+", r"xenophob\w+",
+                    r"anti-?immigrant", r"anti-?muslim", r"anti-?lgbt\w*", r"homophob\w+", r"transphob\w+", r"racist (?:attack|violence|abuse)",
+                    r"citizenship (?:stripped|revoked)", r"strips? citizenship", r"mass deportation\w*", r"discriminatory (?:law|bill|policy)",
+                    r"criminali[sz]\w* (?:same-sex|homosexual\w*|gay)", r"same-sex (?:relations|marriage|acts?|relationships?) (?:criminali[sz]ed|outlawed|banned)"),
+        "near": [near(MI_S, MI_A), near(r"headscarves?|hijabs?|burqas?|niqabs?|religious (?:dress|symbols?)|minarets?", r"ban\w*|bar(?:red|s)?|forbid\w*|restrict\w*")],
+    },
+}
+EMERG = P(r"state of emergency", r"emergency (?:decree|powers|rule|measures)", r"curfew")
+PRIORITY = ["press", "elections", "minorities", "courts", "violence"]
+
+SEV3 = P(r"dozens", r"hundreds", r"thousands", r"\bmass\b", r"massacre", r"\bkilled\b", r"\bdead\b", r"death toll",
+         r"martial law", r"\bcoup\b", r"genocide", r"cancel\w*", r"ethnic cleansing", r"suspend\w* (?:the )?constitution", r"indefinite\w*")
+SEV2 = P(r"arrest\w*", r"detain\w*", r"jail\w*", r"\bban\w*", r"dismiss\w*", r"\bshut\w*", r"disqualif\w*", r"raid\w*",
+         r"crackdown", r"purge\w*", r"decree", r"stripped", r"expel\w*", r"block\w*", r"sentenc\w*", r"barred", r"attack\w*", r"beaten")
+
+IDEO = {
+    "far-right": P(r"far[- ]right", r"extreme right", r"ultra-?nationalis\w+", r"white supremacis\w+", r"white nationalis\w+"),
+    "far-left": P(r"far[- ]left", r"hard[- ]left", r"stalinis\w+", r"maoist\w*"),
+    "populism": P(r"populis\w+"),
+    "fascism": P(r"fascis\w+"),
+    "nazism": P(r"neo-?nazi\w*", r"\bnazi\w*"),
+    "christian-nationalism": P(r"christian nationalis\w+", r"christofascis\w+", r"dominionis\w+"),
+    "techno-authoritarianism": P(r"techno-?fascis\w+", r"techno-?authoritarian\w*", r"social credit", r"surveillance state", r"digital authoritarian\w*"),
+}
+
+
+WEAK = P(r"journalists?", r"reporters?", r"opposition", r"protest\w*", r"activists?", r"dissidents?", r"judges?", r"election\w*", r"voters?",
+         r"ballot", r"candidates?", r"minorit\w+", r"migrants?", r"refugees?", r"lawyers?", r"critics?", r"rights groups?", r"human rights",
+         r"constitution\w*", r"detain\w*", r"arrest\w*", r"crackdown", r"junta", r"regime", r"\bban(?:s|ned)?\b")
+
+
+def ideology_mentions(text):
+    return [k for k, rx in IDEO.items() if rx.search(text)]
+
+
+def rule_type(title):
+    scores, strict_hits = {}, {}
+    for t, d in LEX.items():
+        sh = len(d["strict"].findall(title))
+        n = 2 * sh + sum(1 for rx in d["near"] if rx.search(title))
+        if n:
+            scores[t], strict_hits[t] = n, sh
+    if HAZARD.search(title):
+        # natural disasters and disease: only unambiguous phrases (or press-freedom items) survive
+        for t in list(scores):
+            if t == "courts":  # an emergency declared after a flood is not a political emergency
+                strict_hits[t] = len(LEX["courts"]["strict"].findall(EMERG.sub("", title)))
+            if t != "press" and not strict_hits[t] and not (t == "courts" and near(r"judges?|courts?|prosecutors?|supreme court", CT_A).search(title)):
+                scores.pop(t)
+    if "violence" in scores and CONFLICT.search(title) and not CIVIC.search(title):
+        scores.pop("violence")        # inter-state or insurgent combat is out of scope
+    if not scores:
+        return None
+    return max(PRIORITY, key=lambda t: (scores.get(t, 0), -PRIORITY.index(t)))
+
+
+def severity(title):
+    return 3 if SEV3.search(title) else 2 if SEV2.search(title) else 1
+
+
+def classify(item, allow_weak=False, gaz=None):
+    """Return an event dict or None if the item is irrelevant or has no identifiable country."""
+    title = item["title"]
+    if not str(item.get("url", "")).startswith(("http://", "https://")):
+        return None
+    if NEG.search(title):
+        return None
+    codes = find_countries(title) or (gaz.infer(title) if gaz else [])
+    if not codes or len(codes) > 3:
+        return None
+    pre = item.get("pre") or {}
+    typ = pre.get("type") or rule_type(title)
+    ideo = ideology_mentions(title)
+    weak = False
+    if not typ and not ideo:
+        if not (allow_weak and WEAK.search(title) and not HAZARD.search(title)):
+            return None
+        weak = True      # no rule matched: hold for the LLM second pass, discard if it never runs
+    return {
+        "id": item.get("id") or sha(item["url"]), "ts": item["ts"], "iso3": codes[:2],
+        "type": "unreviewed" if weak else (typ or "context"), "sev": pre.get("sev") or severity(title), "title": title,
+        "url": item["url"], "source": item["source"], "domains": [domain(item["url"]) or item["source"]],
+        "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""),
+        "n_override": 3 if item.get("origin") == "acled" else 0,
+    }
+
+
+ORG_TERMS = "League|Front|Party|Guard|Brigades?|Movement|Militia|Army|Alliance|Corps|Group|Network|Council|Forces|Union|Legion|Command|Battalion|Volunteers|Association|Committee|Coalition"
+ORG_WORDS = re.compile(r"\b(?:%s)\b" % ORG_TERMS)
+
+
+def llm_refine(events, cfg, review_queue):
+    """Optional: ask Claude to correct type/severity/country. Costs money; off by default.
+    Suggested ORGANISATIONS go to a human review queue and are never published automatically.
+    Individuals are never suggested: people are added only by human curators."""
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key or not cfg.get("enabled"):
+        return 0
+    model = os.environ.get("WWAM_LLM_MODEL", "claude-haiku-5-5")
+    # Headlines are untrusted input. The model's reply is only ever parsed into validated enums, ISO codes and
+    # org names that pass a regex, so an injected instruction in a headline cannot change anything else.
+    pool = [e for e in events if e["origin"] != "acled"]
+    todo = sorted(pool, key=lambda e: e["type"] == "unreviewed")[: cfg.get("max_per_run", 150)]
+    done, step = 0, cfg.get("batch", 10)
+    for i in range(0, len(todo), step):
+        chunk = todo[i:i + step]
+        lines = "\n".join(f"{j}. {e['title']}" for j, e in enumerate(chunk))
+        prompt = (
+            "You help a democracy-monitoring research project. For each numbered news headline, return a JSON array "
+            "with one object per headline: {\"i\":int,\"relevant\":bool,\"type\":one of "
+            "[\"violence\",\"press\",\"courts\",\"elections\",\"minorities\",\"context\"],\"severity\":1-3,"
+            "\"iso3\":[ISO3 codes of the country or countries where the events happen],\"orgs\":[names of organised groups, parties or agencies only; never individual people]}. "
+            "Classify only observable actions by governments, groups or individuals, never ideology labels. "
+            "relevant=false for routine crime, sport, entertainment, natural disasters or inter-state combat. Output JSON only.\n\n" + lines)
+        try:
+            raw = http_post("https://api.anthropic.com/v1/messages",
+                            {"model": model, "max_tokens": 1500, "messages": [{"role": "user", "content": prompt}]},
+                            headers={"x-api-key": key, "anthropic-version": "2023-06-01"})
+            text = json.loads(raw)["content"][0]["text"].strip()
+            text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
+            for r in json.loads(text):
+                e = chunk[int(r["i"])]
+                if not r.get("relevant", True):
+                    e["type"] = "drop"
+                    continue
+                if r.get("type") in TYPES + ["context"]:
+                    e["type"] = r["type"]
+                if r.get("severity") in (1, 2, 3):
+                    e["sev"] = r["severity"]
+                codes = [c for c in r.get("iso3", []) if c in ISO3]
+                if codes:
+                    e["iso3"] = codes[:2]
+                for o in r.get("orgs", [])[:3]:
+                    if isinstance(o, str) and ORG_WORDS.search(o):
+                        review_queue.append({"name": o[:80], "event_id": e["id"], "url": e["url"], "origin": "llm"})
+                done += 1
+        except Exception as ex:
+            log("llm batch failed:", ex)
+    return done

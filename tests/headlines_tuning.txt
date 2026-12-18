@@ -1,0 +1,132 @@
+# type|headline  Tuning set: rules were developed against these. Synthetic wire-style headlines.
+press|Police detain 12 journalists covering protest in Kenya
+press|Turkey blocks access to Twitter and YouTube ahead of vote
+press|Egypt shuts down independent news site
+press|Government in Uganda suspends two TV stations
+press|Reporter jailed for three years over critical article in Azerbaijan
+press|Newspaper editor in Zimbabwe charged with criminal defamation
+press|Internet shutdown hits Ethiopia as protests spread
+press|Russia labels another media outlet a foreign agent
+press|Pakistan bans broadcaster after interview with opposition leader
+press|Journalists attacked by police at rally in Serbia
+press|Hungary: press freedom groups condemn new media law
+press|Spyware found on phones of Mexican reporters, researchers say
+press|Belarus raids offices of independent news agency
+press|Tanzania expels foreign correspondent
+press|Blogger sentenced to prison for criticizing president in Vietnam
+press|Venezuela closes radio station critical of government
+press|Georgia's parliament advances foreign agents law
+press|Cambodia revokes licence of last independent newspaper
+press|Authorities in Rwanda detain YouTube commentators critical of president
+press|Freelance reporter missing after covering demonstration in Iran
+press|Three journalists face prison under new cybercrime law in Jordan
+press|TV channel taken off air for airing opposition rally in Zambia
+press|Newsroom raided and equipment seized in Georgia
+press|Broadcaster loses licence after criticising ministers in Tanzania
+press|Mobile internet cut across region as protests grow in Pakistan
+courts|Poland's government ignores constitutional court ruling
+courts|Judges dismissed in sweeping purge in Tunisia
+courts|El Salvador lawmakers vote to scrap presidential term limits
+courts|Government in Peru defies supreme court order
+courts|Tunisia president dissolves parliament
+courts|Army seizes power in coup in Niger
+courts|Mali junta extends transition by five years
+courts|State of emergency extended for third time in Sri Lanka
+courts|Kazakhstan declares martial law in western region amid unrest
+courts|Government packs constitutional court with loyalists in Slovakia
+courts|Serbia's president accused of power grab after constitutional changes
+courts|Democratic backsliding accelerates in Argentina, report warns
+courts|Judge removed after ruling against government in Pakistan
+courts|Top judges forced into early retirement in Poland
+courts|President refuses to obey constitutional court in Bolivia
+courts|Generals announce they have taken power in Guinea
+courts|Congress suspended by decree in Peru
+courts|Prosecutors ordered to drop cases against allies of the president in Turkey
+courts|Scholars warn constitution being hollowed out in El Salvador
+courts|Military officers announce takeover of government in Gabon
+courts|Prime minister defies top court, keeps minister in office in Israel
+courts|Parliament votes to dissolve constitutional court in Georgia
+courts|Nearly a fifth of supreme court judges sacked in Tunisia
+elections|Election postponed indefinitely in Burkina Faso
+elections|Opposition leader barred from running in Tanzania election
+elections|Court annuls presidential election result in Moldova
+elections|Observers report widespread irregularities in Nigeria vote
+elections|Opposition candidate arrested days before vote in Cameroon
+elections|Ruling party accused of ballot stuffing in Zimbabwe
+elections|Opposition boycotts vote in Algeria citing rigged process
+elections|Voter suppression claims mount ahead of election in the United States
+elections|Election fraud allegations spark protests in Venezuela
+elections|Mozambique opposition says election was stolen
+elections|Party banned from contesting election in Cambodia
+elections|Vote tallies altered, monitors allege in Nigeria
+elections|Presidential election called off after army intervenes in Madagascar
+elections|Election observers expelled from country in Belarus
+elections|Poll rigging claims prompt street protests in Serbia
+elections|Opposition party denied registration before election in Cambodia
+elections|Disqualification of rival cements ruling party's hold on vote in Uganda
+elections|Opposition candidate removed from ballot in Venezuela
+violence|Security forces open fire on protesters in Bangladesh, at least 5 killed
+violence|Militia attacks opposition rally in Haiti
+violence|Activist assassinated in Honduras
+violence|Death squads target critics in Philippines, rights group says
+violence|Police use tear gas and live ammunition against demonstrators in Peru
+violence|Opposition politician killed by gunmen in Nigeria
+violence|Political violence surges ahead of election in Kenya
+violence|Enforced disappearances rise in Syria, UN says
+violence|Crowds beaten with batons, dozens injured at demonstration in Georgia's capital
+violence|Plainclothes men abduct protest organiser in Pakistan
+violence|Bomb blast at party rally kills three in Pakistan
+violence|Armed gangs tied to ruling party beat critics in Venezuela
+violence|Security forces accused of killing dozens of protesters in Ethiopia
+violence|Peaceful march met with gunfire in Sudan
+violence|Student protesters killed in clashes with police in Nepal
+minorities|Rohingya refugees forced back into Myanmar, rights group says
+minorities|Anti-Muslim violence erupts in India after rally
+minorities|Government strips citizenship from thousands of Bidoon in Kuwait
+minorities|Mass deportation of Afghan migrants begins in Pakistan
+minorities|Hate crimes against Jews surge in Germany, police say
+minorities|LGBT activists beaten after Pride march in Serbia
+minorities|Roma families evicted from homes in Hungary
+minorities|Church attacked by mob in Pakistan
+minorities|Anti-immigrant riots break out in the United Kingdom
+minorities|Government bans religious dress in Tajikistan
+minorities|Genocide warning issued for Sudan's Darfur
+minorities|Mosque set on fire as tensions rise in Sri Lanka
+minorities|Thousands of Rohingya driven from homes in Myanmar
+minorities|Government cancels residency of Baha'i families in Yemen
+minorities|Same-sex relations criminalised by new law in Uganda
+minorities|Christian families flee after threats in Pakistan
+minorities|Authorities demolish homes of Roma community in Romania
+minorities|Ban on headscarves in schools sparks protests in Tajikistan
+context|Far-right party surges in polls in France
+context|Neo-Nazi march draws hundreds in Germany
+context|Populist leader wins party nomination in Argentina
+context|Christian nationalism on the rise in the United States, study says
+context|Techno-fascism fears as tech billionaires court power in the United States
+context|Far-right activists rally outside parliament in Austria
+context|Techno-authoritarian model spreads, report says, in China
+none|Football star signs new contract in Spain
+none|State of emergency declared after floods in Pakistan
+none|Wildfire forces evacuation, emergency declared in Greece
+none|Centrist party wins general election in Ireland
+none|Journalists attend press conference in Japan
+none|Opposition leader criticises budget in Canada
+none|Court fines company for pollution in Germany
+none|President opens new bridge in Turkey
+none|Judge sentences man for burglary in Australia
+none|Parliament passes budget in Sweden
+none|Earthquake kills dozens in Turkey
+none|Ceasefire talks resume as airstrikes hit Gaza
+none|Russian troops advance near Donetsk, officials say
+none|Police arrest suspect in murder case in Brazil
+none|Voters head to polls in New Zealand
+none|Court upholds ruling in landmark climate case in the Netherlands
+none|Mayor opens refugee welcome centre in Germany
+none|Migrants rescued off coast of Italy
+none|Anti-corruption court convicts former minister in Ukraine
+none|Journalists strike for better pay in Nigeria
+none|Pro-democracy protesters rally peacefully in Thailand
+none|Families flee floods in Pakistan
+none|Villagers evacuated as storm hits Philippines
+none|Cholera outbreak forces emergency measures in Yemen
+none|Court jails smuggler for ten years in Thailand

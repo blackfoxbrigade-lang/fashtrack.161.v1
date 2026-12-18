@@ -1,0 +1,15 @@
+{
+  "name": "World Wide Authoritarianism Monitor",
+  "short_name": "WWAM",
+  "description": "Daily tracking of threats to democratic governance, from countries to cities.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#081218",
+  "theme_color": "#0f1d25",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
