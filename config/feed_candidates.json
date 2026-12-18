@@ -1,44 +1,694 @@
 [
- {"name":"Reporters Without Borders","url":"https://rsf.org/en/rss"},
- {"name":"International Press Institute","url":"https://ipi.media/feed/"},
- {"name":"Article 19","url":"https://www.article19.org/feed/"},
- {"name":"Index on Censorship","url":"https://www.indexoncensorship.org/feed/"},
- {"name":"Access Now","url":"https://www.accessnow.org/feed/"},
- {"name":"Freedom House","url":"https://freedomhouse.org/rss.xml"},
- {"name":"HOPE not hate","url":"https://hopenothate.org.uk/feed/"},
- {"name":"SPLC","url":"https://www.splcenter.org/rss.xml"},
- {"name":"ISD Global","url":"https://www.isdglobal.org/feed/"},
- {"name":"GNET","url":"https://gnet-research.org/feed/"},
- {"name":"Bellingcat","url":"https://www.bellingcat.com/feed/"},
- {"name":"Kyiv Independent","url":"https://kyivindependent.com/rss/"},
- {"name":"Meduza","url":"https://meduza.io/rss/en/all"},
- {"name":"Hong Kong Free Press","url":"https://hongkongfp.com/feed/"},
- {"name":"The Diplomat","url":"https://thediplomat.com/feed/"},
- {"name":"Rappler","url":"https://www.rappler.com/feed/"},
- {"name":"Balkan Insight","url":"https://balkaninsight.com/feed/"},
- {"name":"Africanews","url":"https://www.africanews.com/feed/rss"},
- {"name":"Middle East Eye","url":"https://www.middleeasteye.net/rss"},
- {"name":"Buenos Aires Times","url":"https://www.batimes.com.ar/feed"},
- {"name":"MercoPress","url":"https://en.mercopress.com/rss"},
- {"name":"Democracy Now","url":"https://www.democracynow.org/democracynow.rss"},
- {"name":"BenarNews","url":"https://www.benarnews.org/english/rss"},
- {"name":"Radio Free Asia","url":"https://www.rfa.org/english/RSS"},
- {"name":"Mada Masr","url":"https://www.madamasr.com/en/feed/"},
- {"name":"Daily Maverick","url":"https://www.dailymaverick.co.za/dmrss/"},
- {"name":"The Wire India","url":"https://thewire.in/rss"},
- {"name":"Premium Times Nigeria","url":"https://www.premiumtimesng.com/feed"},
- {"name":"EUobserver","url":"https://euobserver.com/rss.xml"},
- {"name":"Euronews","url":"https://www.euronews.com/rss"},
- {"name":"CBC World","url":"https://www.cbc.ca/webfeed/rss/rss-world"},
- {"name":"ABC Australia World","url":"https://www.abc.net.au/news/feed/52278/rss.xml"},
- {"name":"ProPublica","url":"https://www.propublica.org/feeds/propublica/main"},
- {"name":"Turkish Minute","url":"https://www.turkishminute.com/feed/"},
- {"name":"Iran International","url":"https://www.iranintl.com/en/feed"},
- {"name":"The Moscow Times","url":"https://www.themoscowtimes.com/rss/news"},
- {"name":"Nikkei Asia","url":"https://asia.nikkei.com/rss/feed/nar"},
- {"name":"Latin America Reports","url":"https://latinamericareports.com/feed/"},
- {"name":"The East African","url":"https://www.theeastafrican.co.ke/rss"},
- {"name":"Coda Story","url":"https://www.codastory.com/feed/"},
- {"name":"Hindutva Watch","url":"https://hindutvawatch.org/feed/"},
- {"name":"Rest of World","url":"https://restofworld.org/feed/latest/"}
+ {
+  "name": "Arizona Mirror",
+  "url": "https://azmirror.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "AZ"
+  }
+ },
+ {
+  "name": "Alabama Reflector",
+  "url": "https://alabamareflector.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "AL"
+  }
+ },
+ {
+  "name": "Arkansas Advocate",
+  "url": "https://arkansasadvocate.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "AR"
+  }
+ },
+ {
+  "name": "Colorado Newsline",
+  "url": "https://coloradonewsline.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "CO"
+  }
+ },
+ {
+  "name": "CT Mirror",
+  "url": "https://ctmirror.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "CT"
+  }
+ },
+ {
+  "name": "Florida Phoenix",
+  "url": "https://floridaphoenix.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "FL"
+  }
+ },
+ {
+  "name": "Georgia Recorder",
+  "url": "https://georgiarecorder.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "GA"
+  }
+ },
+ {
+  "name": "Idaho Capital Sun",
+  "url": "https://idahocapitalsun.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "ID"
+  }
+ },
+ {
+  "name": "Indiana Capital Chronicle",
+  "url": "https://indianacapitalchronicle.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "IN"
+  }
+ },
+ {
+  "name": "Iowa Capital Dispatch",
+  "url": "https://iowacapitaldispatch.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "IA"
+  }
+ },
+ {
+  "name": "Kansas Reflector",
+  "url": "https://kansasreflector.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "KS"
+  }
+ },
+ {
+  "name": "Kentucky Lantern",
+  "url": "https://kentuckylantern.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "KY"
+  }
+ },
+ {
+  "name": "Louisiana Illuminator",
+  "url": "https://lailluminator.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "LA"
+  }
+ },
+ {
+  "name": "Maine Morning Star",
+  "url": "https://mainemorningstar.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "ME"
+  }
+ },
+ {
+  "name": "Maryland Matters",
+  "url": "https://marylandmatters.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MD"
+  }
+ },
+ {
+  "name": "Michigan Advance",
+  "url": "https://michiganadvance.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MI"
+  }
+ },
+ {
+  "name": "Minnesota Reformer",
+  "url": "https://minnesotareformer.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MN"
+  }
+ },
+ {
+  "name": "Missouri Independent",
+  "url": "https://missouriindependent.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MO"
+  }
+ },
+ {
+  "name": "Daily Montanan",
+  "url": "https://dailymontanan.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MT"
+  }
+ },
+ {
+  "name": "Nebraska Examiner",
+  "url": "https://nebraskaexaminer.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NE"
+  }
+ },
+ {
+  "name": "Nevada Current",
+  "url": "https://nevadacurrent.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NV"
+  }
+ },
+ {
+  "name": "New Hampshire Bulletin",
+  "url": "https://newhampshirebulletin.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NH"
+  }
+ },
+ {
+  "name": "New Jersey Monitor",
+  "url": "https://newjerseymonitor.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NJ"
+  }
+ },
+ {
+  "name": "Source NM",
+  "url": "https://sourcenm.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NM"
+  }
+ },
+ {
+  "name": "NC Newsline",
+  "url": "https://ncnewsline.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NC"
+  }
+ },
+ {
+  "name": "North Dakota Monitor",
+  "url": "https://northdakotamonitor.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "ND"
+  }
+ },
+ {
+  "name": "Ohio Capital Journal",
+  "url": "https://ohiocapitaljournal.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "OH"
+  }
+ },
+ {
+  "name": "Oklahoma Voice",
+  "url": "https://oklahomavoice.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "OK"
+  }
+ },
+ {
+  "name": "Oregon Capital Chronicle",
+  "url": "https://oregoncapitalchronicle.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "OR"
+  }
+ },
+ {
+  "name": "Pennsylvania Capital-Star",
+  "url": "https://penncapital-star.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "PA"
+  }
+ },
+ {
+  "name": "Rhode Island Current",
+  "url": "https://rhodeislandcurrent.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "RI"
+  }
+ },
+ {
+  "name": "SC Daily Gazette",
+  "url": "https://scdailygazette.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "SC"
+  }
+ },
+ {
+  "name": "South Dakota Searchlight",
+  "url": "https://southdakotasearchlight.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "SD"
+  }
+ },
+ {
+  "name": "Tennessee Lookout",
+  "url": "https://tennesseelookout.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "TN"
+  }
+ },
+ {
+  "name": "Utah News Dispatch",
+  "url": "https://utahnewsdispatch.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "UT"
+  }
+ },
+ {
+  "name": "Virginia Mercury",
+  "url": "https://virginiamercury.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "VA"
+  }
+ },
+ {
+  "name": "Washington State Standard",
+  "url": "https://washingtonstatestandard.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "WA"
+  }
+ },
+ {
+  "name": "West Virginia Watch",
+  "url": "https://westvirginiawatch.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "WV"
+  }
+ },
+ {
+  "name": "Wisconsin Examiner",
+  "url": "https://wisconsinexaminer.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "WI"
+  }
+ },
+ {
+  "name": "CalMatters",
+  "url": "https://calmatters.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "CA"
+  }
+ },
+ {
+  "name": "WyoFile",
+  "url": "https://wyofile.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "WY"
+  }
+ },
+ {
+  "name": "Alaska Beacon",
+  "url": "https://alaskabeacon.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "AK"
+  }
+ },
+ {
+  "name": "Civil Beat",
+  "url": "https://civilbeat.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "HI"
+  }
+ },
+ {
+  "name": "Mississippi Today",
+  "url": "https://mississippitoday.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MS"
+  }
+ },
+ {
+  "name": "Spotlight Delaware",
+  "url": "https://spotlightdelaware.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "DE"
+  }
+ },
+ {
+  "name": "VTDigger",
+  "url": "https://vtdigger.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "VT"
+  }
+ },
+ {
+  "name": "CommonWealth Beacon",
+  "url": "https://commonwealthbeacon.org/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "MA"
+  }
+ },
+ {
+  "name": "New York Focus",
+  "url": "https://nysfocus.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "NY"
+  }
+ },
+ {
+  "name": "Capitol News Illinois",
+  "url": "https://capitolnewsillinois.com/feed/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "IL"
+  }
+ },
+ {
+  "name": "Texas Tribune",
+  "url": "https://www.texastribune.org/feeds/latest/",
+  "geo": {
+   "iso3": "USA",
+   "province_code": "TX"
+  }
+ },
+ {
+  "name": "CBC toronto",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-toronto",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Ontario",
+   "city": "Toronto"
+  }
+ },
+ {
+  "name": "CBC ottawa",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Ontario",
+   "city": "Ottawa"
+  }
+ },
+ {
+  "name": "CBC montreal",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-montreal",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Quebec",
+   "city": "Montreal"
+  }
+ },
+ {
+  "name": "CBC britishcolumbia",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-britishcolumbia",
+  "geo": {
+   "iso3": "CAN",
+   "province": "British Columbia"
+  }
+ },
+ {
+  "name": "CBC calgary",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-calgary",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Alberta",
+   "city": "Calgary"
+  }
+ },
+ {
+  "name": "CBC edmonton",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-edmonton",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Alberta",
+   "city": "Edmonton"
+  }
+ },
+ {
+  "name": "CBC manitoba",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-manitoba",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Manitoba"
+  }
+ },
+ {
+  "name": "CBC saskatchewan",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-saskatchewan",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Saskatchewan"
+  }
+ },
+ {
+  "name": "CBC novascotia",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-novascotia",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Nova Scotia"
+  }
+ },
+ {
+  "name": "CBC newbrunswick",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-newbrunswick",
+  "geo": {
+   "iso3": "CAN",
+   "province": "New Brunswick"
+  }
+ },
+ {
+  "name": "CBC nl",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-nl",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Newfoundland and Labrador"
+  }
+ },
+ {
+  "name": "CBC pei",
+  "url": "https://www.cbc.ca/webfeed/rss/rss-canada-pei",
+  "geo": {
+   "iso3": "CAN",
+   "province": "Prince Edward Island"
+  }
+ },
+ {
+  "name": "The Tyee",
+  "url": "https://thetyee.ca/rss2.xml",
+  "geo": {
+   "iso3": "CAN",
+   "province": "British Columbia"
+  }
+ },
+ {
+  "name": "APTN News",
+  "url": "https://www.aptnnews.ca/feed/",
+  "geo": {
+   "iso3": "CAN"
+  }
+ },
+ {
+  "name": "BBC Scotland",
+  "url": "https://feeds.bbci.co.uk/news/scotland/rss.xml",
+  "geo": {
+   "iso3": "GBR",
+   "province": "Scotland"
+  }
+ },
+ {
+  "name": "BBC Wales",
+  "url": "https://feeds.bbci.co.uk/news/wales/rss.xml",
+  "geo": {
+   "iso3": "GBR",
+   "province": "Wales"
+  }
+ },
+ {
+  "name": "BBC Northern Ireland",
+  "url": "https://feeds.bbci.co.uk/news/northern_ireland/rss.xml",
+  "geo": {
+   "iso3": "GBR",
+   "province": "Northern Ireland"
+  }
+ },
+ {
+  "name": "BBC England",
+  "url": "https://feeds.bbci.co.uk/news/england/rss.xml",
+  "geo": {
+   "iso3": "GBR",
+   "province": "England"
+  }
+ },
+ {
+  "name": "The Hindu Kerala",
+  "url": "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "province": "Kerala"
+  }
+ },
+ {
+  "name": "The Hindu Tamil Nadu",
+  "url": "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "province": "Tamil Nadu"
+  }
+ },
+ {
+  "name": "The Hindu Karnataka",
+  "url": "https://www.thehindu.com/news/national/karnataka/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "province": "Karnataka"
+  }
+ },
+ {
+  "name": "The Hindu Andhra Pradesh",
+  "url": "https://www.thehindu.com/news/national/andhra-pradesh/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "province": "Andhra Pradesh"
+  }
+ },
+ {
+  "name": "The Hindu Telangana",
+  "url": "https://www.thehindu.com/news/national/telangana/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "province": "Telangana"
+  }
+ },
+ {
+  "name": "The Hindu Delhi",
+  "url": "https://www.thehindu.com/news/cities/delhi/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "city": "Delhi"
+  }
+ },
+ {
+  "name": "The Hindu Mumbai",
+  "url": "https://www.thehindu.com/news/cities/mumbai/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "city": "Mumbai"
+  }
+ },
+ {
+  "name": "The Hindu Chennai",
+  "url": "https://www.thehindu.com/news/cities/chennai/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "city": "Chennai"
+  }
+ },
+ {
+  "name": "The Hindu Bengaluru",
+  "url": "https://www.thehindu.com/news/cities/bangalore/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "city": "Bengaluru"
+  }
+ },
+ {
+  "name": "The Hindu Hyderabad",
+  "url": "https://www.thehindu.com/news/cities/hyderabad/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "city": "Hyderabad"
+  }
+ },
+ {
+  "name": "The Hindu Kolkata",
+  "url": "https://www.thehindu.com/news/cities/kolkata/feeder/default.rss",
+  "geo": {
+   "iso3": "IND",
+   "city": "Kolkata"
+  }
+ },
+ {
+  "name": "Guardian Australia",
+  "url": "https://www.theguardian.com/australia-news/rss",
+  "geo": {
+   "iso3": "AUS"
+  }
+ },
+ {
+  "name": "Mexico News Daily",
+  "url": "https://mexiconewsdaily.com/feed/",
+  "geo": {
+   "iso3": "MEX"
+  }
+ },
+ {
+  "name": "The Brazilian Report",
+  "url": "https://brazilian.report/feed/",
+  "geo": {
+   "iso3": "BRA"
+  }
+ },
+ {
+  "name": "The News Minute",
+  "url": "https://www.thenewsminute.com/rss",
+  "geo": {
+   "iso3": "IND"
+  }
+ },
+ {
+  "name": "Pakistan Dawn",
+  "url": "https://www.dawn.com/feeds/home",
+  "geo": {
+   "iso3": "PAK"
+  }
+ },
+ {
+  "name": "The Daily Star Bangladesh",
+  "url": "https://www.thedailystar.net/frontpage/rss.xml",
+  "geo": {
+   "iso3": "BGD"
+  }
+ },
+ {
+  "name": "Kenya The Star",
+  "url": "https://www.the-star.co.ke/rss",
+  "geo": {
+   "iso3": "KEN"
+  }
+ },
+ {
+  "name": "Nigeria Punch",
+  "url": "https://punchng.com/feed/",
+  "geo": {
+   "iso3": "NGA"
+  }
+ }
 ]
