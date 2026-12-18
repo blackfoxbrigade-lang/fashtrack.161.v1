@@ -30,6 +30,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   ok(/countries/.test(await txt("#bar")), "status bar shows counts: " + (await txt("#bar")).slice(0, 70));
   ok((await txt("#panel")).includes("Global overview"), "home panel renders");
   ok((await pg.locator(".tile").count()) === 4, "four overview tiles");
+  ok((await pg.locator("#panel svg rect").count()) >= 1, "activity chart on home panel");
   ok((await pg.evaluate(() => document.querySelector("#gl").dataset.globeStub)) === "1", "globe stub attached");
   ok(await pg.locator("#lbtn").isVisible() && await pg.locator("#legend").isVisible() && (await pg.locator("#imgnote").count()) === 1, "map controls survive globe start-up");
   ok((await pg.evaluate(() => (window.__globe.calls.polygonsData || [[]])[0].length)) === 5, "5 country polygons (Antarctica excluded)");
@@ -64,7 +65,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.waitForTimeout(150); ok(/#\/c\//.test(await pg.evaluate(() => location.hash)), "clicking a ranking row routes to the country");
   await hash("#/rankings"); await pg.screenshot({ path: shots + "/desktop-rankings.png" });
 
-  await hash("#/news"); ok(await pg.locator("#news").isVisible() && !(await pg.locator("#rank").isVisible()), "news view visible only"); ok((await pg.locator(".story").count()) >= 3, "news lists stories");
+  await hash("#/news"); ok((await pg.locator("#newsact rect").count()) >= 1, "activity chart on news page"); ok(await pg.locator("#news").isVisible() && !(await pg.locator("#rank").isVisible()), "news view visible only"); ok((await pg.locator(".story").count()) >= 3, "news lists stories");
   await pg.selectOption("#nso", "top"); ok((await pg.locator(".story").count()) >= 3, "news: most-reported sort");
   await pg.fill("#newsq", "Lahore"); ok((await pg.locator(".story").count()) >= 1 && (await pg.locator(".story").count()) < 7, "news: text filter");
   ok((await pg.locator('.story a[rel~="noopener"]').count()) === (await pg.locator(".story h4 a").count()), "story links carry noopener");
@@ -88,6 +89,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   ok(/img src=x/.test(await txt(".story h4")), "hostile headline shown as literal text");
   ok(!(await pg.evaluate(() => window.__xss)) && (await pg.locator(".story img").count()) === 0, "markup in headline is escaped");
   ok((await pg.getAttribute(".story h4 a", "href")) === "#", "javascript: URL neutralised");
+
+  // social pulse renders from aggregate series
+  const t0 = Math.floor(Date.now() / 1000);
+  await pg.route("**/data/social.json", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ generated: "x", samples: 2, posts_total: 5000, series: { far_right: [[t0 - 10800, 1.2], [t0, 2.4]], populism: [[t0 - 10800, 0.5], [t0, 0.4]] } }) }));
+  await pg.goto("about:blank"); await pg.goto(base); await pg.waitForSelector("#bar.ok, #bar.stale");
+  ok((await pg.locator(".srow").count()) === 2 && /Far right/.test(await txt("#panel")), "social pulse rows render");
+  await pg.unroute("**/data/social.json");
 
   // stale data warning
   const old = new Date(Date.now() - 30 * 3600e3).toISOString();

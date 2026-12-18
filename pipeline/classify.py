@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-from .countries import ISO3, find_countries
+from .countries import ISO3, find_countries, nationality_only
 from .util import domain, http_post, log, sha
 
 TYPES = ["violence", "press", "courts", "elections", "minorities"]
@@ -29,34 +29,42 @@ HAZARD = P(r"\b(rains?|rainfall|monsoon|flood\w*|earthquake\w*|wildfire\w*|hurri
 CONFLICT = P(r"airstrikes?", r"missiles?", r"shelling", r"drone strikes?", r"\boffensive\b", r"front ?lines?", r"ceasefire", r"artillery", r"troops advance")
 CIVIC = P(r"protesters?", r"demonstrators?", r"opposition", r"activists?", r"journalists?", r"dissidents?", r"critics?")
 
-PRESS_S = r"journalists?|reporters?|editors?|bloggers?|commentators?|youtubers?|vloggers?|podcasters?|influencers?|correspondents?|newspapers?|newsrooms?|broadcasters?|media outlets?|news (?:sites?|agency|agencies|outlets?|websites?)|tv (?:stations?|channels?)|radio stations?|television stations?|publishers?"
-PRESS_A = r"missing|disappear\w*|face\w* (?:prison|jail|charges)|prison|take(?:n)? (?:down|off air)|off air|takedown|arrest\w*|detain\w*|jail\w*|imprison\w*|abduct\w*|expel\w*|deport\w*|charged|sentenc\w*|attack\w*|assault\w*|beaten|harass\w*|threat\w*|silenc\w*|gag\w*|ban\w*|suspend\w*|block\w*|raid\w*|clos(?:e|es|ed|ure)|shut\w*|censor\w*|seiz\w*|revok\w*|stripp\w*|spyware|loses? (?:its |their )?licen[cs]e|licen[cs]e (?:revoked|suspended|withdrawn|stripped)|label\w* (?:a )?foreign agents?"
+PRESS_S = r"journalists?|reporters?|editors?|writers?|authors?|poets?|novelists?|filmmakers?|film students?|artists?|musicians?|rappers?|academics?|scholars?|theat(?:er|re) directors?|media owners?|publishers?|bloggers?|commentators?|youtubers?|vloggers?|podcasters?|influencers?|correspondents?|newspapers?|newsrooms?|broadcasters?|media outlets?|news (?:sites?|agency|agencies|outlets?|websites?)|tv (?:stations?|channels?)|radio stations?|television stations?|publishers?"
+PRESS_A = r"most dangerous|booked|case (?:filed|lodged|registered)|missing|disappear\w*|face\w* (?:prison|jail|charges)|prison|take(?:n)? (?:down|off air)|off air|takedown|arrest\w*|detain\w*|jail\w*|imprison\w*|abduct\w*|expel\w*|deport\w*|charged|sentenc\w*|attack\w*|assault\w*|beaten|harass\w*|threat\w*|silenc\w*|gag\w*|ban\w*|suspend\w*|block\w*|raid\w*|clos(?:e|es|ed|ure)|shut\w*|censor\w*|seiz\w*|revok\w*|stripp\w*|spyware|loses? (?:its |their )?licen[cs]e|licen[cs]e (?:revoked|suspended|withdrawn|stripped)|label\w* (?:a )?foreign agents?"
 CT_S = r"judges?|top court|courts?|judiciary|judicial|prosecutors?|constitutional court|supreme court"
 CT_A = r"sack\w*|dissolv\w*|dismiss\w*|purg\w*|pack(?:s|ed|ing)?|def(?:y|ies|ied|ying)|ignor\w*|curb\w*|strip\w*|abolish\w*|undermin\w*|captur\w*|fired|impeach\w*|loyalists?|forced (?:in)?to (?:early )?retire\w*|forced out|early retirement"
-EL_S = r"elections?|votes?|voters?|voting|ballots?|referendum|candidates?|electoral|presidential race|poll observers?|polling stations?|tallies|vote counts?|results"
-EL_A = r"remov\w*|struck off|strike off|exclud\w*|called off|scrapp\w*|alter\w*|falsif\w*|doctor\w*|postpon\w*|cancel\w*|delay\w*|rigg\w*|fraud\w*|disqualif\w*|barred|annul\w*|boycott\w*|suppress\w*|manipulat\w*|irregularit\w*|stolen|stole|marred|disputed|tamper\w*|stuff\w*|intimidat\w*|sham|illegitimate"
+EL_S = r"elections?|primaries|votes?|voters?|voting|ballots?|referendum|candidates?|electoral|presidential race|poll observers?|polling stations?|tallies|vote counts?|results"
+EL_A = r"suspend\w*|remov\w*|struck off|strike off|exclud\w*|called off|scrapp\w*|alter\w*|falsif\w*|doctor\w*|postpon\w*|cancel\w*|delay\w*|rigg\w*|fraud\w*|disqualif\w*|barred|annul\w*|boycott\w*|suppress\w*|manipulat\w*|irregularit\w*|stolen|stole|marred|disputed|tamper\w*|stuff\w*|intimidat\w*|sham|illegitimate"
 VI_S = r"protest\w*|demonstrat\w*|crowds?|organi[sz]ers?|activists?|opposition|dissidents?|critics?|candidates?|politicians?|lawmakers?|marchers?|march|student (?:protesters?|activists?|leaders?|demonstrators?|movement)|rally"
 VI_A = r"batons?|injured|killed|killing|kills?|gunfire|shot|shoot\w*|fired on|open(?:ed)? fire|beat(?:s|ing|en)?|dead|massacre\w*|tortur\w*|abduct\w*|disappear\w*|attacked|stabb\w*|gunmen|clubb\w*|tear ?gas|live (?:ammunition|rounds)|rubber bullets|crack\w* down|crackdown|plainclothes|assassinat\w*|blast|bomb\w*"
-MI_S = r"minorit\w+|ethnic|religious|migrants?|refugees?|immigrants?|asylum[- ]seekers?|muslims?|jews|jewish|christians?|hindus?|sikhs?|buddhists?|lgbt\w*|gay|queer|transgender|roma|rohingya|uyghurs?|kurd\w*|baha'?is?|indigenous|foreigners|churches|church|mosques?|temples?|synagogues?|villages|families|communities"
-MI_A = r"set on fire|torched|arson|driven (?:from|out)|flee\w*|fled|displac\w*|cancel\w*|revok\w*|relocat\w*|demolish\w*|barred|attack\w*|target\w*|persecut\w*|expel\w*|deport\w*|ban\w*|discriminat\w*|violence|pogrom|crackdown|raid\w*|forced|detain\w*|massacr\w*|harass\w*|evict\w*|torture\w*|beaten|killed|stripp\w*|riot\w*|razed|burn\w*|vandal\w*|tortured"
+MI_S = r"minorit\w+|ethnic|religious|migrants?|refugees?|immigrants?|asylum[- ]seekers?|muslims?|jews|jewish|christians?|hindus?|sikhs?|buddhists?|lgbt\w*|gay|queer|transgender|roma|rohingya|uyghurs?|kurd\w*|baha'?is?|indigenous|foreigners|churches|church|mosques?|temples?|synagogues?|villages|communities"
+MI_A = r"set on fire|torched|arson|driven (?:from|out)|flee\w*|fled|displac\w*|cancel\w*|revok\w*|forcibly relocat\w*|scapegoat\w*|arrest\w*|demolish\w*|barred|attack\w*|target\w*|persecut\w*|expel\w*|deport\w*|ban\w*|discriminat\w*|violence|pogrom|crackdown|raid\w*|forced|detain\w*|massacr\w*|harass\w*|evict\w*|torture\w*|beaten|killed|stripp\w*|riot\w*|razed|burn\w*|vandal\w*|tortured"
 
 LEX = {
     "violence": {
-        "strict": P(r"assassinat\w*", r"death squad\w*", r"extrajudicial", r"(?:enforced|forced) disappearance\w*", r"political violence",
+        "strict": P(r"crimes against humanity", r"unlawful force", r"excessive force",
+                    r"assassinat\w*", r"death squad\w*", r"extrajudicial", r"(?:enforced|forced) disappearance\w*", r"political violence",
                     r"paramilitar\w*", r"militia\w*", r"mob (?:attack|violence)\w*", r"lynch\w*",
                     r"security forces (?:open|fired|shot|killed)\w*", r"police (?:open|fired)\w* (?:fire|on)", r"live ammunition", r"tear ?gas", r"rubber bullets",
                     r"(?:bomb|blast|explosion|grenade) (?:at|during|near|hits?) (?:a |an |the )?(?:party |political |election |opposition )?(?:rally|meeting|office|campaign)"),
-        "near": [near(VI_S, VI_A)],
+        "near": [near(VI_S, VI_A),
+                 near(r"police|security forces|riot police|troops", r"protesters?|demonstrators?|marchers?|crowds?"),
+                 near(r"crackdown", r"dead|killed|deaths"),
+                 near(r"protests?|rally|rallies|demonstrations?|marches", r"turn\w* violent|turned deadly|turn\w* deadly")],
     },
     "press": {
         "strict": P(r"press freedom", r"media freedom", r"freedom of the press", r"internet (?:shutdown|blackout|restrictions?)",
                     r"censorship", r"foreign agents? law", r"media law", r"spyware"),
         "near": [near(PRESS_S, PRESS_A), near(PRESS_S, r"foreign agents?"),
                  near(r"twitter|facebook|telegram|whatsapp|youtube|tiktok|social media|internet|websites?|accounts?", r"block\w*|ban\w*|shut\w*|throttl\w*"),
-                 near(r"internet|mobile data|connectivity|mobile networks?", r"cut|shut\w*|restrict\w*|disrupt\w*|blackout")],
+                 near(r"internet|mobile data|connectivity|mobile networks?", r"cut|shut\w*|restrict\w*|disrupt\w*|blackout"),
+                 near(r"documentar\w*|films?|books?|plays?|songs?|novels?|exhibitions?", r"ban\w*|censor\w*|jailed|sentenc\w*|pulled|withdrawn"),
+                 near(r"facial recognition|surveillance", r"protest\w*|activists?|journalists?|opposition|dissidents?")],
     },
     "courts": {
-        "strict": P(r"term[- ]limits?", r"\bcoup\b", r"power grab", r"\bjunta\b", r"martial law", r"rule by decree", r"rule without (?:parliament|congress|the legislature)",
+        "strict": P(r"political prisoners?", r"prisoners? of conscience", r"arbitrary (?:arrests?|detentions?)", r"subversion charges?",
+                    r"restrictions on (?:civil |personal |basic )?(?:freedoms|liberties)", r"repression without borders", r"transnational repression",
+                    r"term[- ]limits?", r"\bcoup\b", r"power grab", r"\bjunta\b", r"martial law", r"rule by decree", r"rule without (?:parliament|congress|the legislature)",
                     r"emergency (?:decree|powers|rule)", r"state of emergency", r"curfew", r"dissolv\w* (?:the )?(?:parliament|legislature|national assembly|congress)",
                     r"(?:parliament|congress|legislature|national assembly) (?:was |is |has been )?(?:suspended|dissolved|shut down)",
                     r"suspend\w* (?:the )?(?:parliament|constitution)", r"prorogu\w+", r"judicial independence", r"rule of law",
@@ -70,14 +78,16 @@ LEX = {
                  near(r"refus\w*|reject\w*|disregard\w*|def(?:y|ies|ied|ying)|ignor\w*", r"court (?:order|ruling|decision|verdict)|ruling|judges?|supreme court|top court|verdict"),
                  near(r"refus\w*|fail\w* to", r"obey|comply|respect|implement"),
                  near(r"prosecutors?", r"ordered to drop|drop (?:the )?cases?|dropped charges"),
-                 near(r"constitution", r"hollow\w*|gutted|rewritten|eroded|undermin\w*")],
+                 near(r"constitution", r"hollow\w*|gutted|rewritten|eroded|undermin\w*"),
+                 near(r"activists?|dissidents?|protesters?|critics?|government critics|opponents?|human rights defenders?|rights defenders?|relatives of (?:slain |jailed )?(?:protesters|activists|dissidents)",
+                      r"arrest\w*|detain\w*|jail\w*|imprison\w*|sentenc\w*|deport\w*|barred|prosecut\w*|charged")],
     },
     "elections": {
         "strict": P(r"political vendetta", r"politically motivated (?:charges|case|cases|arrests?|prosecutions?|raids?)",
                     r"witch[- ]hunt against (?:the )?opposition", r"voter suppression", r"gerrymander\w*", r"ballot stuffing", r"vote rigging", r"poll rigging", r"election(?:s)? fraud", r"electoral fraud",
                     r"(?:barred|banned|disqualified) from (?:running|standing|contesting)", r"election (?:was |is |has been )?(?:stolen|rigged)"),
         "near": [near(EL_S, EL_A),
-                 near(r"opposition (?:leader|candidate|figure)s?", r"arrest\w*|jail\w*|detain\w*|sentenc\w*|barred|disqualif\w*"),
+                 near(r"opposition (?:leader|candidate|figure)s?|(?:main |jailed |chief )?(?:rival|challenger|opponent)s? (?:of|to) (?:the )?(?:president|prime minister|government)|\w+ rivals?", r"arrest\w*|jail\w*|detain\w*|sentenc\w*|barred|disqualif\w*|prosecut\w*"),
                  near(r"observers?", r"expel\w*|barred|denied|blocked|refused"),
                  near(r"raid\w*", r"opposition (?:leaders?|figures?|party|parties|offices?)|party (?:leaders?|offices?|headquarters)"),
                  near(r"opposition|party|parties|candidates?", r"denied registration|refused registration|deregister\w*|outlaw\w*")],
@@ -86,8 +96,13 @@ LEX = {
         "strict": P(r"ethnic cleansing", r"genocide", r"pogrom\w*", r"persecut\w+", r"hate crimes?", r"anti-?semit\w+", r"islamophob\w+", r"xenophob\w+",
                     r"anti-?immigrant", r"anti-?muslim", r"anti-?lgbt\w*", r"homophob\w+", r"transphob\w+", r"racist (?:attack|violence|abuse)",
                     r"citizenship (?:stripped|revoked)", r"strips? citizenship", r"mass deportation\w*", r"discriminatory (?:law|bill|policy)",
+                    r"immigration crackdown", r"(?:temporary protected status|deportation protection) (?:for|ended|ending|revoked|terminated)",
+                    r"(?:end\w*|revok\w*|terminat\w*|strip\w*) (?:temporary protected status|deportation protection)",
                     r"criminali[sz]\w* (?:same-sex|homosexual\w*|gay)", r"same-sex (?:relations|marriage|acts?|relationships?) (?:criminali[sz]ed|outlawed|banned)"),
-        "near": [near(MI_S, MI_A), near(r"headscarves?|hijabs?|burqas?|niqabs?|religious (?:dress|symbols?)|minarets?", r"ban\w*|bar(?:red|s)?|forbid\w*|restrict\w*")],
+        "near": [near(MI_S, MI_A),
+                 near(r"\bICE\b|immigration (?:agents?|officers?|enforcement)|federal agents|masked (?:armed )?agents", r"raid\w*|arrest\w*|detain\w*|crackdown|deport\w*"),
+                 near(r"women|girls", r"banned from|ban on|barred from|(?:school|university|education|work|medical school) bans?|restrict\w*"),
+                 near(r"headscarves?|hijabs?|burqas?|niqabs?|religious (?:dress|symbols?)|minarets?", r"ban\w*|bar(?:red|s)?|forbid\w*|restrict\w*")],
     },
 }
 EMERG = P(r"state of emergency", r"emergency (?:decree|powers|rule|measures)", r"curfew")
@@ -149,6 +164,27 @@ def severity(title):
     return 3 if SEV3.search(title) else 2 if SEV2.search(title) else 1
 
 
+CRIME = P(r"stabb\w*", r"robber\w*", r"burglar\w*", r"theft", r"stolen (?:car|truck|vehicle)", r"shoplift\w*", r"homicide", r"murder\w*",
+          r"drugs?", r"narcotics?", r"cocaine", r"fentanyl", r"smuggl\w*", r"traffick\w*", r"scam\w*", r"fraud", r"brib\w*", r"embezzl\w*",
+          r"sexual(?:ly)? (?:abus|assault)\w*", r"rape", r"child abuse", r"crash", r"collision", r"gang", r"illegal gambling", r"dui",
+          r"contraband", r"poach\w*", r"cyber ?crime", r"hack(?:ers?|ing)")
+# words that make a crime story political after all
+POLITICAL = P(r"journalists?", r"reporters?", r"activists?", r"dissidents?", r"opposition", r"protesters?", r"critics?", r"politic\w*",
+              r"government critics?", r"regime", r"crackdown on (?:dissent|critics|opposition|media)", r"political prisoners?",
+              r"hate crimes?", r"racis\w*", r"far[- ]right", r"neo-?nazi\w*", r"extremis\w*", r"election\w*", r"candidates?")
+
+
+def resolve_countries(rt, gaz):
+    codes = find_countries(rt)
+    places = gaz.infer(rt) if gaz else []
+    if len(codes) + len(places) > 1:
+        nat = [c for c in codes if nationality_only(rt, c)]
+        rest = [c for c in codes if c not in nat] + [c for c in places if c not in codes]
+        if rest:
+            return list(dict.fromkeys(rest))
+    return codes or places
+
+
 def classify(item, allow_weak=False, gaz=None):
     """Return an event dict or None if the item is irrelevant or has no identifiable country."""
     title = item["title"]
@@ -157,9 +193,11 @@ def classify(item, allow_weak=False, gaz=None):
     rt = strip_site_suffix(title)      # judge the headline, not the publisher name appended to it
     if NEG.search(rt):
         return None
-    codes = find_countries(rt) or (gaz.infer(rt) if gaz else [])
+    codes = resolve_countries(rt, gaz)
     if not codes or len(codes) > 3:
         return None
+    if CRIME.search(rt) and not POLITICAL.search(rt):
+        return None      # ordinary crime news: stabbings, robberies, smuggling...
     pre = item.get("pre") or {}
     typ = pre.get("type") or rule_type(rt)
     ideo = ideology_mentions(rt)

@@ -1,0 +1,79 @@
+# type|headline  REAL headlines (RSS + GDELT, 18 Dec 2026), labelled by Claude. Rules were adjusted while looking at
+# these, so this is a regression set, not an accuracy estimate. See headlines_real_holdout.txt for the blind set.
+press|Germany: Immigration measures must not undermine press freedom
+press|Turkey Has Gone from Blocking News to Paralysing Journalists
+press|Albania Probe Into ‘Foreign Interference’ Raises Media Freedom Concerns
+press|Latvia’s leaders say they will look into revoked residence permits for exiled Russian journalists
+press|A hug, a halted series and the cost of censorship in Iran
+press|In Egypt, the government has seized a newsroom
+press|China jails award-winning Xinjiang writer as son seeks asylum in Norway
+press|Kyrgyzstan: Lift ban on Bialiatski documentary
+press|No Ordinary Tabloid: Serbian Media Owner’s Arrest Highlights Role as Vucic’s Cheerleader
+press|Mexico ranks as most dangerous country for journalists outside conflict zones worldwide: RSF
+press|SC grants interim protection to journalists in SC/ST Act case lodged by Delhi Police
+press|French actress Sophie Marceau backs Zhenya Berkovich, the Russian theater director jailed for ‘justifying terrorism’ over a play
+press|Albania Turns to Facial Recognition Tech Amid Anti-Government Protests
+press|Russian Antitrust Service to Enforce Advertising Ban on Telegram and YouTube Starting in January
+press|Old Bailey jails two Iranians for spying on UK journalists
+press|Yuki Imai, Japanese reporter detained in Russia files appeal
+courts|Families of Venezuela political prisoners call for liberation before Christmas
+courts|Venezuela releases political prisoners after ‘largest pardon in history’
+courts|Iran arrests relatives of slain protesters as anniversary nears
+courts|Thousands protest in Tunisia against restrictions on personal freedoms
+courts|Palestinian Activist Mohsen Mahdawi Appeals Deportation Ruling in Major Free Speech Battle
+courts|The Long Arm of the Cuban Dictatorship: Orlando Gutiérrez-Boronat on Repression Without Borders
+elections|Argentina suspends primaries in boost to Milei’s re-election bid
+elections|Uganda arrests another opponent of the president on subversion charges
+elections|Jailed Erdoğan rival likens his prosecution to Brazil’s case against Lula
+elections|Sara Duterte Impeached, Barred From Running in the Philippines’ 2028 Election
+elections|Ivorian court annuls Tidjane Thiam’s election as PDCI-RDA leader
+violence|Albanian Police Used ‘Unlawful Force’ Against Protesters: Rights Watchdog
+violence|Albanian Police and Protesters Clash on National Youth Day
+violence|Protests against new Israeli government turn violent
+violence|Haiti crackdown leaves hundreds dead, U.N. urges investigation
+violence|ICC unseals arrest warrants for Venezuelan officials over alleged crimes against humanity
+minorities|World Court finds Myanmar responsible for Rohingya genocide in landmark ruling
+minorities|Iran: End arbitrary arrests and scapegoating of Bahá’í community
+minorities|Worshippers Offer Prayers Amid Rubble As Mosque Demolished in Assam’s Dhubri (Clarion India)
+minorities|Persecution continues against Venezuela union members demanding better wages
+minorities|Colorado Immigration Activists Speak Out After Masked Armed Agents Raid Their Home
+minorities|How Afghan women are resisting the medical school ban
+minorities|Trump administration ending deportation protection for Sudanese nationals in U.S.
+minorities|Australian antisemitism inquiry finds no intelligence failures before Bondi massacre
+context|German Far Right Runs a State for First Time Since WWII, Eyes 2029 Federal Elections
+context|Spanish police search headquarters of far-right Vox party over suspected EU funds fraud
+context|Groups Associated With India’s Far-Right Receive Millions Through US Donor-Advised Funds
+none|Northeastern student reportedly arrested in London stabbing
+none|US lawmakers pass Connected Vehicle Security Act to ban Chinese motors – The New Statesman :: Ghana Oldest Mainstream Newspaper since 1949
+none|Nicolas Maduro again asks court to dismiss US charges
+none|Judge orders release of girl, 15, arrested after fatal New York subway attack
+none|The catch in IBM’s offer to relocate its U.S.-based immigrant workers
+none|Gaza: Displaced families struggle to keep their belongings dry
+none|Chinese national killed in armed robbery in Chilean capital
+none|2 killed in Brazil truck-bus collision
+none|American Man Jailed 7.5 Years in Russia for Drug Smuggling
+none|Bribery allegations emerge after Laos arrests more than 2,000 suspected scammers
+none|Canada, New Zealand issue new emergency guidance amid rising cyber threats
+none|Russia Bans LPG Exports for Non-Producers
+none|Britain considers advising smartphone ban for under-11s
+none|Bank of Japan signals more rate hikes after 7-2 vote: how soon is the next one?
+none|Brazil Stocks Gain 0.9% as Pay Vote Adds Budget Risk
+none|At least 19 killed in landslide in Peru's Andes
+none|Rescuers battle toxic gases as survival hopes fade in India coal mine; 36 killed
+none|Seven Filipinos jailed 15 years each over firearms found on boat off Malaysia's Sabah
+none|Hong Kong marine police officer jailed 6 months for assaulting domestic worker a dozen times
+none|Tokyo police launch crackdown on predatory touts in Akihabara ahead of holiday rush
+none|Russia and Ukraine exchange 1,000 prisoners in largest swap of nearly five-year war
+none|Thai Prime Minister Anutin Survives No-Confidence Vote After Heated Debates
+none|Fiji PM Rabuka confirms 03 February date for election and referendum writs
+none|Mexico Sets Rules for 2027 Vote Count Night
+none|Argentina's Córdoba Province Bans Trap Cages Used to Catch Wild Birds and Animals
+none|Five arrested over assault after death of Japan's Ground Self-Defence Force officer
+none|UK: Zimbabwean man jailed for shoplifting
+none|Kosovo Serb Sentenced Over 2023 Attack on NATO Peacekeepers
+none|Power outages in Accra, Kumasi prompt emergency Jinapor meeting
+none|Worker Killed in Ukrainian Rocket Attack on Perm Region
+none|1 soldier killed, 3 injured in southwestern Colombia attack
+none|Over 1,000 foreigners arrested in cybercrime cases, Pakistan interior minister tells NA
+none|Iranian-American engineer avoids further jail time over illegal exports to Iran
+none|Turkey says S-400 transfer needed before US can lift sanctions, F-35 ban

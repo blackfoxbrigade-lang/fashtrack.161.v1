@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import baseline as bl
 from . import classify, entities, exports, geo, scoring, sources
@@ -112,8 +112,30 @@ def run(args):
     save_json(os.path.join(out, "places.json"), {"generated": gen, "places": places})
     save_json(os.path.join(out, "events.json"), {"generated": gen, "events": events_out})
     save_json(os.path.join(out, "entities.json"), {"generated": gen, "entities": ent_out})
-    if social:
-        save_json(os.path.join(out, "social.json"), {"generated": gen, **social})
+    # social: keep a rolling 30-day history of aggregate rates (per 1,000 posts) so one noisy sample isn't the story
+    sh_path = os.path.join(args.state, "social_history.json")
+    sh = load_json(sh_path, [])
+    if social and social.get("posts_seen"):
+        n = social["posts_seen"]
+        sh.append({"ts": now, "posts": n, "rates": {k: round(1000 * v / n, 2) for k, v in social["topics"].items()}})
+    sh = [x for x in sh if x["ts"] >= now - 30 * 86400]
+    save_json(sh_path, sh)
+    if sh:
+        topics = sorted({k for x in sh for k in x["rates"]})
+        save_json(os.path.join(out, "social.json"), {"generated": gen, "samples": len(sh), "posts_total": sum(x["posts"] for x in sh),
+                                                    "latest": social, "series": {k: [[x["ts"], x["rates"].get(k, 0)] for x in sh] for k in topics}})
+
+    # daily activity: classified events per day and type, last 30 days
+    days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    act = {d: {} for d in days}
+    for e in st.events:
+        if e["type"] in ("drop", "unreviewed"):
+            continue
+        d = datetime.fromtimestamp(e["ts"], timezone.utc).date().isoformat()
+        if d in act:
+            act[d][e["type"]] = act[d].get(e["type"], 0) + 1
+    save_json(os.path.join(out, "activity.json"), {"generated": gen, "days": days,
+                                                  "by_type": {t: [act[d].get(t, 0) for d in days] for t in sorted({t for v in act.values() for t in v})}})
     exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen),
                       ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence", "generated"])
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),

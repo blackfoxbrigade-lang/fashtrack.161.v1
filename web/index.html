@@ -79,6 +79,7 @@ tr.r{cursor:pointer}tr.r:hover{background:var(--chip)}
 @media (max-width:820px){#map{grid-template-columns:1fr;grid-template-rows:52% 48%}#panel{border-left:0;border-top:1px solid var(--line)}.row{grid-template-columns:110px 1fr 28px}#clock{display:none}#q{width:100%;box-sizing:border-box}.sw{flex:1 1 100%;min-width:0}header{padding:8px 12px;gap:6px 12px}h1{font-size:17px}.tag1{display:none}nav{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}nav a{padding:7px 11px;white-space:nowrap}td:nth-child(5),th:nth-child(5){display:none}}
 #panel h2{padding-right:84px}#panel{overflow-x:hidden}
 #globe{position:relative;overflow:hidden}#gl{position:absolute;inset:0}
+.mini-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:4px 0}.mini-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}.srow{display:grid;grid-template-columns:1fr 80px 40px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.srow b{text-align:right}.newsact{max-width:420px;margin:8px 0 12px}
 </style><style>
 .err{color:#e39a3b}
 .hl a{color:var(--ink);text-decoration:none}.hl a:hover{text-decoration:underline}
@@ -116,7 +117,7 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <a id="reset" class="ov" href="#/map" style="text-decoration:none;color:#dbe8ee">Reset view</a><div id="toast" class="ov"></div>
 <div id="legend" class="ov"></div><div id="clock" class="ov"></div></div><aside id="panel" aria-live="polite"></aside></section>
 <section id="rank" class="view" hidden><div class="page"><h2>Rankings</h2><div class="chips" id="rtabs"></div><div class="meta" id="rmeta"></div><div class="chips" id="rc"></div><div style="overflow-x:auto"><table id="rt"></table></div></div></section>
-<section id="news" class="view" hidden><div class="page"><h2>Daily news</h2><div class="meta" id="newsmeta"></div><div class="chips" id="chips"></div><div id="stories"></div></div></section>
+<section id="news" class="view" hidden><div class="page"><h2>Daily news</h2><div class="meta" id="newsmeta"></div><div id="newsact" class="newsact"></div><div class="chips" id="chips"></div><div id="stories"></div></div></section>
 <section id="data" class="view" hidden><div class="page"><h2>Open data</h2><p>Everything on this site is published as open data, updated with each run. Free to reuse with credit (CC BY-SA 4.0).</p><div class="dl" id="dl"></div><h3>Pipeline status</h3><div id="health" class="meta">Loading</div><h3>Credits</h3><p class="meta">V-Dem (via Our World in Data) baselines, CC BY-SA. GeoNames places, CC BY. Imagery courtesy of NASA EOSDIS GIBS / Worldview. News links belong to their publishers.</p></div></section>
 <section id="method" class="view" hidden><div class="page"><h2>Method and policies</h2>
 <p>Each country receives a score from 0 to 100 built from observable actions, not labels. Higher means greater risk. Ideology is a descriptive tag and never raises a score on its own; one rubric applies to every government and movement.</p>

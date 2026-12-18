@@ -24,6 +24,29 @@ const watchHtml = w => w && w.length ? `<ul>${w.map(x => `<li class="hl"><a href
 const corrLink = () => { const s = D.site || {}; if (/^https?:\/\//.test(s.repo_url || "")) return `<a class="up" href="${esc(s.repo_url)}/issues/new/choose" target="_blank" rel="noopener noreferrer">Report a correction</a>`; if (/^[^\s@]+@[^\s@]+$/.test(s.corrections_email || "")) return `<a class="up" href="mailto:${esc(s.corrections_email)}">Report a correction</a>`; return `<span class="meta">Correction contact not configured</span>` };
 const shareBtn = () => `<button class="share" type="button" id="share">Copy link</button>`;
 
+/* ---------- activity and social charts (plain SVG, no library) ---------- */
+const TCOL = { violence: "#d9534f", press: "#5db6d6", courts: "#c9b43f", elections: "#e39a3b", minorities: "#a36bd6", context: "#8fa5af" };
+function activityChart(filter) {
+  const a = D.act; if (!a || !a.days) return "";
+  const types = Object.keys(a.by_type).filter(t => !filter || t === filter), n = a.days.length;
+  const tot = a.days.map((_, i) => types.reduce((s, t) => s + a.by_type[t][i], 0)), mx = Math.max(1, ...tot), sum = tot.reduce((x, y) => x + y, 0);
+  if (!sum) return "";
+  const W = 300, Hh = 64, bw = W / n;
+  let bars = "";
+  a.days.forEach((d, i) => { let y = Hh; types.forEach(t => { const v = a.by_type[t][i]; if (!v) return; const h = v / mx * (Hh - 4); y -= h; bars += `<rect x="${(i * bw + .5).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${TCOL[t] || "#8fa5af"}"><title>${d}: ${v} ${esc(TYPE[t] || t)}</title></rect>` }) });
+  const legend = types.filter(t => a.by_type[t].some(Boolean)).map(t => `<span><i style="background:${TCOL[t] || "#8fa5af"}"></i>${esc(TYPE[t] || t)}</span>`).join("");
+  return `<svg viewBox="0 0 ${W} ${Hh + 14}" width="100%" role="img" aria-label="Classified stories per day, last 30 days">${bars}<text x="0" y="${Hh + 12}" font-size="7" fill="currentColor" opacity=".6">${a.days[0].slice(5)}</text><text x="${W}" y="${Hh + 12}" font-size="7" fill="currentColor" opacity=".6" text-anchor="end">${a.days[n - 1].slice(5)}</text></svg><div class="mini-legend">${legend}</div><div class="meta">${sum} stories in 30 days. The monitor started collecting in December 2026, so early days are thin.</div>`;
+}
+const SOC = { far_right: "Far right", far_left: "Far left", fascism: "Fascism", christian_nationalism: "Christian nationalism", populism: "Populism", techno_authoritarianism: "Techno-authoritarianism", press_freedom: "Press freedom", election_integrity: "Election integrity" };
+function socialBlock() {
+  const so = D.soc; if (!so || !so.series) return "";
+  const rows = Object.entries(so.series).map(([k, v]) => ({ k, v, last: v[v.length - 1][1] })).sort((a, b) => b.last - a.last);
+  const mx = Math.max(.01, ...rows.flatMap(r => r.v.map(p => p[1])));
+  const sp = v => v.length < 2 ? "" : `<svg viewBox="0 0 80 20" width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="var(--acc)" stroke-width="1.5" points="${v.map((p, i) => `${(i / (v.length - 1) * 78 + 1).toFixed(1)},${(19 - p[1] / mx * 17).toFixed(1)}`).join(" ")}"/></svg>`;
+  return `<h3>Online conversation</h3><div class="meta">Mentions per 1,000 public Bluesky posts, sampled each run (${so.samples} samples, ${so.posts_total.toLocaleString()} posts). Counts only: no posts or accounts are stored. A rough signal, not a measure of support.</div>
+  ${rows.map(r => `<div class="srow"><span>${esc(SOC[r.k] || r.k)}</span>${sp(r.v)}<b>${r.last.toFixed(1)}</b></div>`).join("")}`;
+}
+
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
 const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method" };
 function go(v) { $$("nav a").forEach(x => x.classList.toggle("on", x.dataset.v === v)); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage() }
@@ -47,6 +70,8 @@ function home() {
   ${risers.length ? `<h3>Rising</h3>${risers.map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta">+${c.delta} in 12 weeks</span></span>${spark(c.trend, col(c.score))}<b style="color:${col(c.score)};font-size:18px">${c.score}</b></a>`).join("")}` : ""}
   <h3>Highest risk</h3>${sc.slice(0, 8).map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta">${lab(c.score)}${c.history_days >= 14 ? " · " + (c.delta >= 0 ? "+" : "") + c.delta + " in 12 weeks" : ""}</span></span>${spark(c.trend, col(c.score))}<b style="color:${col(c.score)};font-size:18px">${c.score}</b></a>`).join("") || `<p class="meta">No data yet. Run the update workflow, then reload (see README).</p>`}
   ${D.pl.length ? `<h3>Local hot spots</h3>${D.pl.slice(0, 5).map(p => `<a class="wl" href="#/p/${encodeURIComponent(p.id)}"><span><b>${esc(p.name)}</b><br><span class="meta">${esc(p.country)} · ${esc(KIND[p.kind])}</span></span><span></span><b style="color:${col(p.pressure)};font-size:18px">${p.pressure}</b></a>`).join("")}` : ""}
+  ${D.act ? `<h3>Activity, last 30 days</h3>${activityChart()}` : ""}
+  ${socialBlock()}
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
 }
 function openCountry(id, tab) {
@@ -165,7 +190,8 @@ try {
 } catch (e) { toast("Country borders could not load.") }
 
 const opt = u => j(u).catch(() => null);
-Promise.all([opt("data/countries.json"), opt("data/events.json"), opt("data/places.json"), opt("data/entities.json"), opt("data/meta.json"), opt("imagery/meta.json"), opt("site.json")]).then(([c, e, p, n, m, i, s]) => {
+Promise.all([opt("data/countries.json"), opt("data/events.json"), opt("data/places.json"), opt("data/entities.json"), opt("data/meta.json"), opt("imagery/meta.json"), opt("site.json"), opt("data/activity.json"), opt("data/social.json")]).then(([c, e, p, n, m, i, s, a, so]) => {
+  if (a) D.act = a; if (so) D.soc = so;
   if (c) { D.c = c.countries; D.gen = Date.parse(c.generated) / 1000 }
   if (e) D.ev = e.events; if (p) D.pl = p.places; if (n) D.ent = n.entities; if (m) D.meta = m; if (i) D.img = i; if (s) D.site = s;
   D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
@@ -237,6 +263,7 @@ function rk() {
 let nf = "All", nc = "", nq = "", nsort = "new";
 function stories() {
   const types = ["All", ...new Set(D.ev.map(e => e.type))], ids = [...new Set(D.ev.flatMap(e => e.iso3))].sort((a, b) => cname(a).localeCompare(cname(b)));
+  $("#newsact").innerHTML = activityChart(nf === "All" ? null : nf);
   $("#newsmeta").innerHTML = D.gen ? `Updated ${ago(D.gen)}. Headlines link to the original publishers. <a class="up" href="feed.xml">Atom feed</a>` : "No data yet.";
   $("#chips").innerHTML = types.map(t => `<button class="${t === nf ? "on" : ""}" data-t="${esc(t)}">${esc(TYPE[t] || t)}</button>`).join("") +
     `<select class="sel" id="nsel" aria-label="Country"><option value="">All countries</option>${ids.map(i => `<option value="${esc(i)}" ${i === nc ? "selected" : ""}>${esc(cname(i))}</option>`).join("")}</select>` +

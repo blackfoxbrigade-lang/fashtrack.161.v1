@@ -19,6 +19,7 @@ jobs:
         run: |
           python scripts/evaluate.py tests/headlines_tuning.txt --gate 0.95
           python scripts/evaluate.py tests/headlines_holdout.txt --gate 0.75
+          python scripts/evaluate.py tests/headlines_real_tuning.txt --gate 0.90
       - name: Validate reviewed profiles (sources, reviewer, no private fields)
         run: python scripts/validate_entities.py config/entities.json
       - uses: actions/setup-node@v4

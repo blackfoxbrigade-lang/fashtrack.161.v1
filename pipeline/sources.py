@@ -61,23 +61,30 @@ def parse_feed(xml_text):
     return out
 
 
-def fetch_rss(feeds, now, max_age_days=3):
-    items, health = [], []
+def fetch_rss(feeds, now, max_age_days=3, workers=10):
+    """Fetch feeds in parallel (I/O bound); results keep the configured order."""
+    from concurrent.futures import ThreadPoolExecutor
     cutoff = now - max_age_days * 86400
-    for f in feeds:
-        h = {"name": f["name"], "kind": "rss", "ok": False, "count": 0}
+
+    def one(f):
+        h, got = {"name": f["name"], "kind": "rss", "ok": False, "count": 0}, []
         try:
             for x in parse_feed(http_get(f["url"], timeout=25, retries=1))[:80]:
                 ts = x["ts"] or now
                 if ts >= cutoff:
-                    items.append({"title": x["title"], "url": x["url"], "ts": min(ts, now),
-                                  "source": domain(x["url"]) or f["name"], "origin": "rss"})
-                    h["count"] += 1
-            h["ok"] = True
+                    got.append({"title": x["title"], "url": x["url"], "ts": min(ts, now),
+                                "source": domain(x["url"]) or f["name"], "origin": "rss"})
+            h["ok"], h["count"] = True, len(got)
         except Exception as e:
             h["error"] = str(e)[:120]
             log("rss failed:", f["name"], e)
-        health.append(h)
+        return got, h
+
+    items, health = [], []
+    with ThreadPoolExecutor(max(1, min(workers, len(feeds)))) as ex:
+        for got, h in ex.map(one, feeds):
+            items += got
+            health.append(h)
     return items, health
 
 

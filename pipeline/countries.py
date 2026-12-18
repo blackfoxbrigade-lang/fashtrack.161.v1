@@ -223,3 +223,26 @@ def find_countries(text):
         if c and c not in out:
             out.append(c)
     return out
+
+
+# "Chinese immigrant killed in New York" is about New York, not China. A country term directly followed by a
+# person noun describes someone's nationality; such a country yields to any other place named in the headline.
+_PERSON = re.compile(r"\s*(?:-?Americans?|immigrants?|nationals?|citizens?|man|woman|men|women|boy|girl|students?|workers?|tourists?|"
+                     r"engineers?|businessm[ae]n|journalists?|reporters?|lawyers?|writers?|nurses?|doctors?|teen(?:ager)?s?|couple|family|families|migrants?|expats?|"
+                     r"descent|origin|-born|-origin)\b", re.I)
+
+
+def nationality_only(text, code):
+    """True if every mention of `code` in text is a nationality adjective for a person."""
+    seen = False
+    for rx, cs in ((_RX_CI, False), (_RX_CS, True)):
+        if rx is None:
+            continue
+        for m in rx.finditer(text):
+            c = _TERMS.get(m.group(0)) if cs else _LOWER.get(m.group(0).lower())
+            if c != code:
+                continue
+            seen = True
+            if not _PERSON.match(text, m.end()):
+                return False
+    return seen
