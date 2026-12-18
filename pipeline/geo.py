@@ -75,6 +75,19 @@ class Gazetteer:
     def __len__(self):
         return len(self.by_id)
 
+    def country_at(self, lat, lng, max_km=60):
+        """Country of the nearest gazetteer city to a point, if one lies within max_km (used when a GDELT
+        article's own location is known but the headline names no country)."""
+        import math
+        best, bd, cl = None, 1e9, math.cos(math.radians(lat))
+        for p in self.by_id.values():
+            if p["k"] != "city" or abs(p["lat"] - lat) > 1.5:
+                continue
+            d = 111.2 * math.hypot(p["lat"] - lat, (p["lng"] - lng) * cl)
+            if d < bd:
+                best, bd = p, d
+        return best["c"] if best is not None and bd <= max_km else None
+
     def nearest(self, lat, lng, code, kind="city"):
         """Nearest gazetteer city in country `code` to a point. kind='city' needs <= 30 km; kind='adm1' (a
         province-level location) accepts <= 250 km and returns only that city's province. Returns place ids."""

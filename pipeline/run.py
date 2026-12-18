@@ -6,7 +6,7 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import baseline as bl
+from . import nli, baseline as bl
 from . import classify, entities, exports, geo, scoring, sources
 from .countries import NAMES, find_countries
 from .store import Store
@@ -67,16 +67,31 @@ def run(args):
     base = (st.baseline or {}).get("data", {})
 
     llm_on = bool(cfg.get("llm", {}).get("enabled") and os.environ.get("ANTHROPIC_API_KEY") and net)
+    nli_cfg = cfg.get("nli", {})
+    scorer = nli.load_scorer(nli_cfg) if net or nli_cfg.get("offline_ok") else None
     new_events = []
     for it in raw:
         iid = it.get("id") or hashlib.sha1(it["url"].encode()).hexdigest()[:16]
         it["id"] = iid
         if not st.is_new(iid, it["ts"], now):
             continue
-        ev = classify.classify(it, allow_weak=llm_on, gaz=gaz)
+        ev = classify.classify(it, allow_weak=llm_on, gaz=gaz, candidates=scorer is not None)
         if ev:
             new_events.append(ev)
     llm_n = classify.llm_refine(new_events, cfg.get("llm", {}), st.review) if net else 0
+    nli_n = nli_kept = 0
+    if scorer:
+        todo = [e for e in new_events if e["type"] not in ("drop", "unreviewed") and not e.get("llm") and e["origin"] != "acled"]
+        for e, sc in zip(todo, scorer.score([classify.strip_site_suffix(e["title"]) for e in todo])):
+            verdict = nli.decide(e.get("rule"), sc, nli_cfg)
+            e["nli"] = round(max(sc.values()), 3)
+            e["type"] = verdict or "drop"
+            nli_kept += bool(verdict)
+        nli_n = len(todo)
+        log(f"nli: judged {nli_n} headlines, kept {nli_kept}")
+    for e in new_events:
+        if e["type"] == "candidate":
+            e["type"] = "drop"
     added = 0
     for e in new_events:
         if e["type"] in ("drop", "unreviewed"):
@@ -152,7 +167,8 @@ def run(args):
     save_json(os.path.join(out, "meta.json"), {
         "generated": gen, "version": 2, "seconds": round(time.time() - t0, 1),
         "counts": {"raw_items": len(raw), "new_events": added, "events_in_state": len(st.events), "countries_scored": len(scores),
-                   "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out), "llm_refined": llm_n},
+                   "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out), "llm_refined": llm_n, "nli_judged": nli_n, "nli_kept": nli_kept,
+                   "nli_model": getattr(scorer, "model", None)},
         "baseline": {"year": (st.baseline or {}).get("year"), "countries": len(base), "indicators": (st.baseline or {}).get("ok", {})},
         "gazetteer": len(gaz), "entities_rejected": [{"id": i, "errors": e} for i, e in ent_bad],
         "sources": health})

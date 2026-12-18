@@ -1,36 +1,35 @@
 name: eval-nli
-# Scores all labelled headline sets with candidate zero-shot models; raw scores go to the `samples` branch.
+# Scores every labelled headline set with candidate zero-shot models (one parallel job each);
+# raw scores go to the `nli-scores-<n>` branches for offline threshold tuning.
 on:
   workflow_dispatch:
-    inputs:
-      models:
-        description: space-separated model ids
-        default: "MoritzLaurer/deberta-v3-base-zeroshot-v2.0 MoritzLaurer/deberta-v3-large-zeroshot-v2.0 MoritzLaurer/ModernBERT-large-zeroshot-v2.0"
   push:
     branches: [main]
-    paths: [".github/workflows/eval-nli.yml", "scripts/eval_nli.py", "pipeline/nli.py"]
+    paths: [".github/workflows/eval-nli.yml", "scripts/eval_nli.py", "pipeline/nli.py", "tests/headlines_*.txt"]
 permissions:
   contents: write
 jobs:
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: base, model: "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"}
+          - {n: large, model: "MoritzLaurer/deberta-v3-large-zeroshot-v2.0"}
+          - {n: modernbert, model: "MoritzLaurer/ModernBERT-large-zeroshot-v2.0"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "transformers>=4.44" sentencepiece protobuf
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "transformers>=4.48" sentencepiece protobuf
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: hf-models-v1
-      - name: Score
+          key: hf-${{ matrix.n }}-v1
+      - run: mkdir -p /tmp/nli && python scripts/eval_nli.py "${{ matrix.model }}" /tmp/nli/scores.json
+      - name: Push scores
         run: |
-          mkdir -p /tmp/nli
-          git fetch --depth 1 origin samples && git show origin/samples:gdelt_blind_titles.json > /tmp/blind2.json || true
-          M="${{ github.event.inputs.models }}"; [ -z "$M" ] && M="MoritzLaurer/deberta-v3-base-zeroshot-v2.0 MoritzLaurer/deberta-v3-large-zeroshot-v2.0 MoritzLaurer/ModernBERT-large-zeroshot-v2.0"
-          for m in $M; do EXTRA_TITLES=/tmp/blind2.json python scripts/eval_nli.py "$m" "/tmp/nli/$(echo $m | tr '/' '_').json" || echo "FAILED $m"; done
-      - name: Push scores to `nli-scores` branch
-        run: |
-          cd /tmp/nli && git init -q -b nli-scores && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
-          git add -A && git commit -qm "nli scores $(date -u +%FT%TZ)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" nli-scores
+          cd /tmp/nli && git init -q -b nli-scores-${{ matrix.n }} && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
+          git add -A && git commit -qm "nli scores ${{ matrix.model }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" nli-scores-${{ matrix.n }}

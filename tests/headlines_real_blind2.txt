@@ -1,0 +1,153 @@
+# type|headline  BLIND real-headline set #2: 150 GDELT headlines from ~9-12 h before scoring (18 Dec 2026, overnight
+# window the pipeline never saw), stratified (110 keyword-matched, 40 random), labelled by Claude BEFORE any rule or
+# model scored them. Use for evaluation only; do not tune on it.
+none|Former corrections officer sentenced to 47 months for inmate assault at Rusk prison
+courts|HRDC fights back: rights coalition takes deregistration row to Supreme Court
+none|Jefferson County declares cybersecurity emergency in wake of nationwide AI hacks
+none|A man's appeared in court on violence-related charges, following a police operation near Waikato's Raglan today
+none|Hanceville woman killed in two-vehicle crash on Alabama 69
+none|Ugc Net Fake Question Paper Scam: NTA warns UGC NET candidates against fake question paper scam; seller demanded Rs 10,000 through UPI
+none|State pays woman $400K after firing her over Charlie Kirk social media posts
+none|Durg District Court Organises Workshop To Sensitise Judicial Officers, Staff On POSH Act
+none|Son Killed in Sharp Weapon Attack After Argument With Father in Watteagama
+none|AMA arrests taskforce member over unauthorised distribution of envelopes to shop owners
+none|States who snubbed gun buyback pressured after probe
+none|Ashton B. Harrell appointed to 11th Family Court Circuit in Kanawha County
+none|Many Punjabis among 78 flagged in Canada's extortion crackdown who still remain in Canada
+minorities|Mental Health Society calls for changes to Anti-LGBTQ Bill, wants provisions moved to Mental Health Act
+none|Aviation pickleball courts seek designers
+none|Are Cyber Attacks the New Civil Emergency?
+none|16 Singaporeans arrested for drug trafficking overseas
+none|PMLA | Adjudicating Authority With Judicial Member Can Decide ED's Plea To Extend Retention Of Seized Cash & Property: Gauhati High Court
+minorities|US seeks social media details for citizenship
+none|History Made: 19-Year-Old Maryam Naseem Becomes Youngest Ever Elected to an Australian State Upper House
+none|Franklin County, Ill. business loses around $41K in email phishing scam; New York man sentenced
+none|Colorado is trying to revive its electric vehicle market with bigger tax credits and rebates next year
+none|Teen arrested months after stray bullet killed worker inside Nashville Sam's Club
+none|DC files suit to block last-minute votes on several Trump projects by federal commission
+none|Banned Book Club: The Perks of Being a Wallflower
+none|Jackson Fire Department tests traffic signal technology to improve emergency response
+none|14 Years Ago, This Star Wars Scene Made Internet History for the Wrong Reason
+none|BCSO: Man arrested in $20 million fuel pump skimming fraud investigation
+none|Housing woes and Europe's highest electricity prices fail to slow Irish inward investment
+none|One detained after vehicle and foot pursuit in Lubbock
+none|Broader Academic Qualification Cannot Substitute Specific Eligibility Criteria For Recruitment: Rajasthan High Court
+none|Comedian Pranit More gets relief from Supreme Court in ₹370 biryani row, case transferred to Gurugram
+none|Tribal panel flags slow progress, lack of electricity in over 800 Eklavya schools in Meghalaya
+none|Christian persecution is rising in Europe, not just Africa
+none|Jacob Callaghan jailed over father's stabbing death at Gateshead
+none|"12-year-olds do not get heart problems": What happened to Harrison Angell-Chapman before his death from cardiac arrest
+elections|Pawan Khera Supreme Court Case: Supreme Court rejects Pawan Khera's discharge plea in PM Modi remarks case, sets 8-month trial deadline
+none|Manila court grants bail to Teves, 5 co-accused in Degamo killing
+courts|Korea University students condemn chief justice's impeachment in predawn vote
+none|South African Refugees in US Live Between Hope and Regret
+violence|2027 campaigns: '241 incidents recorded, 23 killed'
+none|ITAS Gadau: Kaura, APM Candidates Meet Groups, Associations, Secure Massive Endorsement
+none|Colombo High Court Sentences Former State Minister Diana Gamage to One Year Rigorous Imprisonment
+minorities|Opelika woman faces deportation to country she's never been to as lawyers challenge detention
+none|Judge releases 15-year-old girl arrested after NYC subway beating that killed Liang Jiecai
+none|Nepal protests after peacekeepers killed in Syria
+none|Shah Rukh Khan's King Gets U/A 16+ Certificate; 22 Seconds Of Footage Censored, Here's What CBFC Asked Makers To Change
+none|Nevada Closes Double-Voting Investigation Despite Conflicting Voter Records
+minorities|Supreme Court Sambhal mosque survey order: Supreme Court rejects pleas against survey order in Sambhal Shahi Jama Masjid-Harihar temple dispute
+none|APC Reps Candidate Promises Varsity, Dam For Constituents
+elections|ED raids in Punjab: AAP accuses Centre of using agencies to target party candidates
+none|Among Senate siblings, only Tulfo brothers voted alike in Sara Duterte trial
+none|Uruguay Convicts 19 in Prison Drug Ring
+minorities|SC asks Sambhal court to decide objections to mosque survey, maintainability of Hindu suit
+none|Three Arrested in Hollywood Hills Home Invasions
+none|Youngstown board votes for emergency road work
+none|Three people killed in latest US military strike on boat accused of smuggling drugs in the Caribbean Sea
+none|Smith County prepares to move criminal trial evidence to new courthouse
+none|Thomas Castellanos wins in court, can play for Texas Tech vs. Miami in CFP
+none|Gqeberha attorney arrested over alleged R3.9m theft from clients' trust funds
+elections|Supreme Court Refuses To Discharge Congress Leader Pawan Khera In Criminal Case Over Remarks On Prime Minister Modi
+none|Bangkok Post - Russian to be deported after throwing whisky bottle at woman
+press|'Audiences Keep Crossing Borders': Mahira Khan Breaks Silence On India's Ban On Jo Bachay Hain Sang Samait Lo
+none|Update as Oxford supermarket clerk, 48, killed by 'stabbing'
+none|Automatic gun blacklisting for extremism suspects under sprawling Royal Commission reforms
+none|Woke fans of Pope left stunned as picture catches him glad-handing hunky great grandson of fascist dictator Mussolini
+none|Wontumi's Tano Nnimre Case: High Court to rule on submission of no case on January 20
+none|Reporter Reads - Why are some people worried about drinking tap water?
+none|A Person Can Seek Inclusion Of Their Name In Birth Register At Any Time; Imposing Time Limit Violates Article 14: Kerala High Court
+none|Arkansas Supreme Court loses second judge in a day as chief justice is suspended over growing scandal
+none|Electronic Giveaways for Every Budget: Options for Your Business
+none|Kieron Pollard retires from playing career with Mumbai Indians after 16-year association
+none|Who is in the Racine County Jail? Who it holds and for how long
+none|Gray Media to acquire ABC 33/40 in Birmingham as part of six-market station exchange
+none|Tribal leader abducted, killed in Panna; cremated after nearly 40 hours amid tension
+none|Thailand and Myanmar strengthen cooperation against scams and river pollution
+minorities|BREAKING| Sambhal Mosque Dispute : Supreme Court Asks Trial Court To Hear Objections To Commissioner's Report & Decide Plaint Rejection Plea
+none|Fifth volume of 'Xi Jinping: The Governance of China' published in five ethnic minority languages
+none|China Pushes Sri Lanka to End Ban on Research Vessel Visits at Inaugural Maritime Dialogue
+minorities|Rwanda says it will be ready to receive first group of EU deportees by mid-2027
+none|South Africa: ConCourt to Clarify ANC Candidates List Ruling
+none|Canada deports 5 more Punjabis over suspected extortion links; 167 removed so far
+none|Punjab plans ban on hazardous child labour
+none|Madras High Court Acquits Muneeswaran In Vilathikulam Rape-Murder Case
+none|SUNYATA · Pingcheng Courtyard Hotel / Saussure Architects
+none|Anganwadi workers protest in Bengaluru: Anganwadi Workers Protest in Bengaluru, Demand Wage Hike from ₹12,500 to ₹23,000
+none|2027 Hall of Fame candidates for every MLB team
+none|'Big Polluters Have the Responsibility of Paying for the Damage That Is Caused'
+none|Delhi HC defends Delhi University ban over stalking allegations
+none|Sam Wood may face years in prison for strangling his wife
+none|Woman with mental health problems begs 'no prison' after TV Licence mistake
+none|Canada-U.S. smuggling: Three sentenced for migrant operation
+none|Chief Secretary inaugurates media, entertainment centre at ITI Kohima
+none|Courts Can Order Inventory Of Jewellery In Joint Bank Locker Amid Matrimonial Dispute Over Stridhan: Rajasthan High Court
+none|Minister Vivek visits ED in Rs 8 cr election transaction case
+none|"He gets Christmas with family. We're left with a dead daughter" Teen killed in hit & run
+none|NDC threatens sanctions over vote trading ahead of national executive elections
+none|Father sentenced for setting fire to 3-year-old son
+none|Trial set for October 2028 in Tennessee woman's lawsuit over Fargo facial recognition arrest
+courts|Ex-Supreme Court judge among political prisoners released in Venezuela
+none|Algeria: 'Pollution of Our Territorial Waters Is Unacceptable,' Affirms President Tebboune
+none|Kyrgyzstan's daily electricity consumption hits record 81.5 million kWh amid power limits
+none|Drunk driver gets 8 years after guilty plea in 2024 El Paso crash that killed teen
+none|Brihanmumbai Municipal Corporation (BMC) New Rules 2026: Why Are Office Celebrations Banned? Check Rules, Penalties and Who Will Be Affected
+none|Sydney councils issue sweeping ban alcohol on eastern beaches to stop backpacker Christmas parties
+none|Battle addresses appointment process ahead of Huntsville police chief vote
+none|Five arrested for assault on cab driver near Bengaluru airport
+none|Gov. Kemp, Gov.-elect Bottoms meet to discuss transfer of power
+elections|Why Imran Khan's sons fear he won't leave prison alive
+none|19-year-old Northern Virginia father arrested for abuse of his infant child
+none|High Court certifies Senator Omtatah's petition challenging Kenya's 1963 IMF‑World Bank Act
+none|Nepal confirms four peacekeepers killed in Syria attack, eleven injured
+none|Grabbed by neck, bitten: Pak media tycoon accused of raping woman at US hotel
+none|Argentinian court eases house arrest conditions for ex-President Kirchner
+none|Oil Businessman Omokore Arrested for 7-Year Term
+none|Elizabeth Holmes seeks prison release by alleging the jury didn't see everything related to her case
+none|Forthright Securities Named "Emerging Brokerage of the Year" at the 2026 Golden Central Awards, Advancing Towards Becoming a Next-Generation Internet Brokerage with "AI + Advisory"
+none|Bar Association Can't Punish Advocate For Attending Court Despite Boycott Call: Tripura High Court
+none|Suspect arrested after Bay City home struck by gunfire
+none|The Chief Justice of the Arkansas Supreme Court Suspended in Wake of Bar Exam Scandal (LAWSPLAINING)
+none|Massive protest in Tunisia as country marks 16 years of 2010 uprising
+none|Caddo sheriff: Teen arrested, charged with terrorizing over school threat
+none|400,000 corps members to be deployed for election duties, says NYSC
+violence|Military encounter vs. NPA in Mindoro leaves one civilian dead, more arrested and missing
+none|Lukashenko threatens to fire Russian Oreshnik missile after Witkoff, Kushner left Belarus prisoner swap
+none|Wontumi Nimiri Forest case: High Court sets January 20 for ruling
+none|Houthi Missile and Armored Brigade Commander Killed in Airstrike in Taiz
+none|Fiji Parliament passes Constitution Amendment Bill 2026
+none|Why is Canada asking citizens to keep emergency cash and printed documents?
+minorities|Green Card Social Media Requirement adds 5-year handles question on Form N-400
+none|Luigi Mangione to be sentenced for killing US health chief: What to expect
+none|Ghana: NDC Tightens Voting Rules Ahead of Tomorrow's Congress · 9,000 Delegates to Vote At 36 Centres
+none|Japan restaurant bans Singaporeans after cancellation
+none|NDC vows tough action against vote-buying at congress
+none|Trump signals support for Vance-Rubio joint ticket in 2028 election
+none|Kieron Pollard calls time on playing career with MI-based franchises
+none|Trump has Modi's 'janampatri', tradedeal signed under pressure: Rahul
+none|49ers news: Mike Evans could miss 'a couple of weeks' with a new injury
+none|Judge jails man despite SC bail order; top court orders Rs 1 lakh compensation
+none|Satish Chavan Arrested: Nagpur crime branch arrests Satish Chavan from Aurangabad in Dr Balaji Phalke's suicide case; four-page note alleges Rs 450 crore tender irregularities
+none|To protect workers from deadly disease California advances quartz countertop ban
+none|Judson ISD board votes 4-3 to close early college academy
+none|EU offers Serbia €60 million in emergency support after explosives factory disaster
+none|US military says strike killed three in Caribbean
+none|16 Singaporeans arrested overseas for drug trafficking after being lured by online job offers
+none|Supreme Court Orders Training For Magistrate Who Denied Bail In Defiance Of SC Order; Orders Recovery Of ₹1 Lakh Compensation From Salary
+none|Twitch CEO: ban requests greet Stephen Gillett
+courts|Raipur protest violence: Cops invoke attempt to murder, Arms Act charges against tribal protesters
+none|Lumbee Tribe seeks candidates for gaming authority board
+none|Essential Commodities Act | Supreme Court Strikes Down 2009 Law Excluding State-Advised Cane Price From Levy Sugar Price Fixation

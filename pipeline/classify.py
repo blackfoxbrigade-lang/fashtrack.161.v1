@@ -185,8 +185,21 @@ def resolve_countries(rt, gaz):
     return codes or places
 
 
-def classify(item, allow_weak=False, gaz=None):
-    """Return an event dict or None if the item is irrelevant or has no identifiable country."""
+# Broad political vocabulary: with the AI pass on, headlines matching this (but no rule) become candidates for the model.
+CAND = P(r"arrest\w*", r"detain\w*", r"detention", r"jail\w*", r"prison\w*", r"sentenc\w*", r"prosecut\w*", r"charged", r"crackdown",
+         r"protest\w*", r"opposition", r"elect\w*", r"vote\w*", r"voting", r"ballot\w*", r"campaign\w*", r"far[- ]right", r"nazi\w*", r"fascis\w*",
+         r"nationalis\w*", r"bans?", r"banned", r"censor\w*", r"journalists?", r"media", r"press", r"activists?", r"dissidents?", r"coup",
+         r"militias?", r"deport\w*", r"persecut\w*", r"tortur\w*", r"authoritarian\w*", r"junta", r"regime", r"supreme court", r"high court",
+         r"constitution\w*", r"judges?", r"justices?", r"impeach\w*", r"minorit\w*", r"refugees?", r"migrants?", r"asylum", r"citizenship",
+         r"lgbt\w*", r"gay", r"transgender", r"mosques?", r"church\w*", r"temples?", r"muslims?", r"christians?", r"jews|jewish", r"hindus?",
+         r"tribal", r"indigenous", r"ethnic", r"surveillance", r"spyware", r"internet", r"social media", r"deregist\w*", r"ngos?", r"rights",
+         r"political prisoners?", r"hate", r"extremis\w*", r"martial law", r"emergency rule", r"decree", r"killed", r"abduct\w*", r"missing")
+
+
+def classify(item, allow_weak=False, gaz=None, candidates=False):
+    """Return an event dict or None if the item is irrelevant or has no identifiable country.
+    candidates=True (AI pass on): politically worded headlines no rule matched come back typed 'candidate'
+    for the model to judge, and a GDELT article's own location can supply the country."""
     title = item["title"]
     if not str(item.get("url", "")).startswith(("http://", "https://")):
         return None
@@ -194,6 +207,9 @@ def classify(item, allow_weak=False, gaz=None):
     if NEG.search(rt):
         return None
     codes = resolve_countries(rt, gaz)
+    if not codes and candidates and gaz and item.get("loc"):
+        c = gaz.country_at(item["loc"][0], item["loc"][1])
+        codes = [c] if c else []
     if not codes or len(codes) > 3:
         return None
     if CRIME.search(rt) and not POLITICAL.search(rt):
@@ -202,13 +218,17 @@ def classify(item, allow_weak=False, gaz=None):
     typ = pre.get("type") or rule_type(rt)
     ideo = ideology_mentions(rt)
     weak = False
+    cand = False
     if not typ and not ideo:
-        if not (allow_weak and WEAK.search(rt) and not HAZARD.search(rt)):
+        if candidates and CAND.search(rt) and not HAZARD.search(rt):
+            cand = True      # no rule matched: the local AI model decides
+        elif not (allow_weak and WEAK.search(rt) and not HAZARD.search(rt)):
             return None
-        weak = True      # no rule matched: hold for the LLM second pass, discard if it never runs
+        else:
+            weak = True      # no rule matched: hold for the LLM second pass, discard if it never runs
     return {
         "id": item.get("id") or sha(item["url"]), "ts": item["ts"], "iso3": codes[:2],
-        "type": "unreviewed" if weak else (typ or "context"), "sev": pre.get("sev") or severity(rt), "title": title,
+        "type": "candidate" if cand else "unreviewed" if weak else (typ or "context"), "rule": typ or ("context" if ideo else None), "sev": pre.get("sev") or severity(rt), "title": title,
         "url": item["url"], "source": item["source"], "domains": [domain(item["url"]) or item["source"]],
         "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""),
         "n_override": 3 if item.get("origin") == "acled" else 0,
@@ -276,7 +296,7 @@ def recheck(events):
     Events typed by ACLED or by the LLM pass are left alone. Returns (changed, dropped)."""
     changed = dropped = 0
     for e in events:
-        if e.get("llm") or e.get("origin") == "acled" or e["type"] in ("drop", "unreviewed"):
+        if e.get("llm") or e.get("nli") is not None or e.get("origin") == "acled" or e["type"] in ("drop", "unreviewed", "candidate"):
             continue
         t = strip_site_suffix(e["title"])
         new = rule_type(t) or ("context" if ideology_mentions(t) else None)
