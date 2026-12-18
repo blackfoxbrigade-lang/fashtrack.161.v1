@@ -1,0 +1,32 @@
+name: heartbeat
+# GitHub's own scheduler fired only once in the repo's first 12 hours, so this keeps hourly updates going:
+# it starts update-and-deploy every 60 minutes for ~5 hours, then restarts itself (a workflow_dispatch sent with
+# GITHUB_TOKEN is allowed to start a new run). The cron entries below also (re)start the chain if it ever stops.
+# To stop it: Actions > heartbeat > "Disable workflow". Alternative: an external cron service (see README).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "3 */4 * * *"
+permissions:
+  actions: write
+concurrency:
+  group: heartbeat
+  cancel-in-progress: true      # only one chain at a time; a newer start replaces an older one
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: Start an update every hour
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5; do
+            gh workflow run update.yml -R "${{ github.repository }}" --ref main && echo "update started $(date -u +%T)"
+            sleep 3600
+          done
+      - name: Restart the chain
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run heartbeat.yml -R "${{ github.repository }}" --ref main

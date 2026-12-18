@@ -207,7 +207,7 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
     if NEG.search(rt):
         return None
     codes = resolve_countries(rt, gaz)
-    if not codes and candidates and gaz and item.get("loc"):
+    if not codes and gaz and item.get("loc"):
         c = gaz.country_at(item["loc"][0], item["loc"][1])
         codes = [c] if c else []
     if not codes or len(codes) > 3:

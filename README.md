@@ -35,7 +35,7 @@ Front end: `web/` (vanilla JS, globe.gl). Routes are shareable hash URLs: `#/c/T
 
 Optional secrets: `ACLED_EMAIL` + `ACLED_PASSWORD` (political-violence events; used in scores only, never republished), `ANTHROPIC_API_KEY` + variable `WWAM_LLM=1` (Claude second pass; costs money, off by default). Set variable `SITE_URL` for the sitemap and fill in `web/site.json` (`repo_url`, `corrections_email`).
 
-GitHub pauses scheduled workflows after 60 days without repository activity.
+GitHub's scheduler is unreliable for new repositories (it fired once in this repo's first 12 hours), so `heartbeat.yml` starts an update every hour and restarts itself every ~5 hours; cron entries restart it if it stops. To use an external timer instead, disable `heartbeat`, create a fine-grained token with *Contents: read and write* on this repo, and have a free cron service (e.g. cron-job.org) send hourly: `POST https://api.github.com/repos/<owner>/<repo>/dispatches` with header `Authorization: Bearer <token>` and body `{"event_type":"tick"}`.
 
 ## Run and test locally
 
