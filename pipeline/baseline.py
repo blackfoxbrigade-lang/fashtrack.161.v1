@@ -18,10 +18,15 @@ SLUGS = {
 
 
 def parse_csv(text):
-    """Return {iso3: (year, value)} using the latest year per country."""
-    best = {}
+    """Return {iso3: (year, value)} using the latest year per country.
+    The value column is found by header name, so extra columns OWID adds (e.g. 'World region') are ignored."""
+    best, col = {}, None
     for row in csv.reader(io.StringIO(text)):
-        if len(row) < 4 or row[2] == "Year":
+        if col is None:
+            if len(row) >= 4 and row[0] == "Entity" and row[2] == "Year":
+                col = next((i for i in range(3, len(row)) if "region" not in row[i].lower() and "annotation" not in row[i].lower()), 3)
+            continue
+        if len(row) <= col:
             continue
         code = row[1]
         if code == "OWID_KOS":
@@ -29,8 +34,10 @@ def parse_csv(text):
         if len(code) != 3 or not code.isalpha():
             continue
         try:
-            yr, val = int(row[2]), float(row[-1])
+            yr, val = int(row[2]), float(row[col])
         except ValueError:
+            continue
+        if not 0 <= val <= 1:
             continue
         if code not in best or yr > best[code][0]:
             best[code] = (yr, val)
@@ -46,6 +53,7 @@ def fetch_baseline():
                 out.setdefault(code, {})[ind] = round(100 * (1 - val), 1)
                 year = max(year, yr)
             ok[ind] = len(part)
+            log("baseline", ind, slug, len(part), "countries")
         except Exception as e:
             log("baseline failed:", slug, e)
             ok[ind] = 0

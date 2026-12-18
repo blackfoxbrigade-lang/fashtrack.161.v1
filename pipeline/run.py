@@ -48,6 +48,8 @@ def run(args):
         raw = load_json(args.fixture, [])
     if net:
         its, h = sources.fetch_rss(cfg.get("rss", []), now, cfg.get("max_item_age_days", 3)); raw += its; health += h
+        if cfg.get("gdelt", {}).get("files", True):
+            its, h = sources.fetch_gdelt_files(cfg.get("gdelt", {}), now); raw += its; health += h
         if cfg.get("gdelt", {}).get("enabled"):
             its, h = sources.fetch_gdelt(cfg["gdelt"], now); raw += its; health += h
         em, pw = os.environ.get("ACLED_EMAIL"), os.environ.get("ACLED_PASSWORD")

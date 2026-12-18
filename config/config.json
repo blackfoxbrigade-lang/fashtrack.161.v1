@@ -59,7 +59,11 @@
       "(authoritarian OR authoritarianism OR \"democratic backsliding\")",
       "(spyware OR \"mass surveillance\" OR \"social credit\") (journalists OR opposition OR activists)",
       "(\"christian nationalism\" OR \"christian nationalist\")"
-    ]
+    ],
+    "files": true,
+    "gkg_slices": 6,
+    "gkg_step_minutes": 30,
+    "gkg_max_per_slice": 1500
   },
   "acled": {
     "enabled": true,

@@ -1,9 +1,11 @@
 """Collectors. Each returns raw items: {id?, title, url, ts, source, origin}. Standard library only
 (Bluesky streaming needs the optional `websockets` package)."""
 import html
+import io
 import json
 import re
 import time
+import zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -87,7 +89,7 @@ def fetch_gdelt(cfg, now):
         params = {"query": q + " sourcelang:english", "mode": "ArtList", "format": "json",
                   "maxrecords": "250", "sort": "DateDesc", "timespan": cfg.get("timespan", "6h")}
         try:
-            raw = http_get(base + urlencode(params), timeout=40, retries=1)
+            raw = http_get(base + urlencode(params), timeout=40, retries=0)
             arts = json.loads(raw).get("articles", []) if raw.strip().startswith("{") else []
             for a in arts:
                 try:
@@ -103,6 +105,10 @@ def fetch_gdelt(cfg, now):
         except Exception as e:
             h["error"] = str(e)[:120]
             log("gdelt failed:", q[:40], e)
+            if "429" in str(e):  # GDELT throttles shared cloud IPs; stop instead of burning the run
+                health.append(h)
+                log("gdelt search API refused (429); skipping remaining queries")
+                break
         health.append(h)
         time.sleep(5.5)
     return items, health
@@ -181,3 +187,78 @@ def fetch_bluesky(seconds, topics, find_countries):
         h["error"] = str(e)[:120]
         log("bluesky failed:", e)
     return {"window_seconds": seconds, "posts_seen": total, "topics": dict(tc), "countries": dict(cc)}, [h]
+
+
+# ---- GDELT 2.0 raw Global Knowledge Graph files (15-minute slices, no rate limit, no key) ----
+GKG_LAST = "http://data.gdeltproject.org/gdeltv2/lastupdate.txt"
+GKG_URL = "http://data.gdeltproject.org/gdeltv2/{}.gkg.csv.zip"
+# Cheap pre-filter so only plausibly political headlines reach the classifier.
+GKG_PRE = re.compile(r"(?i)\b(arrest|detain|jail|prison|sentenc|journalist|reporter|media|press|censor|internet|ban(?:s|ned)?\b|"
+                     r"elect|vote|ballot|poll|candidate|opposition|court|judge|judic|constitution|emergency|martial|decree|coup|"
+                     r"protest|crackdown|tear gas|riot police|militia|paramilitar|extremis|far-right|neo-nazi|fascis|nazi|"
+                     r"white supremac|nationalis|authoritarian|dictator|junta|persecut|deport|minorit|refugee|hate crime|"
+                     r"ethnic|lgbt|surveillance|spyware|activist|dissident|purge|exile|torture|killed|assassinat|massacre)")
+TITLE_RE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>", re.S)
+
+
+def _gkg_rows(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        with z.open(z.namelist()[0]) as f:
+            for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
+                cols = line.rstrip("\n").split("\t")
+                if len(cols) >= 27:
+                    yield cols
+
+
+def parse_gkg(data, now, seen_urls=None, limit=3000):
+    """Return items {title,url,ts,source,origin} from one GKG zip, keeping only titles that pass GKG_PRE."""
+    out, seen = [], seen_urls if seen_urls is not None else set()
+    for c in _gkg_rows(data):
+        if c[2] != "1":           # 1 = web article; skip other collections
+            continue
+        url = c[4]
+        if not url.startswith("http") or url in seen:
+            continue
+        m = TITLE_RE.search(c[26])
+        if not m:
+            continue
+        title = _clean(html.unescape(m.group(1)))
+        if not title or len(title) < 25 or not GKG_PRE.search(title):
+            continue
+        try:
+            ts = int(datetime.strptime(c[1], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).timestamp())
+        except ValueError:
+            ts = now
+        seen.add(url)
+        out.append({"title": title, "url": url, "ts": min(ts, now), "source": c[3] or domain(url), "origin": "gdelt"})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def fetch_gdelt_files(cfg, now):
+    """Download several recent 15-minute GKG slices spread over the last few hours."""
+    h = {"name": "GDELT knowledge graph files", "kind": "gdelt", "ok": False, "count": 0}
+    items, seen = [], set()
+    try:
+        last = http_get(GKG_LAST, timeout=30, retries=2)
+        stamp = next(l.split()[-1] for l in last.splitlines() if l.strip().endswith(".gkg.csv.zip"))
+        t0 = datetime.strptime(re.search(r"(\d{14})", stamp).group(1), "%Y%m%d%H%M%S")
+        slices = cfg.get("gkg_slices", 6)
+        step = cfg.get("gkg_step_minutes", 30)
+        got = 0
+        for k in range(slices):
+            t = t0 - timedelta(minutes=step * k)
+            try:
+                data = http_get(GKG_URL.format(t.strftime("%Y%m%d%H%M%S")), timeout=90, retries=1, binary=True)
+                items += parse_gkg(data, now, seen, limit=cfg.get("gkg_max_per_slice", 1500))
+                got += 1
+            except Exception as e:
+                log("gkg slice failed:", t, e)
+        h["ok"] = got > 0
+        h["count"] = len(items)
+        h["slices"] = got
+    except Exception as e:
+        h["error"] = str(e)[:120]
+        log("gkg failed:", e)
+    return items, [h]

@@ -193,6 +193,27 @@ class Tests(unittest.TestCase):
             self.assertIn("<feed", open(os.path.join(d, "dist", "feed.xml"), encoding="utf-8").read())
 
 
+    def test_owid_csv_with_extra_region_column(self):
+        from pipeline.baseline import parse_csv
+        t = ("Entity,Code,Year,Electoral democracy index,World region according to OWID\n"
+             "Afghanistan,AFG,2024,0.019,Asia\nAfghanistan,AFG,2025,0.02,Asia\nAfrica,,2025,0.4,\nZimbabwe,ZWE,2025,0.268,Africa\n")
+        self.assertEqual(parse_csv(t), {"AFG": (2025, 0.02), "ZWE": (2025, 0.268)})
+
+    def test_gdelt_gkg_slice(self):
+        import io, zipfile, time
+        from pipeline import sources
+        def row(url, title, coll="1"):
+            c = [""] * 27; c[1] = "20261218040000"; c[2] = coll; c[3] = "x.com"; c[4] = url
+            c[26] = "<PAGE_TITLE>%s</PAGE_TITLE>" % title; return "\t".join(c)
+        b = io.BytesIO(); z = zipfile.ZipFile(b, "w")
+        z.writestr("s.csv", "\n".join([row("https://x.com/1", "Police arrest journalists covering protest in Tbilisi"),
+                                         row("https://x.com/2", "Local bakery wins award for best croissant in town"),
+                                         row("https://x.com/1", "Police arrest journalists covering protest in Tbilisi"),
+                                         row("https://x.com/3", "Opposition candidate barred from election", coll="2")]) + "\n"); z.close()
+        out = sources.parse_gkg(b.getvalue(), int(time.time()))
+        self.assertEqual([o["url"] for o in out], ["https://x.com/1"])
+
+
 HB = {"HUN": {"press": 50, "courts": 50, "elections": 50, "minorities": 50, "violence": 50}}
 CFG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.json")))["scoring"]
 
