@@ -35,7 +35,7 @@ jobs:
           python scripts/evaluate.py tests/headlines_real_blind2.txt --gate 0.15    # blind set #2: regression floor only
       - name: Validate reviewed profiles (sources, reviewer, no private fields)
         run: python scripts/validate_entities.py config/entities.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: for f in web/*.js; do node --check "$f"; done
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: "20"}
       - run: pip install -r requirements.txt
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
