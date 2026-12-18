@@ -84,6 +84,9 @@ def run(args):
         e["places"] = gaz.find(e["title"], e["iso3"])
         added += bool(st.add(e))
     st.prune(now, cfg.get("retention_days", 90))
+    rc_changed, rc_dropped = classify.recheck(st.events)
+    if rc_changed or rc_dropped:
+        log("recheck: retyped", rc_changed, "dropped", rc_dropped, "stored events under current rules")
 
     sc = cfg["scoring"]
     scores = scoring.compute(st.events, base, now, sc)

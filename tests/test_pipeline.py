@@ -214,6 +214,17 @@ class Tests(unittest.TestCase):
         self.assertEqual([o["url"] for o in out], ["https://x.com/1"])
 
 
+    def test_recheck_and_site_suffix(self):
+        from pipeline import classify
+        self.assertEqual(classify.strip_site_suffix("Journalists arrested in Turkey over coverage | Reuters"), "Journalists arrested in Turkey over coverage")
+        self.assertEqual(classify.strip_site_suffix("Hungary – parliament passes new media law"), "Hungary – parliament passes new media law")
+        ev = [{"title": "Nicolas Maduro again asks court to dismiss US charges", "type": "courts", "origin": "gdelt"},
+              {"title": "Journalists arrested in Turkey over protest coverage", "type": "violence", "origin": "rss"},
+              {"title": "Nicolas Maduro again asks court to dismiss US charges", "type": "courts", "origin": "gdelt", "llm": True}]
+        self.assertEqual(classify.recheck(ev), (1, 1))
+        self.assertEqual([e["type"] for e in ev], ["drop", "press", "courts"])
+
+
 HB = {"HUN": {"press": 50, "courts": 50, "elections": 50, "minorities": 50, "violence": 50}}
 CFG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.json")))["scoring"]
 

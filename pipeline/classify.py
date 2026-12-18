@@ -35,7 +35,7 @@ CT_S = r"judges?|top court|courts?|judiciary|judicial|prosecutors?|constitutiona
 CT_A = r"sack\w*|dissolv\w*|dismiss\w*|purg\w*|pack(?:s|ed|ing)?|def(?:y|ies|ied|ying)|ignor\w*|curb\w*|strip\w*|abolish\w*|undermin\w*|captur\w*|fired|impeach\w*|loyalists?|forced (?:in)?to (?:early )?retire\w*|forced out|early retirement"
 EL_S = r"elections?|votes?|voters?|voting|ballots?|referendum|candidates?|electoral|presidential race|poll observers?|polling stations?|tallies|vote counts?|results"
 EL_A = r"remov\w*|struck off|strike off|exclud\w*|called off|scrapp\w*|alter\w*|falsif\w*|doctor\w*|postpon\w*|cancel\w*|delay\w*|rigg\w*|fraud\w*|disqualif\w*|barred|annul\w*|boycott\w*|suppress\w*|manipulat\w*|irregularit\w*|stolen|stole|marred|disputed|tamper\w*|stuff\w*|intimidat\w*|sham|illegitimate"
-VI_S = r"protest\w*|demonstrat\w*|crowds?|organi[sz]ers?|activists?|opposition|dissidents?|critics?|candidates?|politicians?|lawmakers?|marchers?|march|students?|rally"
+VI_S = r"protest\w*|demonstrat\w*|crowds?|organi[sz]ers?|activists?|opposition|dissidents?|critics?|candidates?|politicians?|lawmakers?|marchers?|march|student (?:protesters?|activists?|leaders?|demonstrators?|movement)|rally"
 VI_A = r"batons?|injured|killed|killing|kills?|gunfire|shot|shoot\w*|fired on|open(?:ed)? fire|beat(?:s|ing|en)?|dead|massacre\w*|tortur\w*|abduct\w*|disappear\w*|attacked|stabb\w*|gunmen|clubb\w*|tear ?gas|live (?:ammunition|rounds)|rubber bullets|crack\w* down|crackdown|plainclothes|assassinat\w*|blast|bomb\w*"
 MI_S = r"minorit\w+|ethnic|religious|migrants?|refugees?|immigrants?|asylum[- ]seekers?|muslims?|jews|jewish|christians?|hindus?|sikhs?|buddhists?|lgbt\w*|gay|queer|transgender|roma|rohingya|uyghurs?|kurd\w*|baha'?is?|indigenous|foreigners|churches|church|mosques?|temples?|synagogues?|villages|families|communities"
 MI_A = r"set on fire|torched|arson|driven (?:from|out)|flee\w*|fled|displac\w*|cancel\w*|revok\w*|relocat\w*|demolish\w*|barred|attack\w*|target\w*|persecut\w*|expel\w*|deport\w*|ban\w*|discriminat\w*|violence|pogrom|crackdown|raid\w*|forced|detain\w*|massacr\w*|harass\w*|evict\w*|torture\w*|beaten|killed|stripp\w*|riot\w*|razed|burn\w*|vandal\w*|tortured"
@@ -154,22 +154,23 @@ def classify(item, allow_weak=False, gaz=None):
     title = item["title"]
     if not str(item.get("url", "")).startswith(("http://", "https://")):
         return None
-    if NEG.search(title):
+    rt = strip_site_suffix(title)      # judge the headline, not the publisher name appended to it
+    if NEG.search(rt):
         return None
-    codes = find_countries(title) or (gaz.infer(title) if gaz else [])
+    codes = find_countries(rt) or (gaz.infer(rt) if gaz else [])
     if not codes or len(codes) > 3:
         return None
     pre = item.get("pre") or {}
-    typ = pre.get("type") or rule_type(title)
-    ideo = ideology_mentions(title)
+    typ = pre.get("type") or rule_type(rt)
+    ideo = ideology_mentions(rt)
     weak = False
     if not typ and not ideo:
-        if not (allow_weak and WEAK.search(title) and not HAZARD.search(title)):
+        if not (allow_weak and WEAK.search(rt) and not HAZARD.search(rt)):
             return None
         weak = True      # no rule matched: hold for the LLM second pass, discard if it never runs
     return {
         "id": item.get("id") or sha(item["url"]), "ts": item["ts"], "iso3": codes[:2],
-        "type": "unreviewed" if weak else (typ or "context"), "sev": pre.get("sev") or severity(title), "title": title,
+        "type": "unreviewed" if weak else (typ or "context"), "sev": pre.get("sev") or severity(rt), "title": title,
         "url": item["url"], "source": item["source"], "domains": [domain(item["url"]) or item["source"]],
         "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""),
         "n_override": 3 if item.get("origin") == "acled" else 0,
@@ -211,6 +212,7 @@ def llm_refine(events, cfg, review_queue):
             text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
             for r in json.loads(text):
                 e = chunk[int(r["i"])]
+                e["llm"] = True
                 if not r.get("relevant", True):
                     e["type"] = "drop"
                     continue
@@ -228,3 +230,40 @@ def llm_refine(events, cfg, review_queue):
         except Exception as ex:
             log("llm batch failed:", ex)
     return done
+
+
+def recheck(events):
+    """Re-apply the current rules to stored, rule-classified events so rule fixes take effect retroactively.
+    Events typed by ACLED or by the LLM pass are left alone. Returns (changed, dropped)."""
+    changed = dropped = 0
+    for e in events:
+        if e.get("llm") or e.get("origin") == "acled" or e["type"] in ("drop", "unreviewed"):
+            continue
+        t = strip_site_suffix(e["title"])
+        new = rule_type(t) or ("context" if ideology_mentions(t) else None)
+        if new is None:
+            e["type"] = "drop"; dropped += 1
+        elif new != e["type"]:
+            e["type"] = new; changed += 1
+    return changed, dropped
+
+
+SITE_SEP = re.compile(r"\s+(?:\||::|–|—|-)\s+")
+
+
+def strip_site_suffix(title):
+    """'Headline – Publisher Name' -> 'Headline'. Only a short trailing segment after a long headline is removed."""
+    parts = SITE_SEP.split(title)
+    while len(parts) > 1 and len(parts[-1]) <= 60 and len(" ".join(parts[:-1])) >= 30:
+        parts = parts[:-1]
+    return _join(title, len(parts))
+
+
+def _join(title, keep):
+    out, rest = [], title
+    for _ in range(keep - 1):
+        m = SITE_SEP.search(rest)
+        out.append(rest[: m.start()]); out.append(m.group(0)); rest = rest[m.end():]
+    m = SITE_SEP.search(rest)
+    out.append(rest[: m.start()] if m else rest)
+    return "".join(out).strip()

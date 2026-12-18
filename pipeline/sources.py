@@ -13,6 +13,7 @@ from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode
 
 from .util import domain, http_get, http_post, log, sha
+from .classify import strip_site_suffix
 
 
 def _ts(s):
@@ -222,7 +223,7 @@ def parse_gkg(data, now, seen_urls=None, limit=3000):
         m = TITLE_RE.search(c[26])
         if not m:
             continue
-        title = _clean(html.unescape(m.group(1)))
+        title = strip_site_suffix(_clean(html.unescape(m.group(1))))
         if not title or len(title) < 25 or not GKG_PRE.search(title):
             continue
         try:

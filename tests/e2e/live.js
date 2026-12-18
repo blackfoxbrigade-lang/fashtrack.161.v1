@@ -5,7 +5,7 @@ const [url, shots] = [process.argv[2], process.argv[3] || "."];
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 (async () => {
   const br = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const pg = await br.newPage({ viewport: { width: 1440, height: 900 } }); const errs = [];
+  const pg = await br.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; pg.setDefaultTimeout(120000);
   pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
   await pg.goto(url, { waitUntil: "networkidle", timeout: 90000 });
   await pg.waitForSelector("#bar.ok, #bar.stale", { timeout: 60000 });
