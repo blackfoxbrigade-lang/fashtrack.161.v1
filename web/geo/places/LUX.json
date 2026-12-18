@@ -1,0 +1,1 @@
+{"cols":["id","kind","name","lat","lng","pop","parent"],"rows":[["c:2960316","c","Luxembourg",49.61,6.133,76684,"a:LUX.LU"],["a:LUX.LU","p","Luxembourg",49.61,6.133,76684,""],["a:LUX.ES","p","Esch-sur-Alzette",49.491,6.016,54638,""],["c:2960596","c","Esch-sur-Alzette",49.496,5.981,36625,"a:LUX.ES"],["c:2960634","c","Dudelange",49.481,6.088,18013,"a:LUX.ES"]]}
