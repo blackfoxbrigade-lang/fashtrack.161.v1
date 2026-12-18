@@ -17,7 +17,7 @@ jobs:
         with: {node-version: "20"}
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: mkdir -p /tmp/shots && node tests/e2e/live.js "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/" /tmp/shots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: live-screenshots, path: /tmp/shots}
       - name: Publish screenshots to the `screenshots` branch
