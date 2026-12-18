@@ -1,9 +1,15 @@
 name: update-and-deploy
 
 on:
+  # GitHub delays and sometimes drops scheduled runs (it dropped 6 of 7 on 18 Dec 2026), so there are three
+  # triggers per hour; the `gate` job skips a run if the last successful one is under 40 minutes old.
   schedule:
-    - cron: "17 * * * *"        # every hour
+    - cron: "7 * * * *"
+    - cron: "27 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
+  repository_dispatch:          # optional external heartbeat (see README): POST /repos/{owner}/{repo}/dispatches {"event_type":"tick"}
+    types: [tick]
   push:
     branches: [main]
     paths-ignore: [".github/workflows/diagnose.yml", ".github/workflows/live-check.yml", "tests/e2e/live.js", "config/feed_candidates.json", "scripts/probe_feeds.py", "scripts/diagnose_gdelt.py", "docs/**", "README.md"]
@@ -21,7 +27,24 @@ env:
   SITE_URL: ${{ vars.SITE_URL || 'https://blackfoxbrigade-lang.github.io/fashtrack.161.v1' }}        # e.g. https://yourname.github.io/wwam (optional; used by feed and sitemap)
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo run=true >> $GITHUB_OUTPUT; exit 0; fi
+          last=$(gh api "repos/${{ github.repository }}/contents/last_run.txt?ref=data" --jq .content 2>/dev/null | base64 -d 2>/dev/null || echo 0)
+          age=$(( $(date +%s) - ${last:-0} ))
+          echo "last successful run ${age}s ago"
+          if [ "$age" -lt 2400 ]; then echo run=false >> $GITHUB_OUTPUT; else echo run=true >> $GITHUB_OUTPUT; fi
+
   build:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -64,6 +87,7 @@ jobs:
       - name: Save state
         run: |
           cd state
+          date +%s > last_run.txt
           rm -rf .git
           git init -q -b data
           git config user.name "wwam-bot"
