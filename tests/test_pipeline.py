@@ -250,6 +250,23 @@ class Tests(unittest.TestCase):
             self.assertEqual(open(os.path.join(out, "earth.jpg"), "rb").read(), b"\xff\xd8cached")   # no network used
 
 
+    def test_place_from_article_location(self):
+        with tempfile.TemporaryDirectory() as d:
+            now = int(__import__("time").time())
+            titles = ["Police detain journalists covering protest in Pakistan", "Opposition leader arrested ahead of vote in Pakistan"]
+            items = [{"title": t, "url": f"https://n{i}.example/x", "ts": now - 600,
+                      "source": f"n{i}.example", "origin": "gdelt", "loc": [31.55, 74.34, "city"]} for i, t in enumerate(titles)]
+            fx = os.path.join(d, "fx.json"); json.dump(items, open(fx, "w"))
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            out = os.path.join(d, "dist", "data")
+            run.main(["--fixture", fx, "--out", out, "--state", os.path.join(d, "st"), "--config", os.path.join(root, "config", "config.json"),
+                      "--entities", os.path.join(root, "config", "entities.json"), "--seed-gazetteer", os.path.join(root, "config", "gazetteer_seed.json")])
+            ev = _j(os.path.join(out, "events.json"))["events"]
+            self.assertTrue(ev and all(e["places"] for e in ev), ev)
+            pl = _j(os.path.join(out, "places.json"))["places"]
+            self.assertTrue(any(p["name"] == "Lahore" for p in pl))
+
+
 HB = {"HUN": {"press": 50, "courts": 50, "elections": 50, "minorities": 50, "violence": 50}}
 CFG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.json")))["scoring"]
 

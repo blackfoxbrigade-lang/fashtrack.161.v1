@@ -4,12 +4,12 @@ A free-to-host site that tracks observable threats to democratic governance worl
 
 **Cost: $0.** GitHub Pages for hosting, GitHub Actions for scheduling, free data sources.
 
-> **Status: live.** https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/ updates every 3 hours. After each deploy, `live-check` loads the real site in Chromium (real globe.gl, software WebGL) and pushes screenshots to the `screenshots` branch. Data sources live since Dec 2026: 40 RSS feeds (each verified from GitHub's runners), GDELT knowledge-graph files, Bluesky (aggregate counts), V-Dem 2025 baseline (177 countries), NASA NOAA-21 VIIRS imagery.
+> **Status: live.** https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/ updates **every hour**, and open pages pick up new runs in place within 2 minutes (no reload). After each deploy, `live-check` loads the real site in Chromium (real globe.gl, software WebGL) and pushes screenshots to the `screenshots` branch. Data sources live since Dec 2026: 40 RSS feeds (each verified from GitHub's runners), GDELT knowledge-graph files, Bluesky (aggregate counts), V-Dem 2025 baseline (177 countries), NASA NOAA-21 VIIRS imagery.
 
 ## How it works
 
 ```
-GitHub Actions (every 3 h)
+GitHub Actions (hourly)
   tests + entity validation
   collect   RSS, GDELT, optional ACLED, optional Bluesky stream (aggregate counts only)
   classify  rule-based tagging into 5 indicators, hazard/war filters, optional Claude second pass
@@ -79,6 +79,10 @@ Profiles live in `config/entities.json`, added by pull request, validated on eve
 | 40+ browser checks: routing, panels, search, tables, escaping, stale/empty states, mobile overflow | Service worker; installing as an app on a real phone |
 
 The holdout is now used up; write a new blind one from real headlines before tuning further.
+
+## Performance (measured by `live-check` in Chromium on GitHub's runners, software WebGL)
+
+Data ready ~1 s (≈20 KB compressed JSON); first real imagery ~0.5–1.7 s (2K image first, 4K swapped in on desktop); day/night repaint ~10–20 ms (texture updated in place; was ~1 s). Satellite imagery is cached in state and refreshed every 6 h, so NASA is asked 4 times a day, not 24.
 
 ## Design rules
 
