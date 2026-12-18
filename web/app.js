@@ -142,12 +142,14 @@ let H = null;
 const TIP = t => `<div style="font:13px Public Sans,sans-serif;background:#07131aee;color:#e6edf0;padding:4px 8px;border-radius:4px;max-width:260px">${t}</div>`;
 const g = Globe()($("#gl")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7fb7c9").atmosphereAltitude(.2)
   .polygonCapColor(d => {
-    if (d.__adm) { const p = PL[d.id]; return p ? col(p.pressure) + (H === d ? "f0" : "b8") : H === d ? "rgba(93,182,214,.35)" : "rgba(255,255,255,.04)" }
-    if (d.id === FOCUS && showAdm()) return H === d ? "rgba(93,182,214,.12)" : "rgba(0,0,0,0)";
+    if (d.__adm) { const p = PL[d.id], a = ALT < .2 ? "38" : "a8"; return p ? col(p.pressure) + (H === d ? "e0" : a) : H === d ? "rgba(93,182,214,.3)" : "rgba(255,255,255,.03)" }
+    // up close, country fills are drawn as coarse flat facets that cut across the map: outlines only below country altitude
+    if (ALT < 1.0) return H === d && d.id !== FOCUS ? "rgba(93,182,214,.12)" : "rgba(0,0,0,0)";
     const s = D.c[d.id]; return S.co && s ? col(s.score) + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
   .polygonSideColor(() => "rgba(0,0,0,0)")
   .polygonStrokeColor(d => d.__adm ? "rgba(255,255,255,.6)" : S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
-  .polygonAltitude(d => d.__adm ? .008 : D.c[d.id] ? .006 : .003)
+  .polygonAltitude(d => d.__adm ? .004 : D.c[d.id] ? .006 : .003)
+  .polygonCapCurvatureResolution(d => d.__adm ? 1 : 5)
   .polygonLabel(d => {
     if (d.__adm) { const p = PL[d.id]; return TIP(`<b>${esc(d.properties.n)}</b><br>${p ? "Local pressure " + p.pressure + " (" + lab(p.pressure) + "), " + p.events + " reports" : "No local score yet"}<br><span style="opacity:.7">Click for details</span>`) }
     const s = D.c[d.id]; return TIP(`<b>${esc(d.properties.name)}</b>${s ? ": " + s.score + " (" + lab(s.score) + ")" : ""}`) })
@@ -194,7 +196,9 @@ const provinceAt = (lat, lng) => { const f = (GEO.adm1[FOCUS] || []).find(f => c
 // great-circle distance in degrees, for "what is on screen"
 const arc = (a, b, c, d) => { const r = Math.PI / 180; return Math.acos(Math.min(1, Math.sin(a * r) * Math.sin(c * r) + Math.cos(a * r) * Math.cos(c * r) * Math.cos((b - d) * r))) / r };
 let zt; g.onZoom(p => { POV = p; ALT = p.altitude; clearTimeout(zt); zt = setTimeout(updateLevel, 160) });
+let wasClose = false;
 async function updateLevel() {
+  const close = ALT < 1.0; if (close !== wasClose) { wasClose = close; g.polygonCapColor(g.polygonCapColor()) }
   LEVEL = ALT > 1.4 ? "world" : ALT > .5 ? "country" : ALT > .14 ? "province" : "city";
   if (ALT < 1.4) { const c = countryAt(POV.lat, POV.lng); if (c && c !== FOCUS) { FOCUS = c; await loadCountryGeo(c) } }
   renderLayers();
