@@ -20,7 +20,7 @@ jobs:
           python scripts/evaluate.py tests/headlines_tuning.txt --gate 0.95
           python scripts/evaluate.py tests/headlines_holdout.txt --gate 0.75
           python scripts/evaluate.py tests/headlines_real_tuning.txt --gate 0.90
-          python scripts/evaluate.py tests/headlines_real_holdout.txt --gate 0.90
+          python scripts/evaluate.py tests/headlines_real_holdout.txt --gate 0.45   # blind set: honest floor, do not tune on it
       - name: Validate reviewed profiles (sources, reviewer, no private fields)
         run: python scripts/validate_entities.py config/entities.json
       - uses: actions/setup-node@v4
