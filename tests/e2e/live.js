@@ -10,7 +10,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.goto(url, { waitUntil: "networkidle", timeout: 90000 });
   await pg.waitForSelector("#bar.ok, #bar.stale", { timeout: 60000 });
   console.log("bar:", await pg.locator("#bar").innerText());
-  ok(await pg.locator("#globe canvas").count() > 0, "globe WebGL canvas created");
+  ok(await pg.locator("#gl canvas").count() > 0, "globe WebGL canvas created");
+  ok(await pg.locator("#lbtn").isVisible() && await pg.locator("#legend").isVisible(), "map controls visible");
   const t0 = Date.now(); await pg.evaluate(() => 1); console.log("main-thread response ms:", Date.now() - t0);
   await pg.waitForTimeout(12000);   // imagery + day/night texture
   const t1 = Date.now(); console.log("imagery note:", await pg.evaluate(() => document.querySelector("#imgnote").textContent), "(" + (Date.now() - t1) + " ms)");

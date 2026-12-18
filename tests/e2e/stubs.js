@@ -15,7 +15,7 @@ window.__globe={calls:{}};
   const rec=(k,v)=>{(window.__globe.calls[k]=window.__globe.calls[k]||[]).push(v)};
   const mat={color:{set(){}}}, ctl={autoRotate:false,autoRotateSpeed:0};
   window.Globe=function(){ return function(el){
-    el.setAttribute("data-globe-stub","1");
+    el.innerHTML = ""; const c = document.createElement("canvas"); el.appendChild(c); el.setAttribute("data-globe-stub","1");
     const g=new Proxy(function(){},{get(_,k){
       if(k==="globeMaterial")return()=>mat; if(k==="controls")return()=>ctl;
       return function(...a){ if(a.length)rec(k,a[0]); return a.length?g:(()=>{}) } }});

@@ -99,7 +99,7 @@ function openEntity(id) {
 
 /* ---------- globe ---------- */
 let H = null;
-const g = Globe()($("#globe")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7fb7c9").atmosphereAltitude(.2)
+const g = Globe()($("#gl")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7fb7c9").atmosphereAltitude(.2)
   .polygonCapColor(d => { const s = D.c[d.id]; return S.co && s ? col(s.score) + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
   .polygonSideColor(() => "rgba(0,0,0,0)").polygonStrokeColor(() => S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
   .polygonAltitude(d => D.c[d.id] ? .006 : .003)
@@ -116,8 +116,8 @@ const g = Globe()($("#globe")).backgroundColor("rgba(0,0,0,0)").atmosphereColor(
   .onZoom(p => { const n = p.altitude < 1.3; if (n !== near) { near = n; overlays() } });
 g.globeMaterial().color.set("#0b2230");
 const view0 = () => g.pointOfView({ lat: 25, lng: 20, altitude: 2.4 }, 900);
-function fit() { const e = $("#globe"); g.width(e.clientWidth).height(e.clientHeight) }
-new ResizeObserver(fit).observe($("#globe")); fit();
+function fit() { const e = $("#gl"); g.width(e.clientWidth).height(e.clientHeight) }
+new ResizeObserver(fit).observe($("#gl")); fit();
 function overlays() {
   const sc = scored().filter(c => CEN[c.id]);
   const labels = !S.cl ? [] : near ? D.pl.slice(0, 60).map(p => ({ la: p.lat, lo: p.lng, t: p.name, s: .45, h: "#/p/" + encodeURIComponent(p.id) }))

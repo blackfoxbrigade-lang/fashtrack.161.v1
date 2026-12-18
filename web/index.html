@@ -78,6 +78,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line)}
 tr.r{cursor:pointer}tr.r:hover{background:var(--chip)}
 @media (max-width:820px){#map{grid-template-columns:1fr;grid-template-rows:52% 48%}#panel{border-left:0;border-top:1px solid var(--line)}.row{grid-template-columns:110px 1fr 28px}#q{width:100%;box-sizing:border-box}.sw{flex:1 1 100%;min-width:0}header{padding:8px 12px;gap:6px 12px}h1{font-size:17px}.tag1{display:none}nav{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}nav a{padding:7px 11px;white-space:nowrap}td:nth-child(5),th:nth-child(5){display:none}}
 #panel h2{padding-right:84px}
+#globe{position:relative;overflow:hidden}#gl{position:absolute;inset:0}
 </style><style>
 .err{color:#e39a3b}
 .hl a{color:var(--ink);text-decoration:none}.hl a:hover{text-decoration:underline}
@@ -109,7 +110,7 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 </header>
 <div class="bar ok" id="bar">Loading data</div>
 <main>
-<section id="map" class="view"><div id="globe">
+<section id="map" class="view"><div id="globe"><div id="gl"></div>
 <button id="lbtn" class="ov" aria-expanded="false">Layers</button>
 <div id="lay" class="ov"><label><input type="checkbox" id="co" checked>Risk overlay</label><label><input type="checkbox" id="cp" checked>Provinces and cities</label><label><input type="checkbox" id="cn" checked>Day and night</label><label><input type="checkbox" id="cb" checked>Country borders</label><label><input type="checkbox" id="cl" checked>Labels</label><label><input type="checkbox" id="cr" checked>Auto-rotate</label><small id="imgnote"></small></div>
 <a id="reset" class="ov" href="#/map" style="text-decoration:none;color:#dbe8ee">Reset view</a><div id="toast" class="ov"></div>

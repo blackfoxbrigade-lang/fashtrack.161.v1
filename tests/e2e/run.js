@@ -30,7 +30,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   ok(/countries/.test(await txt("#bar")), "status bar shows counts: " + (await txt("#bar")).slice(0, 70));
   ok((await txt("#panel")).includes("Global overview"), "home panel renders");
   ok((await pg.locator(".tile").count()) === 4, "four overview tiles");
-  ok((await pg.evaluate(() => document.querySelector("#globe").dataset.globeStub)) === "1", "globe stub attached");
+  ok((await pg.evaluate(() => document.querySelector("#gl").dataset.globeStub)) === "1", "globe stub attached");
+  ok(await pg.locator("#lbtn").isVisible() && await pg.locator("#legend").isVisible() && (await pg.locator("#imgnote").count()) === 1, "map controls survive globe start-up");
   ok((await pg.evaluate(() => (window.__globe.calls.polygonsData || [[]])[0].length)) === 5, "5 country polygons (Antarctica excluded)");
   await pg.screenshot({ path: shots + "/desktop-home.png" });
 
