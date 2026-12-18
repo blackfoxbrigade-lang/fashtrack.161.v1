@@ -3,4 +3,4 @@
 torch>=2.2,<3
 transformers>=4.48,<5
 sentencepiece>=0.2,<1
-protobuf>=4,<7
+protobuf>=7.37.0,<8
