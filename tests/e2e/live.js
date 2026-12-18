@@ -1,0 +1,35 @@
+// Smoke-test the DEPLOYED site with the real CDN libraries and WebGL (software rendering).
+// Usage: node tests/e2e/live.js <url> <screenshotDir>
+const { chromium } = require("playwright");
+const [url, shots] = [process.argv[2], process.argv[3] || "."];
+let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
+(async () => {
+  const br = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const pg = await br.newPage({ viewport: { width: 1440, height: 900 } }); const errs = [];
+  pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+  await pg.goto(url, { waitUntil: "networkidle", timeout: 90000 });
+  await pg.waitForSelector("#bar.ok, #bar.stale", { timeout: 60000 });
+  console.log("bar:", await pg.locator("#bar").innerText());
+  ok(await pg.locator("#globe canvas").count() > 0, "globe WebGL canvas created");
+  await pg.waitForTimeout(12000);   // imagery + day/night texture
+  console.log("imagery note:", await pg.locator("#imgnote").innerText());
+  const n = await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => Object.keys(j.countries).length));
+  ok(n >= 80, "countries.json has " + n + " countries");
+  await pg.screenshot({ path: shots + "/live-home.png" });
+  const top = await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => Object.entries(j.countries).sort((a, b) => b[1].score - a[1].score).slice(0, 12).map(([k, v]) => k + " " + v.score + " " + v.confidence).join(", ")));
+  console.log("top 12:", top);
+  await pg.evaluate(() => { location.hash = "#/c/RUS" }); await pg.waitForTimeout(3000);
+  await pg.screenshot({ path: shots + "/live-country.png" });
+  await pg.evaluate(() => { location.hash = "#/news" }); await pg.waitForTimeout(800);
+  console.log("stories:", await pg.locator(".story").count());
+  await pg.screenshot({ path: shots + "/live-news.png" });
+  await pg.evaluate(() => { location.hash = "#/rankings" }); await pg.waitForTimeout(800);
+  await pg.screenshot({ path: shots + "/live-rankings.png" });
+  await pg.evaluate(() => { location.hash = "#/data" }); await pg.waitForTimeout(800);
+  console.log("pipeline status:", (await pg.locator("#health").innerText()).replace(/\n/g, " | ").slice(0, 1500));
+  const m = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await m.goto(url, { waitUntil: "networkidle", timeout: 90000 }); await m.waitForTimeout(10000);
+  await m.screenshot({ path: shots + "/live-mobile.png" });
+  ok(errs.length === 0, "no page errors" + (errs.length ? ": " + [...new Set(errs)].join(" | ").slice(0, 800) : ""));
+  await br.close(); console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
+})();

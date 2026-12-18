@@ -1,0 +1,20 @@
+name: live-check
+# Loads the deployed site in real Chromium (real globe.gl, software WebGL) and saves screenshots.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [update-and-deploy]
+    types: [completed]
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: mkdir -p /tmp/shots && node tests/e2e/live.js "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/" /tmp/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: live-screenshots, path: /tmp/shots}
