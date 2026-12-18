@@ -2,6 +2,9 @@ name: diagnose-sources
 # Prints raw responses from each external source as seen from GitHub's runners. Safe to run any time.
 on:
   workflow_dispatch:
+    inputs:
+      blind_offset_hours:
+        default: "30"
   push:
     branches: [main]
     paths: [".github/workflows/diagnose.yml", "config/feed_candidates.json", "scripts/probe_feeds.py"]
@@ -17,7 +20,7 @@ jobs:
       - name: Gazetteer from data branch
         run: git fetch --depth 1 origin data && mkdir -p state && git show origin/data:gazetteer.json > state/gazetteer.json || true
       - name: Probe candidate feeds and save real headlines
-        run: python scripts/probe_feeds.py config/feed_candidates.json /tmp/samples
+        run: BLIND_OFFSET_HOURS=${{ github.event.inputs.blind_offset_hours || 30 }} python scripts/probe_feeds.py config/feed_candidates.json /tmp/samples
       - name: Push samples to the `samples` branch
         run: |
           cd /tmp/samples && git init -q -b samples && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
