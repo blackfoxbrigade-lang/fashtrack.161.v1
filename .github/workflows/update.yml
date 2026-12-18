@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: [".github/workflows/diagnose.yml", ".github/workflows/live-check.yml", "tests/e2e/live.js", "docs/**", "README.md"]
+    paths-ignore: [".github/workflows/diagnose.yml", ".github/workflows/live-check.yml", "tests/e2e/live.js", "config/feed_candidates.json", "scripts/probe_feeds.py", "scripts/diagnose_gdelt.py", "docs/**", "README.md"]
 
 permissions:
   contents: write   # to save pipeline state on the `data` branch

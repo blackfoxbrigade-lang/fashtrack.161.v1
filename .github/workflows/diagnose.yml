@@ -4,7 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/workflows/diagnose.yml"]
+    paths: [".github/workflows/diagnose.yml", "config/feed_candidates.json", "scripts/probe_feeds.py"]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -14,6 +16,12 @@ jobs:
         with: {python-version: "3.12"}
       - name: Gazetteer from data branch
         run: git fetch --depth 1 origin data && mkdir -p state && git show origin/data:gazetteer.json > state/gazetteer.json || true
+      - name: Probe candidate feeds and save real headlines
+        run: python scripts/probe_feeds.py config/feed_candidates.json /tmp/samples
+      - name: Push samples to the `samples` branch
+        run: |
+          cd /tmp/samples && git init -q -b samples && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
+          git add -A && git commit -qm "samples $(date -u +%FT%TZ)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" samples
       - name: GDELT knowledge-graph slice through the classifier
         run: python scripts/diagnose_gdelt.py
       - name: NASA GIBS layers
