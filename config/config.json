@@ -246,5 +246,13 @@
   },
   "retention_days": 90,
   "max_item_age_days": 3,
-  "baseline_refresh_days": 14
+  "baseline_refresh_days": 14,
+  "nli": {
+    "enabled": true,
+    "model": "MoritzLaurer/deberta-v3-base-zeroshot-v2.0",
+    "confirm": 0.0,
+    "add": 0.99,
+    "retype": 1.01,
+    "_note": "add-only: the model never overrules a rule; it adds rule-missed headlines it is >=99% sure about. Thresholds chosen on tuning sets (scripts/tune_nli.py); blind2 relevance F1 0.33 -> 0.40."
+  }
 }
