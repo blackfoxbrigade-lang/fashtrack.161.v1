@@ -225,6 +225,31 @@ class Tests(unittest.TestCase):
         self.assertEqual([e["type"] for e in ev], ["drop", "press", "courts"])
 
 
+    def test_gkg_location_and_nearest_city(self):
+        from pipeline import sources, geo
+        v2 = "1#Pakistan#PK##0#30#70#PK#10;4#Lahore, Punjab, Pakistan#PK#PK04#0#31.5497#74.3436#-1919#55;5#Punjab#PK#PK04#0#31#72#PK04#120"
+        self.assertEqual(sources.gkg_lead_location(v2), [31.55, 74.344, "city"])
+        self.assertIsNone(sources.gkg_lead_location("1#Pakistan#PK##0#30#70#PK#10"))
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        g = geo.load([os.path.join(root, "config", "gazetteer_seed.json")])
+        ids = g.nearest(31.55, 74.34, "PAK", "city")
+        self.assertTrue(ids and ids[0].startswith("c:") and g.by_id[ids[0]]["n"] == "Lahore")
+        self.assertEqual(g.nearest(31.55, 74.34, "BRA", "city"), [])     # wrong country: nothing
+
+    def test_imagery_cache(self):
+        import json as _j, subprocess, sys
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as d:
+            cache, out = os.path.join(d, "cache"), os.path.join(d, "out")
+            os.makedirs(cache)
+            open(os.path.join(cache, "earth.jpg"), "wb").write(b"\xff\xd8cached")
+            _j.dump({"generated": datetime.now(timezone.utc).isoformat(), "date": "2026-12-17"}, open(os.path.join(cache, "meta.json"), "w"))
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            r = subprocess.run([sys.executable, "-m", "pipeline.imagery", "--out", out, "--cache", cache], cwd=root, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0)
+            self.assertEqual(open(os.path.join(out, "earth.jpg"), "rb").read(), b"\xff\xd8cached")   # no network used
+
+
 HB = {"HUN": {"press": 50, "courts": 50, "elections": 50, "minorities": 50, "violence": 50}}
 CFG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.json")))["scoring"]
 

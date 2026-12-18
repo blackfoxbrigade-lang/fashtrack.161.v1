@@ -75,7 +75,7 @@ function home() {
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
 }
 function openCountry(id, tab) {
-  go("map"); if (CEN[id]) g.pointOfView({ lat: CEN[id][1], lng: CEN[id][0], altitude: 1.3 }, 900);
+  go("map"); if (CEN[id] && !QUIET) g.pointOfView({ lat: CEN[id][1], lng: CEN[id][0], altitude: 1.3 }, 900);
   tab = tab || "Overview"; const c = D.c[id], name = cname(id);
   if (!c) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div><h2>${esc(name)}</h2><div class="lvl">Country</div><p>No assessment yet. There is no baseline or enough recent coverage for this country.</p>`; return }
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id);
@@ -96,7 +96,7 @@ function openCountry(id, tab) {
 const entList = ents => ents.sort((a, b) => b.activity - a.activity).map(e => `<a class="wl" href="#/e/${esc(e.id)}"><span><b>${esc(e.name)}</b><span class="lvlp">${esc(KIND[e.type] || e.type)}</span><br><span class="meta">${e.type === "person" ? esc(e.public_role) : esc((e.ideology || []).join(", ") || "reviewed profile")}</span></span><span></span><b style="color:${col(e.activity)};font-size:18px">${e.activity}</b></a>`).join("") || `<p class="meta">No reviewed profiles yet. Profiles appear only after human review with cited sources.</p>`;
 function openPlace(id) {
   go("map"); const p = PL[id], c = D.c[p.iso3];
-  g.pointOfView({ lat: p.lat, lng: p.lng, altitude: p.kind === "city" ? .45 : .8 }, 900);
+  if (!QUIET) g.pointOfView({ lat: p.lat, lng: p.lng, altitude: p.kind === "city" ? .45 : .8 }, 900);
   const kids = D.pl.filter(x => x.parent === id).sort((a, b) => b.pressure - a.pressure);
   $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › <a href="#/c/${esc(p.iso3)}">${esc(p.country)}</a>${p.parent ? ` › <a href="#/p/${encodeURIComponent(p.parent)}">${esc(p.parent_name)}</a>` : ""} › ${esc(p.name)}</div>${shareBtn()}
   <h2>${esc(p.name)}</h2><div class="lvl">${esc(KIND[p.kind])} in ${esc(p.country)}</div>
@@ -107,7 +107,7 @@ function openPlace(id) {
   <h3>Events</h3>${evHtml(D.ev.filter(e => (e.places || []).includes(id)))}`;
 }
 function openEntity(id) {
-  go("map"); const e = ENT[id]; if (CEN[e.iso3]) g.pointOfView({ lat: CEN[e.iso3][1], lng: CEN[e.iso3][0], altitude: 1.3 }, 900);
+  go("map"); const e = ENT[id]; if (CEN[e.iso3] && !QUIET) g.pointOfView({ lat: CEN[e.iso3][1], lng: CEN[e.iso3][0], altitude: 1.3 }, 900);
   const ctry = D.c[e.iso3];
   $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › <a href="#/c/${esc(e.iso3)}">${esc(e.country)}</a> › ${esc(e.name)}</div>${shareBtn()}
   <h2>${esc(e.name)}</h2><div class="lvl"><span class="tag">${esc(KIND[e.type] || e.type)}</span> ${e.status && e.status !== "active" ? `<span class="tag">${esc(e.status)}</span>` : ""} ${e.type === "person" ? esc(e.public_role) : ""}</div>
@@ -140,7 +140,8 @@ const g = Globe()($("#gl")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7
   .ringLat(d => d.la).ringLng(d => d.lo).ringColor(() => t => `rgba(217,83,79,${1 - t})`).ringMaxRadius(5).ringPropagationSpeed(2).ringRepeatPeriod(1600)
   .onZoom(p => { const n = p.altitude < 1.3; if (n !== near) { near = n; overlays() } });
 g.globeMaterial().color.set("#0b2230");
-const view0 = () => g.pointOfView({ lat: 25, lng: 20, altitude: 2.4 }, 900);
+let QUIET = false;
+const view0 = () => { if (!QUIET) g.pointOfView({ lat: 25, lng: 20, altitude: 2.4 }, 900) };
 function fit() { const e = $("#gl"); g.width(e.clientWidth).height(e.clientHeight) }
 new ResizeObserver(fit).observe($("#gl")); fit();
 function overlays() {
@@ -155,28 +156,34 @@ function centroid(f) {
 }
 
 /* ---------- globe imagery: real NASA mosaic if available, generated texture otherwise; live day/night ---------- */
-const W = 2048, HT = 1024, cv = document.createElement("canvas"); cv.width = W; cv.height = HT;
+const SMALL = matchMedia("(max-width: 820px)").matches, W = SMALL ? 2048 : 4096, HT = W / 2;
+const cv = document.createElement("canvas"); cv.width = W; cv.height = HT;
+const bcv = document.createElement("canvas"); bcv.width = W; bcv.height = HT;      // base imagery, drawn once
+const MW = 360, MH = 180, mcv = document.createElement("canvas"); mcv.width = MW; mcv.height = MH;   // night mask
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
 function sun() { const t = Date.now() / 86400000 + 2440587.5 - 2451545, r = Math.PI / 180, L = 280.46 + .9856474 * t, gm = (357.528 + .9856003 * t) * r, lam = (L + 1.915 * Math.sin(gm) + .02 * Math.sin(2 * gm)) * r, ep = (23.439 - 4e-7 * t) * r; const dec = Math.asin(Math.sin(ep) * Math.sin(lam)), ra = Math.atan2(Math.cos(ep) * Math.sin(lam), Math.cos(lam)) / r, gst = 280.46061837 + 360.98564736629 * t; return { dec, lng: (((ra - gst) % 360) + 540) % 360 - 180 } }
 function paint() {
-  if (!base) return; const c = cv.getContext("2d"), o = new ImageData(new Uint8ClampedArray(base.data), W, HT), d = o.data;
+  if (!base) return; const t0 = performance.now(), c = cv.getContext("2d");
+  c.drawImage(bcv, 0, 0);
   if (S.cn) {
-    const s = sun(), r = Math.PI / 180, sd = Math.sin(s.dec), cd = Math.cos(s.dec), cx = new Float32Array(W);
-    for (let x = 0; x < W; x++) cx[x] = Math.cos(((x + .5) / W * 360 - 180 - s.lng) * r);
-    for (let y = 0; y < HT; y++) { const la = (90 - (y + .5) / HT * 180) * r, a = Math.sin(la) * sd, b = Math.cos(la) * cd; for (let x = 0; x < W; x++) { const f = ss(-.1, .1, a + b * cx[x]), i = (y * W + x) * 4; if (f < 1) { d[i] = d[i] * (.12 + .88 * f) + 3 * (1 - f); d[i + 1] = d[i + 1] * (.14 + .86 * f) + 9 * (1 - f); d[i + 2] = d[i + 2] * (.2 + .8 * f) + 22 * (1 - f) } } }
+    // 64,800 mask pixels instead of 8 million image pixels; the browser scales the mask smoothly
+    const s = sun(), r = Math.PI / 180, sd = Math.sin(s.dec), cd = Math.cos(s.dec), m = mcv.getContext("2d"), o = m.createImageData(MW, MH), d = o.data;
+    for (let y = 0; y < MH; y++) { const la = (90 - (y + .5) / MH * 180) * r, a = Math.sin(la) * sd, b = Math.cos(la) * cd; for (let x = 0; x < MW; x++) { const f = ss(-.1, .1, a + b * Math.cos(((x + .5) / MW * 360 - 180 - s.lng) * r)), i = (y * MW + x) * 4; d[i] = 3; d[i + 1] = 9; d[i + 2] = 22; d[i + 3] = (1 - f) * 220 } }
+    m.putImageData(o, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(mcv, 0, 0, W, HT);
   }
-  c.putImageData(o, 0, 0); g.globeImageUrl(cv.toDataURL("image/jpeg", .92));
+  g.globeImageUrl(cv.toDataURL("image/jpeg", .9)); PERF.paint_ms = Math.round(performance.now() - t0);
 }
+const PERF = {}; window.__perf = PERF;
 function generated() {
   const c = cv.getContext("2d"), gr = c.createLinearGradient(0, 0, 0, HT); gr.addColorStop(0, "#0f3a55"); gr.addColorStop(.5, "#0a3a5e"); gr.addColorStop(1, "#0f3a55"); c.fillStyle = gr; c.fillRect(0, 0, W, HT); c.fillStyle = "#4b6b45";
   LAND.forEach(f => { c.beginPath(); (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(po => po.forEach(r => r.forEach((p, i) => { const x = (p[0] + 180) / 360 * W, y = (90 - p[1]) / 180 * HT; i ? c.lineTo(x, y) : c.moveTo(x, y) }))); c.fill("evenodd") });
-  base = c.getImageData(0, 0, W, HT); paint(); $("#imgnote").textContent = "Imagery: generated fallback (real imagery not found)";
+  bcv.getContext("2d").drawImage(cv, 0, 0); base = true; paint(); $("#imgnote").textContent = "Imagery: generated fallback (real imagery not found)";
 }
 function loadImagery() {
   const im = new Image(); im.crossOrigin = "anonymous";
-  im.onload = () => { const c = cv.getContext("2d"); c.drawImage(im, 0, 0, W, HT); base = c.getImageData(0, 0, W, HT); paint(); const d = D.img && D.img.date; $("#imgnote").textContent = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS." };
+  im.onload = () => { bcv.getContext("2d").drawImage(im, 0, 0, W, HT); base = true; PERF.imagery_ms = Math.round(performance.now() - PERF.t_img); paint(); const d = D.img && D.img.date; $("#imgnote").textContent = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS." };
   im.onerror = () => { if (LAND.length) generated() };
-  im.src = "imagery/earth.jpg?" + Math.floor(Date.now() / 3.6e6);
+  PERF.t_img = performance.now(); im.src = (SMALL ? "imagery/earth-2k.jpg?" : "imagery/earth.jpg?") + Math.floor(Date.now() / 3.6e6);
 }
 
 /* ---------- boot ---------- */
@@ -190,17 +197,34 @@ try {
 } catch (e) { toast("Country borders could not load.") }
 
 const opt = u => j(u).catch(() => null);
-Promise.all([opt("data/countries.json"), opt("data/events.json"), opt("data/places.json"), opt("data/entities.json"), opt("data/meta.json"), opt("imagery/meta.json"), opt("site.json"), opt("data/activity.json"), opt("data/social.json")]).then(([c, e, p, n, m, i, s, a, so]) => {
+const FILES = ["data/countries.json", "data/events.json", "data/places.json", "data/entities.json", "data/meta.json", "imagery/meta.json", "site.json", "data/activity.json", "data/social.json"];
+function apply([c, e, p, n, m, i, s, a, so]) {
   if (a) D.act = a; if (so) D.soc = so;
   if (c) { D.c = c.countries; D.gen = Date.parse(c.generated) / 1000 }
   if (e) D.ev = e.events; if (p) D.pl = p.places; if (n) D.ent = n.entities; if (m) D.meta = m; if (i) D.img = i; if (s) D.site = s;
-  D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
-  const hours = D.gen ? (Date.now() / 1000 - D.gen) / 3600 : 0, bar = $("#bar");
-  bar.className = "bar " + (!c || hours > 12 ? "stale" : "ok");
-  bar.innerHTML = !c ? `No data found yet. Run the update workflow, then reload (see README).` : hours > 12 ? `Data is ${Math.round(hours)} hours old: the latest update may have failed. Showing the last good data.` : `Updated ${ago(D.gen)} · ${Object.keys(D.c).length} countries · ${D.pl.length} places · ${D.ev.length} recent stories`;
+  PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
+  status(!!c);
   $("#corr").innerHTML = `Errors are fixed openly and subjects of a profile may respond; responses are published beside the profile. ${corrLink()}`;
-  g.polygonCapColor(g.polygonCapColor()); overlays(); route(); loadImagery();
-});
+  g.polygonCapColor(g.polygonCapColor()); overlays();
+}
+function status(have) {
+  const hours = D.gen ? (Date.now() / 1000 - D.gen) / 3600 : 0, bar = $("#bar");
+  bar.className = "bar " + (!have || hours > 4 ? "stale" : "ok");
+  bar.innerHTML = !have ? `No data found yet. Run the update workflow, then reload (see README).` : hours > 4 ? `Data is ${Math.round(hours)} hours old: the latest hourly update may have failed. Showing the last good data.` : `<span class="live-dot" aria-hidden="true"></span>Live · updated ${ago(D.gen)} · ${Object.keys(D.c).length} countries · ${D.pl.length} places · ${D.ev.length} recent stories`;
+}
+Promise.all(FILES.map(opt)).then(r => { PERF.data_ms = Math.round(performance.now()); apply(r); route(); loadImagery(); });
+// Live: check for a new pipeline run every 2 minutes (and when the tab becomes visible); update in place, keep the view.
+async function refresh() {
+  const m = await j("data/meta.json").catch(() => null);
+  if (!m || !D.meta || m.generated === D.meta.generated) { status(Object.keys(D.c).length > 0); return }
+  const before = new Set(D.ev.map(e => e.id)), r = await Promise.all(FILES.map(opt));
+  apply(r); const fresh = D.ev.filter(e => !before.has(e.id)).length;
+  QUIET = true; try { route() } finally { QUIET = false }
+  if (D.img && D.img.date && $("#imgnote").textContent.indexOf(D.img.date) < 0) loadImagery();
+  toast(fresh ? `Updated: ${fresh} new ${fresh === 1 ? "story" : "stories"}` : "Updated with the latest scores");
+}
+setInterval(refresh, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh() });
 setInterval(() => { $("#clock").textContent = "Live " + new Date().toISOString().slice(11, 19) + " UTC" }, 1000);
 setInterval(() => { if (base) paint() }, 3e5);
 const ct = g.controls(); ct.autoRotateSpeed = .25;

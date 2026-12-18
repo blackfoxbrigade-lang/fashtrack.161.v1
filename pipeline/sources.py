@@ -209,6 +209,26 @@ GKG_PRE = re.compile(r"(?i)\b(arrest|detain|jail|prison|sentenc|journalist|repor
 TITLE_RE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>", re.S)
 
 
+def gkg_lead_location(v2):
+    """First-mentioned sub-national location in an article (usually the dateline), from GKG V2Locations:
+    type#name#country#adm1#adm2#lat#lon#featureid#offset. Types 3/4 = city, 2/5 = state/province.
+    Returns [lat, lon, 'city'|'adm1'] or None."""
+    best = None
+    for ent in v2.split(";"):
+        f = ent.split("#")
+        if len(f) < 9 or f[0] not in ("2", "3", "4", "5"):
+            continue
+        try:
+            lat, lon, off = float(f[5]), float(f[6]), int(f[8] or 0)
+        except ValueError:
+            continue
+        kind = "city" if f[0] in ("3", "4") else "adm1"
+        rank = (off, 0 if kind == "city" else 1)
+        if best is None or rank < best[0]:
+            best = (rank, [round(lat, 3), round(lon, 3), kind])
+    return best[1] if best else None
+
+
 def _gkg_rows(data):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         with z.open(z.namelist()[0]) as f:
@@ -238,7 +258,11 @@ def parse_gkg(data, now, seen_urls=None, limit=3000):
         except ValueError:
             ts = now
         seen.add(url)
-        out.append({"title": title, "url": url, "ts": min(ts, now), "source": c[3] or domain(url), "origin": "gdelt"})
+        it = {"title": title, "url": url, "ts": min(ts, now), "source": c[3] or domain(url), "origin": "gdelt"}
+        loc = gkg_lead_location(c[10] if len(c) > 10 else "")
+        if loc:
+            it["loc"] = loc
+        out.append(it)
         if len(out) >= limit:
             break
     return out

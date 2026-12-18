@@ -181,7 +181,7 @@
       "(\"christian nationalism\" OR \"christian nationalist\")"
     ],
     "files": true,
-    "gkg_slices": 12,
+    "gkg_slices": 6,
     "gkg_step_minutes": 15,
     "gkg_max_per_slice": 1500
   },

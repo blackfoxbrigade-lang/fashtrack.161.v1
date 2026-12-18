@@ -75,6 +75,30 @@ class Gazetteer:
     def __len__(self):
         return len(self.by_id)
 
+    def nearest(self, lat, lng, code, kind="city"):
+        """Nearest gazetteer city in country `code` to a point. kind='city' needs <= 30 km; kind='adm1' (a
+        province-level location) accepts <= 250 km and returns only that city's province. Returns place ids."""
+        import math
+        cities = getattr(self, "_cities", None)
+        if cities is None:
+            cities = self._cities = {}
+            for p in self.by_id.values():
+                if p["k"] == "city":
+                    cities.setdefault(p["c"], []).append(p)
+        best, bd = None, 1e9
+        cl = math.cos(math.radians(lat))
+        for p in cities.get(code, []):
+            d = 111.2 * math.hypot(p["lat"] - lat, (p["lng"] - lng) * cl)
+            if d < bd:
+                best, bd = p, d
+        if best is None:
+            return []
+        if kind == "city" and bd <= 30:
+            return [best["id"]] + ([best["a"]] if best.get("a") in self.by_id else [])
+        if bd <= (250 if kind == "adm1" else 60) and best.get("a") in self.by_id:
+            return [best["a"]]
+        return []
+
     def find(self, title, codes):
         """Place ids mentioned in `title` that belong to one of `codes`. Cities also yield their province."""
         hits = []

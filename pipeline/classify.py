@@ -212,6 +212,7 @@ def classify(item, allow_weak=False, gaz=None):
         "url": item["url"], "source": item["source"], "domains": [domain(item["url"]) or item["source"]],
         "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""),
         "n_override": 3 if item.get("origin") == "acled" else 0,
+        **({"loc": item["loc"]} if item.get("loc") else {}),
     }
 
 

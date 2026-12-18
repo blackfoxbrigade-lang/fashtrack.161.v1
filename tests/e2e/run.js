@@ -89,6 +89,19 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   ok(/img src=x/.test(await txt(".story h4")), "hostile headline shown as literal text");
   ok(!(await pg.evaluate(() => window.__xss)) && (await pg.locator(".story img").count()) === 0, "markup in headline is escaped");
   ok((await pg.getAttribute(".story h4 a", "href")) === "#", "javascript: URL neutralised");
+  await pg.unroute("**/data/events.json");
+
+  // live refresh: a new pipeline run appears without a reload and without moving the camera
+  await pg.goto("about:blank"); await pg.goto(base + "#/c/PAK"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(300);
+  ok(await pg.locator("#bar .live-dot").count() === 1, "live indicator shown");
+  const povBefore = await pg.evaluate(() => (window.__globe.calls.pointOfView || []).length);
+  await pg.route("**/data/meta.json", async r => { const j = await (await r.fetch()).json(); j.generated = "2099-01-01T00:00:00+00:00"; r.fulfill({ contentType: "application/json", body: JSON.stringify(j) }); });
+  await pg.route("**/data/events.json", async r => { const j = await (await r.fetch()).json(); j.events.unshift({ ...j.events[0], id: "fresh1", title: "Brand new story about journalists detained in Lahore, Pakistan" }); r.fulfill({ contentType: "application/json", body: JSON.stringify(j) }); });
+  await pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await pg.waitForTimeout(800);
+  ok(/1 new story/.test(await txt("#toast")), "refresh announces new stories: " + (await txt("#toast")));
+  ok(/Pakistan/.test(await txt("#panel h2")), "refresh keeps the open panel");
+  ok((await pg.evaluate(() => (window.__globe.calls.pointOfView || []).length)) === povBefore, "refresh does not move the camera");
+  await pg.unroute("**/data/meta.json"); await pg.unroute("**/data/events.json");
 
   // social pulse renders from aggregate series
   const t0 = Math.floor(Date.now() / 1000);

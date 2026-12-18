@@ -82,6 +82,11 @@ def run(args):
         if e["type"] in ("drop", "unreviewed"):
             continue
         e["places"] = gaz.find(e["title"], e["iso3"])
+        if not e["places"] and e.get("loc") and len(e["iso3"]) == 1:
+            # GDELT's full-text location (usually the dateline) when the headline names no place
+            e["places"] = gaz.nearest(e["loc"][0], e["loc"][1], e["iso3"][0], e["loc"][2])
+            e["place_from"] = "article" if e["places"] else None
+        e.pop("loc", None)
         added += bool(st.add(e))
     st.prune(now, cfg.get("retention_days", 90))
     rc_changed, rc_dropped = classify.recheck(st.events)

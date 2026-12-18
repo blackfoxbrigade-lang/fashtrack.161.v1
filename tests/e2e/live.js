@@ -15,6 +15,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   const t0 = Date.now(); await pg.evaluate(() => 1); console.log("main-thread response ms:", Date.now() - t0);
   await pg.waitForTimeout(12000);   // imagery + day/night texture
   const t1 = Date.now(); console.log("imagery note:", await pg.evaluate(() => document.querySelector("#imgnote").textContent), "(" + (Date.now() - t1) + " ms)");
+  const perf = await pg.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0], res = performance.getEntriesByType("resource");
+    const kb = f => Math.round(res.filter(f).reduce((a, r) => a + (r.transferSize || r.encodedBodySize || 0), 0) / 1024);
+    return { dom_ready_ms: Math.round(nav.domContentLoadedEventEnd), load_ms: Math.round(nav.loadEventEnd), data_ready_ms: window.__perf && window.__perf.data_ms,
+      imagery_ms: window.__perf && window.__perf.imagery_ms, daynight_paint_ms: window.__perf && window.__perf.paint_ms,
+      kb_total: kb(() => true), kb_data: kb(r => r.name.includes("/data/")), kb_imagery: kb(r => r.name.includes("/imagery/")), kb_libs: kb(r => r.name.includes("jsdelivr")) };
+  });
+  console.log("perf:", JSON.stringify(perf));
+  ok(await pg.locator("#bar .live-dot").count() === 1, "live indicator shown");
   const n = await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => Object.keys(j.countries).length));
   ok(n >= 80, "countries.json has " + n + " countries");
   await pg.screenshot({ path: shots + "/live-home.png", timeout: 120000 });

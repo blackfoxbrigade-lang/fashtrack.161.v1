@@ -5,7 +5,7 @@ import io
 import os
 from datetime import datetime, timedelta, timezone
 
-from .util import http_get, log, save_json
+from .util import http_get, load_json, log, save_json
 
 WMS = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1"
        "&STYLES=&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH={w}&HEIGHT={h}&FORMAT=image/jpeg&LAYERS={layer}")
@@ -65,17 +65,42 @@ def build(w=4096, h=2048):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="dist/imagery")
+    ap.add_argument("--cache", help="directory kept between runs; NASA is asked at most every few hours")
+    ap.add_argument("--max-age-hours", type=float, default=6)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    import shutil
+    if a.cache:
+        cm = load_json(os.path.join(a.cache, "meta.json"), None)
+        if cm and os.path.exists(os.path.join(a.cache, "earth.jpg")):
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(cm["generated"])).total_seconds() / 3600
+            if age < a.max_age_hours:
+                for fn in ("earth.jpg", "earth-2k.jpg", "meta.json"):
+                    if os.path.exists(os.path.join(a.cache, fn)):
+                        shutil.copy(os.path.join(a.cache, fn), os.path.join(a.out, fn))
+                log(f"imagery from cache ({age:.1f} h old)")
+                return 0
     img, meta = build()
     if img is None:
         log("no imagery fetched; the site falls back to a generated globe texture")
         return 0
     with open(os.path.join(a.out, "earth.jpg"), "wb") as f:
         f.write(img)
+    try:  # half-size copy for phones: a quarter of the bytes
+        from PIL import Image
+        im = Image.open(io.BytesIO(img)).convert("RGB")
+        im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(a.out, "earth-2k.jpg"), "JPEG", quality=84, optimize=True, progressive=True)
+    except Exception as e:
+        log("2k copy skipped:", e)
+        shutil.copy(os.path.join(a.out, "earth.jpg"), os.path.join(a.out, "earth-2k.jpg"))
     meta["generated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     meta["credit"] = "Imagery courtesy of NASA EOSDIS GIBS / Worldview"
     save_json(os.path.join(a.out, "meta.json"), meta)
+    if a.cache:
+        os.makedirs(a.cache, exist_ok=True)
+        for fn in ("earth.jpg", "earth-2k.jpg", "meta.json"):
+            if os.path.exists(os.path.join(a.out, fn)):
+                shutil.copy(os.path.join(a.out, fn), os.path.join(a.cache, fn))
     log("imagery written", meta)
     return 0
 
