@@ -10,7 +10,7 @@ from . import nli, baseline as bl
 from . import classify, entities, exports, geo, scoring, sources
 from .countries import NAMES, find_countries
 from .store import Store
-from .util import load_json, log, save_json
+from .util import HttpCache, load_json, log, save_json
 
 
 def place_records(events, gaz, now, cfg):
@@ -46,17 +46,51 @@ def run(args):
 
     if args.fixture:
         raw = load_json(args.fixture, [])
+    t_col = time.time()
     if net:
-        its, h = sources.fetch_rss(cfg.get("rss", []), now, cfg.get("max_item_age_days", 3)); raw += its; health += h
+        # all sources run concurrently: the Bluesky sample (fixed duration) overlaps the feed and GDELT downloads
+        from concurrent.futures import ThreadPoolExecutor
+        cache = HttpCache(os.path.join(args.state, "http_cache.json"))
+        fh = sources.FeedHealth(load_json(os.path.join(args.state, "feed_health.json"), {}))
+        gk_done = set(load_json(os.path.join(args.state, "gkg_done.json"), []))
+        jobs = {"rss": lambda: sources.fetch_rss(cfg.get("rss", []), now, cfg.get("max_item_age_days", 3), cache=cache, health_state=fh)}
         if cfg.get("gdelt", {}).get("files", True):
-            its, h = sources.fetch_gdelt_files(cfg.get("gdelt", {}), now); raw += its; health += h
+            jobs["gkg"] = lambda: sources.fetch_gdelt_files(cfg.get("gdelt", {}), now, gk_done)
         if cfg.get("gdelt", {}).get("enabled"):
-            its, h = sources.fetch_gdelt(cfg["gdelt"], now); raw += its; health += h
+            jobs["gdelt_api"] = lambda: sources.fetch_gdelt(cfg["gdelt"], now)
         em, pw = os.environ.get("ACLED_EMAIL"), os.environ.get("ACLED_PASSWORD")
         if cfg.get("acled", {}).get("enabled") and em and pw:
-            its, h = sources.fetch_acled(cfg["acled"], now, em, pw); raw += its; health += h
+            jobs["acled"] = lambda: sources.fetch_acled(cfg["acled"], now, em, pw)
         if cfg.get("social", {}).get("enabled"):
-            social, h = sources.fetch_bluesky(cfg["social"]["seconds"], cfg["social"]["topics"], find_countries); health += h
+            jobs["social"] = lambda: sources.fetch_bluesky(cfg["social"]["seconds"], cfg["social"]["topics"], find_countries)
+        with ThreadPoolExecutor(len(jobs)) as ex:
+            futs = {k: ex.submit(f) for k, f in jobs.items()}
+            for k, fu in futs.items():
+                try:
+                    res, h = fu.result()
+                except Exception as e:       # one broken source never stops the run
+                    log("source crashed:", k, e)
+                    health.append({"name": k, "kind": k, "ok": False, "count": 0, "error": str(e)[:120]})
+                    continue
+                if k == "social":
+                    social = res
+                else:
+                    raw += res
+                health += h
+        cache.save()
+        save_json(os.path.join(args.state, "feed_health.json"), fh.d)
+        save_json(os.path.join(args.state, "gkg_done.json"), sorted(gk_done)[-200:])
+        log(f"collected {len(raw)} items from {len(jobs)} source groups in {time.time() - t_col:.0f}s "
+            f"({sum(1 for x in health if x.get('not_modified'))} feeds unchanged, {sum(1 for x in health if x.get('quarantined'))} quarantined)")
+    # the same article often arrives from several feeds: keep the first copy of each canonical URL
+    seen_urls, uniq = set(), []
+    for it in raw:
+        u = it.get("url", "")
+        if u in seen_urls:
+            continue
+        seen_urls.add(u)
+        uniq.append(it)
+    raw = uniq
 
     age = (now - st.baseline.get("fetched", 0)) / 86400 if st.baseline else 1e9
     if net and age > cfg.get("baseline_refresh_days", 14):

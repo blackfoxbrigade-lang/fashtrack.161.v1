@@ -222,7 +222,7 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
     weak = False
     cand = False
     if not typ and not ideo:
-        if candidates and CAND.search(rt) and not HAZARD.search(rt):
+        if candidates and (CAND.search(rt) or item.get("themes")) and not HAZARD.search(rt):
             cand = True      # no rule matched: the local AI model decides
         elif not (allow_weak and WEAK.search(rt) and not HAZARD.search(rt)):
             return None

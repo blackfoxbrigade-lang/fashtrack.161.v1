@@ -1,9 +1,13 @@
 """Shared helpers: HTTP, JSON files, logging. Standard library only."""
+import gzip
 import hashlib
 import json
 import os
+import random
 import sys
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from urllib.parse import urlparse
@@ -15,20 +19,91 @@ def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
-def http_get(url, headers=None, timeout=30, retries=2, binary=False):
-    h = {"User-Agent": UA}
+class NotModified(Exception):
+    """Raised by http_get when a conditional request returns 304: the resource has not changed."""
+
+
+class HttpCache:
+    """ETag / Last-Modified validators per URL, kept between runs so unchanged feeds cost one empty response."""
+
+    def __init__(self, path=None):
+        self.path = path
+        self.v = load_json(path, {}) if path else {}
+        self._lock = threading.Lock()
+
+    def headers(self, url):
+        e = self.v.get(url) or {}
+        h = {}
+        if e.get("etag"):
+            h["If-None-Match"] = e["etag"]
+        if e.get("lm"):
+            h["If-Modified-Since"] = e["lm"]
+        return h
+
+    def store(self, url, resp_headers):
+        et, lm = resp_headers.get("ETag"), resp_headers.get("Last-Modified")
+        with self._lock:
+            if et or lm:
+                self.v[url] = {"etag": et, "lm": lm}
+            else:
+                self.v.pop(url, None)
+
+    def save(self):
+        if self.path:
+            save_json(self.path, self.v)
+
+
+RETRYABLE = {408, 425, 429, 500, 502, 503, 504}
+
+
+def http_get(url, headers=None, timeout=30, retries=2, binary=False, cache=None):
+    """GET with retries (exponential backoff + jitter, honours Retry-After up to 30 s), optional conditional request.
+    Raises NotModified on 304, the last error after retries, and does not retry other 4xx responses."""
+    h = {"User-Agent": UA, "Accept-Encoding": "gzip"}
     h.update(headers or {})
+    if cache:
+        h.update(cache.headers(url))
     last = None
     for i in range(retries + 1):
         try:
             req = urllib.request.Request(url, headers=h)
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 data = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+                if cache:
+                    cache.store(url, r.headers)
             return data if binary else data.decode("utf-8", "replace")
-        except Exception as e:  # network failures are expected; callers handle them
+        except urllib.error.HTTPError as e:
+            if e.code == 304:
+                raise NotModified(url) from None
             last = e
-            time.sleep(1.5 * (i + 1))
+            if e.code not in RETRYABLE:
+                break
+            wait = e.headers.get("Retry-After") if e.headers else None
+            delay = min(30.0, float(wait)) if wait and wait.isdigit() else 1.5 * 2 ** i
+        except Exception as e:  # timeouts, DNS, resets: expected on the open web, callers record them
+            last = e
+            delay = 1.5 * 2 ** i
+        if i < retries:
+            time.sleep(delay + random.uniform(0, 0.5))
     raise last
+
+
+TRACKING = ("utm_", "fbclid", "gclid", "mc_cid", "mc_eid", "ocid", "cmpid", "ref", "ref_src", "smid", "sh", "taid", "at_medium", "at_campaign")
+
+
+def canonical_url(url):
+    """Strip tracking parameters and fragments so the same article from two feeds de-duplicates."""
+    try:
+        p = urllib.parse.urlsplit(url.strip())
+    except ValueError:
+        return url
+    q = [(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True)
+         if not any(k.lower().startswith(t) if t.endswith("_") else k.lower() == t for t in TRACKING)]
+    host = p.netloc.lower()
+    path = p.path.rstrip("/") or "/"
+    return urllib.parse.urlunsplit((p.scheme.lower() or "https", host, path, urllib.parse.urlencode(q), ""))
 
 
 def http_post(url, body, headers=None, timeout=60, as_json=True):

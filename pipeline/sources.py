@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode
 
-from .util import domain, http_get, http_post, log, sha
+from .util import NotModified, canonical_url, domain, http_get, http_post, log, sha
 from .classify import strip_site_suffix
 
 
@@ -61,26 +61,61 @@ def parse_feed(xml_text):
     return out
 
 
-def fetch_rss(feeds, now, max_age_days=3, workers=10):
-    """Fetch feeds in parallel (I/O bound); results keep the configured order."""
+class FeedHealth:
+    """Per-feed reliability across runs. A feed failing 3 runs in a row is quarantined (skipped) for 3 h, doubling
+    on each further failure up to 48 h; one success clears it. Quarantined feeds are reported, never silently lost."""
+
+    def __init__(self, data):
+        self.d = data if isinstance(data, dict) else {}
+
+    def skip(self, name, now):
+        return self.d.get(name, {}).get("until", 0) > now
+
+    def record(self, name, ok, now, error=None):
+        e = self.d.setdefault(name, {"fails": 0})
+        if ok:
+            e.update({"fails": 0, "until": 0, "last_ok": now})
+            e.pop("error", None)
+        else:
+            e["fails"] = e.get("fails", 0) + 1
+            e["error"] = (error or "")[:120]
+            if e["fails"] >= 3:
+                e["until"] = now + min(48, 3 * 2 ** (e["fails"] - 3)) * 3600
+
+    def info(self, name):
+        return self.d.get(name, {})
+
+
+def fetch_rss(feeds, now, max_age_days=3, workers=12, cache=None, health_state=None):
+    """Fetch feeds in parallel with conditional requests (unchanged feeds return 304 and cost nothing).
+    Results keep the configured order. health_state: a FeedHealth, for quarantine across runs."""
     from concurrent.futures import ThreadPoolExecutor
     cutoff = now - max_age_days * 86400
+    fh = health_state or FeedHealth({})
 
     def one(f):
         h, got = {"name": f["name"], "kind": "rss", "ok": False, "count": 0}, []
+        if fh.skip(f["name"], now):
+            info = fh.info(f["name"])
+            h.update({"quarantined": True, "error": f"skipped until {time.strftime('%H:%M UTC', time.gmtime(info['until']))} "
+                                                   f"after {info['fails']} failed runs: {info.get('error', '')}"[:160]})
+            return got, h
         try:
-            for x in parse_feed(http_get(f["url"], timeout=25, retries=1))[:80]:
+            for x in parse_feed(http_get(f["url"], timeout=20, retries=1, cache=cache))[:80]:
                 ts = x["ts"] or now
                 if ts >= cutoff:
-                    it = {"title": x["title"], "url": x["url"], "ts": min(ts, now),
-                          "source": domain(x["url"]) or f["name"], "origin": "rss"}
+                    url = canonical_url(x["url"])
+                    it = {"title": x["title"], "url": url, "ts": min(ts, now), "source": domain(url) or f["name"], "origin": "rss"}
                     if f.get("geo"):
                         it["geo"] = f["geo"]          # local outlet: its default country/province/city
                     got.append(it)
             h["ok"], h["count"] = True, len(got)
+        except NotModified:
+            h.update({"ok": True, "not_modified": True})
         except Exception as e:
             h["error"] = str(e)[:120]
             log("rss failed:", f["name"], e)
+        fh.record(f["name"], h["ok"], now, h.get("error"))
         return got, h
 
     items, health = [], []
@@ -212,6 +247,23 @@ GKG_PRE = re.compile(r"(?i)\b(arrest|detain|jail|prison|sentenc|journalist|repor
 TITLE_RE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>", re.S)
 
 
+# GDELT GKG themes that signal the kinds of events this monitor tracks (GDELT's own article-level coding).
+SIGNAL_THEMES = {"ARREST", "MEDIA_CENSORSHIP", "FREESPEECH", "ELECTION_FRAUD", "SURVEILLANCE", "TORTURE", "PROTEST",
+                 "REFUGEES", "DISCRIMINATION", "HATE_SPEECH", "POLITICAL_PRISONER", "CRACKDOWN", "COUP", "IMPEACHMENT",
+                 "EXTREMISM", "PERSECUTION", "DISAPPEARANCE", "INTERNET_BLACKOUT", "LGBT", "STATE_OF_EMERGENCY",
+                 "MARTIAL_LAW"}
+
+
+def gkg_themes(field):
+    """Signal themes present in a GKG V2Themes ('THEME,offset;...') or V1 Themes ('THEME;...') field."""
+    out = set()
+    for ent in field.split(";"):
+        t = ent.split(",", 1)[0]
+        if t in SIGNAL_THEMES:
+            out.add(t)
+    return sorted(out)
+
+
 def gkg_lead_location(v2):
     """First-mentioned sub-national location in an article (usually the dateline), from GKG V2Locations:
     type#name#country#adm1#adm2#lat#lon#featureid#offset. Types 3/4 = city, 2/5 = state/province.
@@ -254,14 +306,18 @@ def parse_gkg(data, now, seen_urls=None, limit=3000):
         if not m:
             continue
         title = strip_site_suffix(_clean(html.unescape(m.group(1))))
-        if not title or len(title) < 25 or not GKG_PRE.search(title):
+        th = gkg_themes(c[8] if len(c) > 8 else c[7])
+        # keep politically worded headlines, plus any GDELT itself coded with a signal theme
+        if not title or len(title) < 25 or not (GKG_PRE.search(title) or th):
             continue
         try:
             ts = int(datetime.strptime(c[1], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).timestamp())
         except ValueError:
             ts = now
         seen.add(url)
-        it = {"title": title, "url": url, "ts": min(ts, now), "source": c[3] or domain(url), "origin": "gdelt"}
+        it = {"title": title, "url": canonical_url(url), "ts": min(ts, now), "source": c[3] or domain(url), "origin": "gdelt"}
+        if th:
+            it["themes"] = th
         loc = gkg_lead_location(c[10] if len(c) > 10 else "")
         if loc:
             it["loc"] = loc
@@ -271,28 +327,33 @@ def parse_gkg(data, now, seen_urls=None, limit=3000):
     return out
 
 
-def fetch_gdelt_files(cfg, now):
-    """Download several recent 15-minute GKG slices spread over the last few hours."""
+def fetch_gdelt_files(cfg, now, done=None):
+    """Download recent 15-minute GKG slices in parallel, skipping slices processed by an earlier run.
+    done: set of slice stamps already processed (updated in place)."""
+    from concurrent.futures import ThreadPoolExecutor
     h = {"name": "GDELT knowledge graph files", "kind": "gdelt", "ok": False, "count": 0}
+    done = done if done is not None else set()
     items, seen = [], set()
     try:
         last = http_get(GKG_LAST, timeout=30, retries=2)
-        stamp = next(l.split()[-1] for l in last.splitlines() if l.strip().endswith(".gkg.csv.zip"))
+        stamp = next(ln.split()[-1] for ln in last.splitlines() if ln.strip().endswith(".gkg.csv.zip"))
         t0 = datetime.strptime(re.search(r"(\d{14})", stamp).group(1), "%Y%m%d%H%M%S")
-        slices = cfg.get("gkg_slices", 6)
-        step = cfg.get("gkg_step_minutes", 30)
-        got = 0
-        for k in range(slices):
-            t = t0 - timedelta(minutes=step * k)
+        stamps = [(t0 - timedelta(minutes=cfg.get("gkg_step_minutes", 15) * k)).strftime("%Y%m%d%H%M%S") for k in range(cfg.get("gkg_slices", 6))]
+        todo = [s for s in stamps if s not in done]
+
+        def get(sl):
             try:
-                data = http_get(GKG_URL.format(t.strftime("%Y%m%d%H%M%S")), timeout=90, retries=1, binary=True)
-                items += parse_gkg(data, now, seen, limit=cfg.get("gkg_max_per_slice", 1500))
-                got += 1
+                return sl, http_get(GKG_URL.format(sl), timeout=90, retries=1, binary=True)
             except Exception as e:
-                log("gkg slice failed:", t, e)
-        h["ok"] = got > 0
-        h["count"] = len(items)
-        h["slices"] = got
+                log("gkg slice failed:", sl, e)
+                return sl, None
+
+        with ThreadPoolExecutor(4) as ex:
+            got = [(sl, data) for sl, data in ex.map(get, todo) if data]
+        for sl, data in sorted(got, reverse=True):
+            items += parse_gkg(data, now, seen, limit=cfg.get("gkg_max_per_slice", 1500))
+            done.add(sl)
+        h.update({"ok": bool(got) or not todo, "count": len(items), "slices": len(got), "skipped_already_done": len(stamps) - len(todo)})
     except Exception as e:
         h["error"] = str(e)[:120]
         log("gkg failed:", e)
