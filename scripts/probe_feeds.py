@@ -31,3 +31,18 @@ json.dump(res, open(os.path.join(out, "feeds.json"), "w"), indent=1)
 gk, _ = sources.fetch_gdelt_files({"gkg_slices": 12, "gkg_step_minutes": 15}, now)
 json.dump([x["title"] for x in gk], open(os.path.join(out, "gdelt_titles.json"), "w"), indent=0)
 print("gdelt titles:", len(gk))
+# older slices (default 30-33 h ago) give headlines that were not used for tuning: a blind evaluation pool
+off = int(os.environ.get("BLIND_OFFSET_HOURS", "30"))
+from datetime import datetime, timedelta, timezone
+t0 = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(hours=off)
+t0 = t0.replace(minute=t0.minute - t0.minute % 15)
+old = []
+for k in range(12):
+    t = t0 - timedelta(minutes=15 * k)
+    try:
+        data = http_get(sources.GKG_URL.format(t.strftime("%Y%m%d%H%M%S")), timeout=90, retries=1, binary=True)
+        old += sources.parse_gkg(data, now, limit=1500)
+    except Exception as e:
+        print("old slice failed", t, e)
+json.dump([x["title"] for x in old], open(os.path.join(out, "gdelt_blind_titles.json"), "w"), indent=0)
+print("blind pool titles:", len(old))
