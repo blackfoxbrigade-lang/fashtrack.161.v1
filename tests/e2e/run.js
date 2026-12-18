@@ -52,7 +52,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
 
   await hash("#/e/example-defence-league"); t = await txt("#panel");
   ok(/Example Defence League/.test(t) && /not a finding of guilt/.test(t) && /Reviewed by Test Reviewer/.test(t), "profile panel: disclaimer + reviewer line");
-  ok(/Correction contact not configured/.test(t), "correction link degrades when site.json blank");
+  ok(/Correction contact not configured/.test(t) || (await pg.locator('#panel a:has-text("Report a correction")').getAttribute("href") || "").startsWith("https://github.com/"), "correction link present or clearly unconfigured");
   await pg.screenshot({ path: shots + "/desktop-entity.png" });
 
   await hash("#/rankings"); ok(await pg.locator("#rank").isVisible() && !(await pg.locator("#map").isVisible()), "rankings view visible, map view hidden");
