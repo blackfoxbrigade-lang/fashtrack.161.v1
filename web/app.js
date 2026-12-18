@@ -149,7 +149,7 @@ function generated() {
 }
 function loadImagery() {
   const im = new Image(); im.crossOrigin = "anonymous";
-  im.onload = () => { const c = cv.getContext("2d"); c.drawImage(im, 0, 0, W, HT); base = c.getImageData(0, 0, W, HT); paint(); const d = D.img && D.img.date; $("#imgnote").textContent = "Imagery: NASA VIIRS" + (d ? ", " + d : "") + ". Credit: NASA EOSDIS GIBS." };
+  im.onload = () => { const c = cv.getContext("2d"); c.drawImage(im, 0, 0, W, HT); base = c.getImageData(0, 0, W, HT); paint(); const d = D.img && D.img.date; $("#imgnote").textContent = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS." };
   im.onerror = () => { if (LAND.length) generated() };
   im.src = "imagery/earth.jpg?" + Math.floor(Date.now() / 3.6e6);
 }

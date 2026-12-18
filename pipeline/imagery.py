@@ -9,7 +9,10 @@ from .util import http_get, log, save_json
 
 WMS = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1"
        "&STYLES=&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH={w}&HEIGHT={h}&FORMAT=image/jpeg&LAYERS={layer}")
-DAILY = "VIIRS_SNPP_CorrectedReflectance_TrueColor"
+# SNPP VIIRS and MODIS Terra returned blank mosaics in Dec 2026; NOAA-21/NOAA-20 VIIRS work. Tried in order.
+DAILY_LAYERS = ["VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+                "VIIRS_SNPP_CorrectedReflectance_TrueColor"]
+DAILY = DAILY_LAYERS[0]
 BASE = "BlueMarble_ShadedRelief_Bathymetry"
 
 
@@ -23,14 +26,17 @@ def grab(layer, w, h, day=None):
 
 def build(w=4096, h=2048):
     now = datetime.now(timezone.utc)
-    daily, day = None, None
+    daily, day, layer = None, None, DAILY
     for back in (1, 2, 3):
         d = (now - timedelta(days=back)).date().isoformat()
-        try:
-            daily, day = grab(DAILY, w, h, d), d
+        for lyr in DAILY_LAYERS:
+            try:
+                daily, day, layer = grab(lyr, w, h, d), d, lyr
+                break
+            except Exception as e:
+                log("daily imagery failed", lyr, d, e)
+        if daily:
             break
-        except Exception as e:
-            log("daily imagery failed", d, e)
     try:
         base = grab(BASE, w, h)
     except Exception as e:
@@ -41,7 +47,7 @@ def build(w=4096, h=2048):
     if daily is None:
         return base, {"layer": BASE, "date": None, "note": "static Blue Marble (daily imagery unavailable)"}
     if base is None:
-        return daily, {"layer": DAILY, "date": day, "note": "daily mosaic"}
+        return daily, {"layer": layer, "date": day, "note": "daily mosaic"}
     try:
         from PIL import Image
         a = Image.open(io.BytesIO(daily)).convert("RGB")
@@ -50,10 +56,10 @@ def build(w=4096, h=2048):
         out = Image.composite(a, b, mask)
         buf = io.BytesIO()
         out.save(buf, "JPEG", quality=85, optimize=True)
-        return buf.getvalue(), {"layer": DAILY, "date": day, "note": "daily mosaic, gaps filled from Blue Marble"}
+        return buf.getvalue(), {"layer": layer, "date": day, "note": "daily mosaic, gaps filled from Blue Marble"}
     except Exception as e:
         log("compositing skipped:", e)
-        return daily, {"layer": DAILY, "date": day, "note": "daily mosaic"}
+        return daily, {"layer": layer, "date": day, "note": "daily mosaic"}
 
 
 def main():

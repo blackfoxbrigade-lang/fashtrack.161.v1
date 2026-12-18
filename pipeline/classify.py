@@ -73,11 +73,13 @@ LEX = {
                  near(r"constitution", r"hollow\w*|gutted|rewritten|eroded|undermin\w*")],
     },
     "elections": {
-        "strict": P(r"voter suppression", r"gerrymander\w*", r"ballot stuffing", r"vote rigging", r"poll rigging", r"election(?:s)? fraud", r"electoral fraud",
+        "strict": P(r"political vendetta", r"politically motivated (?:charges|case|cases|arrests?|prosecutions?|raids?)",
+                    r"witch[- ]hunt against (?:the )?opposition", r"voter suppression", r"gerrymander\w*", r"ballot stuffing", r"vote rigging", r"poll rigging", r"election(?:s)? fraud", r"electoral fraud",
                     r"(?:barred|banned|disqualified) from (?:running|standing|contesting)", r"election (?:was |is |has been )?(?:stolen|rigged)"),
         "near": [near(EL_S, EL_A),
                  near(r"opposition (?:leader|candidate|figure)s?", r"arrest\w*|jail\w*|detain\w*|sentenc\w*|barred|disqualif\w*"),
                  near(r"observers?", r"expel\w*|barred|denied|blocked|refused"),
+                 near(r"raid\w*", r"opposition (?:leaders?|figures?|party|parties|offices?)|party (?:leaders?|offices?|headquarters)"),
                  near(r"opposition|party|parties|candidates?", r"denied registration|refused registration|deregister\w*|outlaw\w*")],
     },
     "minorities": {
@@ -116,11 +118,17 @@ def ideology_mentions(text):
     return [k for k, rx in IDEO.items() if rx.search(text)]
 
 
+# A defendant asking a court to dismiss charges, or a case being dismissed, is ordinary criminal procedure.
+CRIM = P(r"(?:motion|bid|request|move\w*|asks?|asked|seeks?|sought)\s+(?:\w+\s+){0,3}?(?:to\s+)?dismiss\w*\s+(?:\w+\s+){0,2}?(?:charges?|case|indictment|lawsuit|suit|complaint|appeal|petition)",
+         r"(?:charges?|case|indictment|lawsuit|suit|complaint|appeal|petition)\s+(?:was |were |is |are |has been |have been )?dismissed")
+
+
 def rule_type(title):
     scores, strict_hits = {}, {}
     for t, d in LEX.items():
-        sh = len(d["strict"].findall(title))
-        n = 2 * sh + sum(1 for rx in d["near"] if rx.search(title))
+        tt = CRIM.sub(" ", title) if t == "courts" else title
+        sh = len(d["strict"].findall(tt))
+        n = 2 * sh + sum(1 for rx in d["near"] if rx.search(tt))
         if n:
             scores[t], strict_hits[t] = n, sh
     if HAZARD.search(title):
