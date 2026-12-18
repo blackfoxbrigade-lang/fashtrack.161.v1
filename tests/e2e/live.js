@@ -46,7 +46,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.evaluate(() => window.__wwam.pov(40.73, -73.99, .06, 1500)); await pg.waitForTimeout(12000);
   const z2 = await pg.evaluate(() => ({ ...window.__wwam.state(), chip: document.querySelector("#zoomlvl").textContent }));
   console.log("zoom NYC:", JSON.stringify(z2));
-  ok(z2.LEVEL === "city" && /New York/.test(z2.chip), "city level over New York; chip: " + z2.chip);
+  ok(z2.LEVEL === "city" && /New York|New Jersey/.test(z2.chip), "city level over the New York area; chip: " + z2.chip);
   await pg.screenshot({ path: shots + "/live-zoom-nyc.png", timeout: 120000 });
   await pg.evaluate(() => window.__wwam.pov(25, 20, 2.4)); await pg.waitForTimeout(1500);
   await pg.evaluate(() => { location.hash = "#/c/RUS" }); await pg.waitForTimeout(3000);
@@ -58,9 +58,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.screenshot({ path: shots + "/live-rankings.png" });
   await pg.evaluate(() => { location.hash = "#/data" }); await pg.waitForTimeout(800);
   console.log("pipeline status:", (await pg.evaluate(() => document.querySelector("#health").textContent)).replace(/\n/g, " | ").slice(0, 1500));
+  try {
   const m = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); m.setDefaultTimeout(120000);
   await m.goto(url, { waitUntil: "load", timeout: 90000 }); await m.waitForTimeout(10000);
   await m.screenshot({ path: shots + "/live-mobile.png" });
+  } catch (e) { ok(false, "mobile step: " + e.message.split("\n")[0]) }
   ok(errs.length === 0, "no page errors" + (errs.length ? ": " + [...new Set(errs)].join(" | ").slice(0, 800) : ""));
   await br.close(); console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
 })();

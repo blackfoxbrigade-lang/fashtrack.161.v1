@@ -1,1 +1,1 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","id":"a:TON.02","properties":{"n":"Tongatapu","t":""},"geometry":{"type":"Polygon","coordinates":[[[-175.066,-21.124],[-175.155,-21.172],[-175.25,-21.111],[-175.326,-21.174],[-175.149,-21.268],[-175.066,-21.124]]]}}]}
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"a:TON.02","properties":{"n":"Tongatapu","t":""},"geometry":{"type":"Polygon","coordinates":[[[-175.066,-21.124],[-175.149,-21.268],[-175.326,-21.174],[-175.25,-21.111],[-175.155,-21.172],[-175.066,-21.124]]]}}]}

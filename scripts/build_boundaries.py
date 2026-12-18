@@ -104,6 +104,11 @@ for fs in by.values():
 for f in os.listdir(out):
     if f.endswith(".json"):
         os.remove(os.path.join(out, f))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from orient_boundaries import fix as _orient   # d3/globe.gl winding: exteriors clockwise
+for fs in by.values():
+    for f in fs:
+        _orient(f["geometry"])
 for c3, fs in by.items():
     json.dump({"type": "FeatureCollection", "features": fs}, open(os.path.join(out, c3 + ".json"), "w"), separators=(",", ":"))
 json.dump({"source": "Natural Earth 10m admin-1 (public domain), dissolved by GeoNames admin-1 code",

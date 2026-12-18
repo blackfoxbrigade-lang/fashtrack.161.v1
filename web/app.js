@@ -148,7 +148,7 @@ const g = Globe()($("#gl")).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7
     const s = D.c[d.id]; return S.co && s ? col(s.score) + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
   .polygonSideColor(() => "rgba(0,0,0,0)")
   .polygonStrokeColor(d => d.__adm ? "rgba(255,255,255,.6)" : S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
-  .polygonAltitude(d => d.__adm ? .004 : D.c[d.id] ? .006 : .003)
+  .polygonAltitude(d => d.__adm ? .007 : ALT < 1.0 ? .002 : D.c[d.id] ? .006 : .003)   // states sit above country caps when zoomed in
   .polygonCapCurvatureResolution(d => d.__adm ? 1 : 5)
   .polygonLabel(d => {
     if (d.__adm) { const p = PL[d.id]; return TIP(`<b>${esc(d.properties.n)}</b><br>${p ? "Local pressure " + p.pressure + " (" + lab(p.pressure) + "), " + p.events + " reports" : "No local score yet"}<br><span style="opacity:.7">Click for details</span>`) }
@@ -199,7 +199,7 @@ const arc = (a, b, c, d) => { const r = Math.PI / 180; return Math.acos(Math.min
 let zt = null; g.onZoom(p => { POV = p; ALT = p.altitude; if (!zt) zt = setTimeout(() => { zt = null; updateLevel() }, 200) });
 let wasClose = false;
 async function updateLevel() {
-  const close = ALT < 1.0; if (close !== wasClose) { wasClose = close; g.polygonCapColor(g.polygonCapColor()) }
+  const close = ALT < 1.0; if (close !== wasClose) { wasClose = close; g.polygonCapColor(g.polygonCapColor()).polygonAltitude(g.polygonAltitude()) }
   LEVEL = ALT > 1.4 ? "world" : ALT > .5 ? "country" : ALT > .14 ? "province" : "city";
   if (ALT < 1.4) { const c = countryAt(POV.lat, POV.lng); if (c && c !== FOCUS) { FOCUS = c; await loadCountryGeo(c) } }
   renderLayers();
