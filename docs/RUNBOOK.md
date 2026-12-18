@@ -8,12 +8,13 @@ Repository: https://github.com/blackfoxbrigade-lang/fashtrack.161.v1
 1. Open the live site. The grey bar under the header should read **"Live · updated N min ago · 177 countries · … places · … recent stories"** with a green dot. A yellow bar saying "Data is N hours old" means updates have stopped (go to Part B).
 2. **Globe:** drag to rotate, scroll to zoom, click a country. The right panel should show its score, five indicator bars and "How this score is built".
 3. **Layers** (top left): untick and tick each box. Colours, borders, labels, day/night shading and city dots should switch off and on.
-4. **Search:** type `turk`, press Down then Enter. Turkey should open.
-5. **Rankings:** check the three tabs (Countries, Provinces and cities, Groups and public figures). Click a column header to sort. Click a row to open it on the map.
-6. **News:** click a category chip, pick a country, switch to "Most reported", type in "Filter headlines". Every headline should open the original publisher in a new tab.
-7. **Data:** every download link should open or download a file. The **Pipeline status** table lists each source as ok or failed.
-8. **Share link:** open any country, click **Copy link**, paste the link into a new tab. The same view should open.
-9. **Phone:** open the site on your phone, then use Share → Add to Home Screen (iPhone) or the menu → Install app (Android). Open it from the home screen.
+4. **Zoom levels:** scroll into a country. The chip at the top changes from *World* to *Country*, then *State / province* (state borders appear, coloured where there are local reports), then *City* (town dots and names, sharper satellite imagery). Click a state or a town: its panel opens even if it has no reports yet.
+5. **Search:** type `turk`, press Down then Enter. Turkey should open.
+6. **Rankings:** check the three tabs (Countries, Provinces and cities, Groups and public figures). Click a column header to sort. Click a row to open it on the map.
+7. **News:** click a category chip, pick a country, switch to "Most reported", type in "Filter headlines". Every headline should open the original publisher in a new tab.
+8. **Data:** every download link should open or download a file. The **Pipeline status** table lists each source as ok or failed.
+9. **Share link:** open any country, click **Copy link**, paste the link into a new tab. The same view should open.
+10. **Phone:** open the site on your phone, then use Share → Add to Home Screen (iPhone) or the menu → Install app (Android). Open it from the home screen.
 
 ## Part B. Run an update by hand (GitHub website)
 
@@ -104,6 +105,10 @@ The first command set prints about 50 PASS lines and "ALL PASSED". The live test
 2. Run Part C step 3.
 3. `git add -A`, `git commit -m "describe the change"`, `git push`.
 4. The push runs **ci** (tests and gates) and **update-and-deploy** (publishes). Watch both in Actions; both must be green.
+
+## Part D2. Rebuild the geography (rarely needed)
+
+Actions → **build-geo** → Run workflow. It rebuilds the gazetteer, state/province boundaries and place lists from GeoNames and Natural Earth and commits them (about 3 minutes). The next update publishes them.
 
 ## Part E. Optional settings (repository → Settings → Secrets and variables → Actions)
 

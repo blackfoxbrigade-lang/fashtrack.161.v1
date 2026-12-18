@@ -4,7 +4,7 @@ A free-to-host site that tracks observable threats to democratic governance worl
 
 **Cost: $0.** GitHub Pages for hosting, GitHub Actions for scheduling, free data sources.
 
-> **Status: live.** https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/ updates **every hour**, and open pages pick up new runs in place within 2 minutes (no reload). After each deploy, `live-check` loads the real site in Chromium (real globe.gl, software WebGL) and pushes screenshots to the `screenshots` branch. Data sources live since Dec 2026: 40 RSS feeds (each verified from GitHub's runners), GDELT knowledge-graph files, Bluesky (aggregate counts), V-Dem 2025 baseline (177 countries), NASA NOAA-21 VIIRS imagery.
+> **Status: live.** https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/ updates **every hour**, and open pages pick up new runs in place within 2 minutes (no reload). After each deploy, `live-check` loads the real site in Chromium (real globe.gl, software WebGL) and pushes screenshots to the `screenshots` branch. Data sources live since Dec 2026: 121 RSS feeds (each verified from GitHub's runners), including 81 local and regional outlets that carry a default state/province/city, GDELT knowledge-graph files, Bluesky (aggregate counts), V-Dem 2025 baseline (177 countries), NASA NOAA-21 VIIRS imagery.
 
 ## How it works
 
@@ -53,6 +53,12 @@ python scripts/build_site.py dist && python -m http.server -d dist 8000
 ```
 
 Browser test (needs Playwright with Chromium): `NODE_PATH=$(npm root -g) node tests/e2e/run.js <site-dir> <screenshot-dir>` after `python scripts/make_fixture_site.py <site-dir>` (invented headlines; test data only). It stubs the CDN libraries, so it checks the app's logic, routing, panels, search, rankings, news, escaping of hostile data, stale/missing-data banners and mobile layout, **not the 3D globe itself**.
+
+## Map levels and local coverage
+
+- **Zoom levels:** world → country (country scores) → state/province (boundaries load for the country under the view; coloured by local pressure) → city (every city and town of 15,000+, labelled by size; sharp NASA GIBS satellite tiles). Every province and city can be opened, even with no reports yet. A chip at the top of the map shows where you are (e.g. *City · World › United States › New Jersey › Newark*).
+- **Geography** (`build-geo` workflow, run by hand when needed): GeoNames gazetteer (36,790 places: 34,107 cities ≥ 15,000 people and 2,683 provinces), Natural Earth admin-1 boundaries dissolved and reconciled to GeoNames provinces (2,442 of 2,683 provinces have a shape; a few countries, e.g. Kenya, are merged into larger regions because the two sources use different codes), and per-country place lists loaded on demand.
+- **Local ingestion:** statehouse newsrooms in 49 US states, CBC's regional desks (11 Canadian regions), BBC England/Scotland/Wales/Northern Ireland, The Hindu's state and city pages and others. A story from a local outlet is tagged to that outlet's state/province/city unless its headline names another place. GDELT stories use the article's own dateline location. Only cities of 50,000+ are matched by name in headlines (smaller town names cause false hits).
 
 ## Scoring (details in `docs/METHODOLOGY.md`)
 

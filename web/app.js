@@ -220,13 +220,20 @@ function renderLayers() {
   let labels = [];
   if (S.cl) {
     if (LEVEL === "world") labels = sc.sort((a, b) => b.score - a.score).slice(0, 14).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0], t: c.name, s: .9, h: "#/c/" + c.id }));
-    else if (LEVEL === "country") labels = (adm.length ? (GEO.places[FOCUS] || []).filter(o => o.k === "province").sort((a, b) => b.p - a.p).slice(0, 40)
+    else if (LEVEL === "country") labels = (adm.length ? (GEO.places[FOCUS] || []).filter(o => o.k === "province").sort((a, b) => b.p - a.p)
+      .filter((o, i, arr) => !arr.slice(0, i).some(k => Math.abs(k.lat - o.lat) < ALT * 2.2 && Math.abs(k.lng - o.lng) < ALT * 3)).slice(0, 40)
       .map(o => ({ la: o.lat, lo: o.lng, t: o.n, s: Math.min(.7, ALT * .5), h: placeHref(o.id, FOCUS), col: "#dfe9ee" })) : [])
       .concat(D.pl.slice(0, 30).map(p => ({ la: p.lat, lo: p.lng, t: p.name, s: Math.min(.55, ALT * .4), h: placeHref(p.id, p.iso3) })));
     else {
       const sz = Math.max(.035, ALT * .55);
-      labels = (GEO.places[FOCUS] || []).filter(o => o.k === "city" && arc(POV.lat, POV.lng, o.lat, o.lng) < view * .8).slice(0, LEVEL === "city" ? 45 : 25)
-        .map(o => ({ la: o.lat, lo: o.lng, t: o.n, s: sz, h: placeHref(o.id, FOCUS), col: PL[o.id] ? col(PL[o.id].pressure) : "#f2f6f8" }));
+      // declutter: biggest places first; skip any too close to one already labelled at this zoom
+      const gap = ALT * 1.6, kept = [];
+      for (const o of (GEO.places[FOCUS] || [])) {
+        if (o.k !== "city" || arc(POV.lat, POV.lng, o.lat, o.lng) > view * .8) continue;
+        if (kept.some(k => Math.abs(k.lat - o.lat) < gap && Math.abs(k.lng - o.lng) < gap * 1.4)) continue;
+        kept.push(o); if (kept.length >= (LEVEL === "city" ? 40 : 25)) break;
+      }
+      labels = kept.map(o => ({ la: o.lat, lo: o.lng, t: o.n, s: sz, h: placeHref(o.id, FOCUS), col: PL[o.id] ? col(PL[o.id].pressure) : "#f2f6f8" }));
     }
   }
   g.labelsData(labels).ringsData(LEVEL === "world" ? sc.filter(c => c.adjustment >= 6).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0] })) : []);
