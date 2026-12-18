@@ -195,7 +195,8 @@ const countryAt = (lat, lng) => { const f = LAND.find(f => contains(f, lng, lat)
 const provinceAt = (lat, lng) => { const f = (GEO.adm1[FOCUS] || []).find(f => contains(f, lng, lat)); return f || null };
 // great-circle distance in degrees, for "what is on screen"
 const arc = (a, b, c, d) => { const r = Math.PI / 180; return Math.acos(Math.min(1, Math.sin(a * r) * Math.sin(c * r) + Math.cos(a * r) * Math.cos(c * r) * Math.cos((b - d) * r))) / r };
-let zt; g.onZoom(p => { POV = p; ALT = p.altitude; clearTimeout(zt); zt = setTimeout(updateLevel, 160) });
+// throttled, not debounced: the camera keeps emitting tiny zoom events while it eases, which would starve a debounce
+let zt = null; g.onZoom(p => { POV = p; ALT = p.altitude; if (!zt) zt = setTimeout(() => { zt = null; updateLevel() }, 200) });
 let wasClose = false;
 async function updateLevel() {
   const close = ALT < 1.0; if (close !== wasClose) { wasClose = close; g.polygonCapColor(g.polygonCapColor()) }
