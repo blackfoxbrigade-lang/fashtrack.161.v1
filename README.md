@@ -4,7 +4,7 @@ A free-to-host site that tracks observable threats to democratic governance worl
 
 **Cost: $0.** GitHub Pages for hosting, GitHub Actions for scheduling, free data sources.
 
-> **Status: live.** https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/ updates every 3 hours. After each deploy, `live-check` loads the real site in Chromium (real globe.gl, software WebGL) and pushes screenshots to the `screenshots` branch. Data sources live since Dec 2026: 10 RSS feeds, GDELT knowledge-graph files, Bluesky (aggregate counts), V-Dem 2025 baseline (177 countries), NASA NOAA-21 VIIRS imagery.
+> **Status: live.** https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/ updates every 3 hours. After each deploy, `live-check` loads the real site in Chromium (real globe.gl, software WebGL) and pushes screenshots to the `screenshots` branch. Data sources live since Dec 2026: 40 RSS feeds (each verified from GitHub's runners), GDELT knowledge-graph files, Bluesky (aggregate counts), V-Dem 2025 baseline (177 countries), NASA NOAA-21 VIIRS imagery.
 
 ## How it works
 
@@ -44,6 +44,7 @@ pip install -r requirements.txt
 python -m unittest discover -s tests                      # 21 tests, standard library only
 python scripts/evaluate.py tests/headlines_tuning.txt --gate 0.95
 python scripts/evaluate.py tests/headlines_holdout.txt --gate 0.75
+python scripts/evaluate.py tests/headlines_real_tuning.txt --gate 0.90
 python scripts/validate_entities.py config/entities.json
 python scripts/sensitivity.py                             # how far events can move a score
 python -m pipeline.run --state state --out dist/data      # needs network
@@ -73,7 +74,7 @@ Profiles live in `config/entities.json`, added by pull request, validated on eve
 |---|---|
 | Live run: all RSS feeds, GDELT GKG files, Bluesky, V-Dem CSVs, GeoNames, NASA NOAA-21 imagery; real globe renders | ACLED (needs your account); GDELT search API (refuses GitHub's shared IPs, so the pipeline uses GDELT's raw files instead) |
 | 24 unit tests incl. end-to-end pipeline on fixtures | |
-| Classifier: tuning set 1.00; **blind holdout 0.81 accuracy, macro-F1 0.83, relevance recall 0.71, precision 1.00** | On real GDELT headlines precision is visibly lower than on the synthetic sets: expect some crime or foreign-policy stories to be misfiled. Rule fixes now apply retroactively to stored events each run |
+| Classifier, synthetic sets: tuning 1.00; holdout 0.81 accuracy, relevance recall 0.73. **Real headlines, blind (100 GDELT headlines, 8 relevant, labelled before scoring): relevance precision 0.67, recall 0.57.** Real regression set (77, used for tuning): 0.95 | On real GDELT headlines precision is visibly lower than on the synthetic sets: expect some crime or foreign-policy stories to be misfiled. Rule fixes now apply retroactively to stored events each run |
 | Entity safeguards, healthcheck, gazetteer matching, imagery compositing (synthetic) | The Claude second-pass against real model output |
 | 40+ browser checks: routing, panels, search, tables, escaping, stale/empty states, mobile overflow | Service worker; installing as an app on a real phone |
 

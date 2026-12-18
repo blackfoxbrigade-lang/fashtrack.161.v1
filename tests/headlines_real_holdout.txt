@@ -1,0 +1,103 @@
+# type|headline  BLIND real-headline holdout: 100 GDELT headlines from a window ~30 h before tuning (17 Dec 2026),
+# stratified (70 keyword-matched, 30 random), labelled by Claude BEFORE running the classifier on them. Scored once.
+# Labels judge whether the headline reports an observable authoritarian action; opinion pieces and ordinary crime are 'none'.
+none|Whittier man sentenced for trafficking
+none|Harry Potter premiere sees protest as demonstrators gather in Leicester Square
+none|BREAKING: Court approves multi-million dollar TPC settlement with final defendant
+none|'I grabbed the knife and stabbed him' - Schizophrenic when he stabbed stepfather 18 times, court hears
+press|Cartel violence targets another Mexican social media star
+none|Netflix blasted over 'tasteless' new drama critics say is based on 2018 hockey bus tragedy that saw 16 players on bus killed by truck
+none|Visit Yuma names winners of the 2026 Dorothy Young Electric Light Parade Winners
+none|Saudi Arabia, Qatar and Turkiye stand with Pakistan after 10 Killed in Balochistan's Pasni Attacks
+none|'Thank you so much, judge': Inmate gets two months for assaulting Cork prison officer
+none|Identity released for child killed by train in alleged murder-suicide in Glendale
+none|Inmate dies by suicide in jail
+none|Couple accused of incest, corrupting children face dozens of new charges
+none|[Wang Son-taek] Judicial independence and constitutional accountability
+none|Hezbollah supporters stage sit-in at Beirut courthouse
+none|St. Lucie County man arrested after alleged home break-in, soliciting juveniles
+none|European defence bosses 'could be assassinated by Russia as NATO invasion risk growing'
+none|Chris Henchy Arrested on DWI Suspicion After Hamptons Crash
+none|Family accepts college diploma for 22-year-old killed in Loxahatchee motorcycle crash
+none|Winnebago County Jail inmate who died named
+none|LI detective cleared of charges after being accused of hate crime, busting up black AT&T worker's SUV
+context|Progressive Faith Leaders Organize to Resist Christian Nationalism Under Trump
+none|SCVNews.com | Hart District Assistant Superintendent Elected President of California IT in Education
+none|Two Indian Nationals Arrested Over $200M Nvidia Chip Theft
+none|Martin County deputies arrest Port St. Lucie teacher on child pornography warrant as he heads to work
+none|Barren County Fiscal Court approves $134,855 in opioid settlement grants for 8 recipients
+none|"Payment of fines alone is not enough": Expert warns of health and food safety risks from mining pollution in the Mapocho River
+none|High Court dismisses US$100,000 ZimParks shooting claim
+none|NY Gov. Hochul Plans to Gut Surveillance Pricing Ban
+elections|USPS planned to comply with Trump order to withhold ballots over errors, watchdog finds
+none|Witkoff, Kushner oversee Russia-Ukraine prisoner exchange in Belarus
+none|Cache County Council unanimously votes to accept $109 million budget for 2027
+none|Three jailed over $73,000 Sydney Junction Hotel inside job
+none|Live Wildly Foundation Founder Arnie Bellini Appointed to Florida Gov.-Elect Byron Donalds' Transition Team
+none|Flock Cameras Lead to Arrest
+none|US court clears path for $2.3m 'wrongful termination' lawsuit against Pacific Seafood
+none|They'd Rather Get Robbed Than Vote Republican
+none|Woman Arrested After Attacking Shreveport Police Officer
+none|Fairfax County Arrest Leads To Federal Illegal Reentry Charge
+minorities|UK: MPs warn religious persecution is robbing children of their freedom
+none|Marietta man sentenced following $9.6 million Paycheck Protection Program fraud
+none|Folsom Prison bike program rolls on
+none|Supreme Court to Hear Trump's Appeal of $83 Million E. Jean Carroll Verdict
+none|Florida couple charged after pet raccoon kills baby at nursery
+none|Romania: Nuclearelectrica Sells RON553M Worth Of Electricity To Energy (…)
+none|NE women lawyers launch Supreme Court consortium
+none|Coweta court backlog continues to grow despite staffing gains
+none|AJK cabinet approves 55 electric buses and financial aid programme
+none|UM… AOC has new 'rationale' for packing the Supreme Court…
+none|Gov.-elect Alan Wilson publicly backs SC bill named for Logan Federico
+none|Vanessa Fotheringham murder suspect arrested in Mexico
+none|Bed-Stuy Street Redesign Modified After Residents Press Chi Ossé And DOT For Answers
+minorities|Texas Family Immigration Jail Profited From Unsafe Drinking Water, Lawsuit Says
+none|Contra Costa Man Facing 14 Charges Involving Sexual Abuse And Child Molestation Found Dead In County Jail In Martinez
+none|Arkansas Supreme Court Justice Wood resigns
+none|Olander and Margaret Banks Neighborhood Park Plan Faces Opposition
+none|Virginia man pleads guilty to selling fentanyl that killed Berkeley Springs man
+none|New Zealand seeks extradition over 2010 coal mine blast that killed 29
+none|National Catholic Reporter Names Cardinals Cupich, McElroy and Tobin 2026 'Newsmakers of the Year'
+none|Former Crescent Beach owner gets 3-year federal prison sentence in check-kiting scheme
+none|Toronto passes 1-year ban on AI data centers following concerns about electricity bills, noise, among others
+none|'19 times higher': Elon Musk's Colossus 2 AI data centre linked to rising air pollution, MIT study finds
+none|A CarolFest at Keystone - Dorchester Reporter
+none|Black Texans backed Democratic candidates in historic victories. Now they want results.
+none|Justice Rhonda Wood resigning from Arkansas Supreme Court
+none|Off-duty cop was working as a ride-hailing driver in crash that killed nurse
+none|Kalshi Turns To Supreme Court As Oklahoma Challenges Feds
+none|Florida couple is behind bars after infant was mauled to death by 'pet' raccoon
+none|How to use the Golden Emblem in Path of Exile 2
+none|1 killed in St. Tammany Parish highway crash, officials say
+minorities|US terminating deportation protections for Sudanese migrants
+none|James Dunnett jailed for knife attack outside Dartford shop
+none|Press Release News: SilberArrows Marks 15 Years Since Its Founding in Dubai
+none|11 Detained: Cancer Drugs Meant for Bulgarian Patients Diverted Abroad in €3 Million Scandal
+none|ProPublica Pushes Conspiracy Theories About GA Election Board
+none|US Supreme Court to hear Trump administration appeal of his loss in E. Jean Carroll case
+none|Electoral boundary battle heads to Alberta courtroom Feb. 22
+none|One killed as troops rescue 18 kidnap victims in Zamfara
+none|Leland Vittert Presses Bill O'Reilly on Trump's Approach to Putin and Xi
+none|Paris Club Refunds: Court Extends Order Freezing NGF's Accounts Over Alleged $100m Debt to CBN, NFIU
+press|Mexican journalist covering pro-Palestine protests faces deportation from Germany
+none|Senate nears Farm Bill vote with delays to SNAP changes
+none|Yazoo City police arrest suspect over school threat
+minorities|Possible anti-LGBTQ+ attack leaves French tourist with broken neck in Amsterdam
+none|Louisiana Public Service Commission to vote today on Meta data center power plant expansion
+none|Sentencing for Kildare man charged with child sex abuse images deferred
+none|Trump's 'stink' is driving his own voters in a surprising direction for 2028: analyst
+none|Two UN peacekeepers killed by Israeli artillery fire in southern Syria, Guterres says
+none|United Way accepting applications for emergency food and shelter grant funds
+none|Citing Want of Jurisdiction A' Court Dismisses APC's LG Chairmen Appeal against Sack
+none|Man faces deportation after sexually abusing child in Lebanon County
+none|Russian Missiles Hit Kyiv as Ukraine and Russia Conduct Largest Prisoner Swap: Peace Faces a Test
+none|Rising Sun couple killed in crash caused by falling tree
+none|Costco in Scarborough, Maine, Adds Two New Food Court Items
+none|Chaos deepens on scandal-plagued red state court as GOP-backed justice quits
+none|Adesugba Elected ACCI President, Targets West African Business Leadership
+none|New Jersey's Magazine Ban May Run Out of Constitutional Ammunition at the Supreme Court
+none|Ex-GM, son of Jpr company dupe flat buyers, accused arrested in J'khand
+none|Ayotte's nine judicial picks, including chief justice to state Supreme Court, confirmed
+none|78-year-old Georgia pilot among 2 killed in plane crash
+none|Supreme Court to Review E. Jean Carroll's Verdict Against Trump
