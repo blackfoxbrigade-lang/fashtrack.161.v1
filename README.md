@@ -64,6 +64,10 @@ Higher = more risk, 0 to 100. Five indicators: political violence, press freedom
 - **Ideology** words are descriptive tags and never change a score. One rubric applies to every movement and government.
 - **Profiles** show a documented-activity index (what has been reported in 90 days), explicitly not guilt or intent.
 
+## Local AI pass (free)
+
+Each hourly run loads `MoritzLaurer/deberta-v3-base-zeroshot-v2.0` (MIT licence) on GitHub's CPU and scores politically worded headlines the rules missed against six plain-English hypotheses (`pipeline/nli.py`). It is **add-only**: it never overrules a rule, and adds a headline only at ≥ 99% confidence. As a veto it removed more correct stories than wrong ones, so that role is off. Raw scores for every labelled set: `eval-nli` workflow; thresholds: `scripts/tune_nli.py` (tuning sets only).
+
 ## Reviewed profiles
 
 Profiles live in `config/entities.json`, added by pull request, validated on every build. A strict whitelist rejects any address, phone, email or ID-number field or text. Each needs sources, a named reviewer and a date; people need a public role and are limited to office holders, candidates and public figures. The pipeline suggests organisations (never people) to a review queue; nothing is published without review. See `docs/ENTITY_SCHEMA.md` and `docs/EDITORIAL_POLICY.md`.
@@ -74,6 +78,7 @@ Profiles live in `config/entities.json`, added by pull request, validated on eve
 |---|---|
 | Live run: all RSS feeds, GDELT GKG files, Bluesky, V-Dem CSVs, GeoNames, NASA NOAA-21 imagery; real globe renders | ACLED (needs your account); GDELT search API (refuses GitHub's shared IPs, so the pipeline uses GDELT's raw files instead) |
 | 24 unit tests incl. end-to-end pipeline on fixtures | |
+| **Blind set #2 (150 overnight GDELT headlines, 19 relevant, labelled before scoring):** headline-only rules found 1 of 19 (most misses name no country in the headline; GDELT's article location now supplies it). Ignoring country: rules relevance F1 0.33 (P 0.45, R 0.26); with the local AI pass F1 0.40 (P 0.44, R 0.37). Larger open models were too slow on free CPUs (<1 headline/s). |
 | Classifier, synthetic sets: tuning 1.00; holdout 0.81 accuracy, relevance recall 0.73. **Real headlines, blind (100 GDELT headlines, 8 relevant, labelled before scoring): relevance precision 0.67, recall 0.57.** Real regression set (77, used for tuning): 0.95 | On real GDELT headlines precision is visibly lower than on the synthetic sets: expect some crime or foreign-policy stories to be misfiled. Rule fixes now apply retroactively to stored events each run |
 | Entity safeguards, healthcheck, gazetteer matching, imagery compositing (synthetic) | The Claude second-pass against real model output |
 | 40+ browser checks: routing, panels, search, tables, escaping, stale/empty states, mobile overflow | Service worker; installing as an app on a real phone |
