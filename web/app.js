@@ -599,7 +599,7 @@ function apply(r) {
   if (o["data/entities.json"]) D.ent = o["data/entities.json"].entities || [];
   if (o["data/meta.json"]) D.meta = o["data/meta.json"];
   D.act = o["data/activity.json"] || null; D.soc = o["data/social.json"] || null;
-  D.corr = o["data/corrections.json"] || null; D.cov = o["data/coverage.json"] || null;
+  D.corr = o["data/corrections.json"] || null; D.cov = o["data/coverage.json"] || null; D.lang = o["data/languages.json"] || null;
   if (o["imagery/meta.json"]) D.img = o["imagery/meta.json"]; if (o["site.json"]) D.site = o["site.json"];
   PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
   REL.cur = r.rel; if (r.rel && !r.bad.length) REL.last_ok = r.rel;
@@ -722,7 +722,7 @@ function stories() {
   $("#chips").innerHTML = types.map(t => `<button class="${t === nf ? "on" : ""}" data-t="${esc(t)}">${esc(TYPE[t] || t)}</button>`).join("") +
     `<select class="sel" id="nsel" aria-label="Country"><option value="">All countries</option>${ids.map(i => `<option value="${esc(i)}" ${i === nc ? "selected" : ""}>${esc(cname(i))}</option>`).join("")}</select>` +
     `<select class="sel" id="nso" aria-label="Sort"><option value="new" ${nsort === "new" ? "selected" : ""}>Newest</option><option value="top" ${nsort === "top" ? "selected" : ""}>Most reported</option></select>` +
-    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator:, place:, after:, before:, outlets: (minimum independent outlets), source:. <span id="newscount"></span></span>`;
+    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar). <span id="newscount"></span></span>`;
   $$("#chips button").forEach(b => b.onclick = () => { nf = b.dataset.t; stories() });
   $("#nsel").onchange = e => { nc = e.target.value; stories() }; $("#nso").onchange = e => { nsort = e.target.value; stories() };
   $("#newsq").oninput = e => { nq = e.target.value; list(); };
@@ -730,20 +730,20 @@ function stories() {
   function list() {
     // filter syntax: free text plus country:Canada indicator:press place:Ontario after:2026-12-01 before:2026-12-31 outlets:2
     const f = { text: [] };
-    for (const tok of nq.match(/\w+:"[^"]+"|\S+/g) || []) { const m = tok.match(/^(country|indicator|type|place|province|city|after|before|outlets|source):(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].replace(/^"|"$/g, "").toLowerCase(); else f.text.push(tok.toLowerCase()) }
+    for (const tok of nq.match(/\w+:"[^"]+"|\S+/g) || []) { const m = tok.match(/^(country|indicator|type|place|province|city|after|before|outlets|source|lang):(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].replace(/^"|"$/g, "").toLowerCase(); else f.text.push(tok.toLowerCase()) }
     const ctry = f.country && (Object.keys(NAME).find(id => id.toLowerCase() === f.country || NAME[id].toLowerCase() === f.country) || Object.keys(NAME).find(id => NAME[id].toLowerCase().startsWith(f.country)));
     const pl = f.place || f.province || f.city, after = f.after ? Date.parse(f.after) / 1000 : 0, before = f.before ? Date.parse(f.before) / 1000 + 86400 : Infinity;
     let l = D.ev.filter(e => (nf === "All" || e.type === nf) && (!nc || e.iso3.includes(nc)) && f.text.every(t => e.title.toLowerCase().includes(t))
       && (!ctry || e.iso3.includes(ctry)) && (!(f.indicator || f.type) || (TYPE[e.type] || e.type).toLowerCase().startsWith(f.indicator || f.type) || e.type.startsWith(f.indicator || f.type) || (e.tags || []).some(t => t.startsWith(f.indicator || f.type) || (XTAG[t] || "").toLowerCase().startsWith(f.indicator || f.type)) || ((f.indicator || f.type) === "recovery" && e.recovery))
       && (!pl || (e.places || []).some(p => ((PL[p] && PL[p].name) || (ALLP[p] && ALLP[p].n) || "").toLowerCase().startsWith(pl))) && e.ts >= after && e.ts < before
-      && (!f.outlets || e.n_src >= +f.outlets) && (!f.source || (e.source || "").toLowerCase().includes(f.source)));
+      && (!f.outlets || e.n_src >= +f.outlets) && (!f.lang || (e.lang || "en") === f.lang) && (!f.source || (e.source || "").toLowerCase().includes(f.source)));
     if (f.country && !ctry) l = [];
     if (nsort === "top") l = l.slice().sort((a, b) => (b.n_src * 3 + b.sev) - (a.n_src * 3 + a.sev) || b.ts - a.ts);
     let day = "", h = "";
     l.forEach(e => {
       const d = new Date(e.ts * 1000).toISOString().slice(0, 10); if (nsort === "new" && d !== day) { day = d; h += `<div class="day">${d}</div>` }
       const where = [...(e.places || []).filter(p => PL[p] && PL[p].kind === "city").map(p => PL[p].name), ...e.iso3.map(cname)].join(", ");
-      h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> ${e.recovery ? `<span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span> ` : ""}<span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
+      h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> ${e.recovery ? `<span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span> ` : ""}${e.lang ? `<span class="tag" title="Classified by a multilingual model">${esc(e.lang.toUpperCase())} · machine-classified${D.lang && !(D.lang.scored || []).includes(e.lang) ? ", not yet in scores" : ""}</span> ` : ""}<span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
     });
     $("#stories").innerHTML = h || `<p class="meta">No stories match.</p>`;
     const nc2 = $("#newscount"); if (nc2) nc2.textContent = l.length + " of " + D.ev.length + " stories shown.";
@@ -755,7 +755,7 @@ function dataPage() {
   const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
     ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
     ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
-    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"], ["#/review", "Profile review queue: organisation drafts awaiting the owner's approval"],
+    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"], ["data/languages.json", "Languages: which are scored, and the automated evidence for each"], ["#/review", "Profile review queue: organisation drafts awaiting the owner's approval"],
     ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
   $("#dl").innerHTML = files.map(f => `<a href="${esc(f[0])}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("");
   const rel = REL.cur, src = D.meta ? D.meta.sources : [];

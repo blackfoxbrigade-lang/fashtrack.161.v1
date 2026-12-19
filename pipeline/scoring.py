@@ -29,7 +29,8 @@ def compute(events, baseline, now, cfg):
     min_ev, min_src = cfg.get("min_events_no_baseline", 3), cfg.get("min_sources_no_baseline", 2)
     ws, cnt, srcs, watch, multi = {}, {}, {}, {}, {}
     for e in events:
-        if e["type"] not in IND or e["ts"] < now - win * 86400 or e.get("recovery"):
+        langs = cfg.get("languages_enabled", ["en"])
+        if e["type"] not in IND or e["ts"] < now - win * 86400 or e.get("recovery") or (e.get("lang") and e["lang"] not in langs):
             continue        # recovery news (prisoners freed, bans struck down) is counted separately, never as deterioration
         w = ev_weight(e, now, hl) / len(e["iso3"])
         for c in e["iso3"]:
@@ -83,7 +84,8 @@ def local_pressure(events, now, cfg, place_id):
     """Sub-national 'local pressure' 0..100 from events tagged to a place. No expert baseline exists below country level,
     so this is event pressure only and is always shown next to the country's own score."""
     win, hl, K = cfg["window_days"], cfg["half_life_days"], cfg.get("local_k", 8)
-    sel = [e for e in events if place_id in e.get("places", []) and e["type"] in IND and e["ts"] >= now - win * 86400 and not e.get("recovery")]
+    sel = [e for e in events if place_id in e.get("places", []) and e["type"] in IND and e["ts"] >= now - win * 86400 and not e.get("recovery")
+           and not (e.get("lang") and e["lang"] not in cfg.get("languages_enabled", ["en"]))]
     ws = sorted((ev_weight(e, now, hl) for e in sel), reverse=True)
     raw = sum(w / math.sqrt(k) for k, w in enumerate(ws, 1))
     srcs = set(d for e in sel for d in e.get("domains", []))

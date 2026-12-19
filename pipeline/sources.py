@@ -108,6 +108,8 @@ def fetch_rss(feeds, now, max_age_days=3, workers=12, cache=None, health_state=N
                     it = {"title": x["title"], "url": url, "ts": min(ts, now), "source": domain(url) or f["name"], "origin": "rss"}
                     if f.get("geo"):
                         it["geo"] = f["geo"]          # local outlet: its default country/province/city
+                    if f.get("lang", "en") != "en":
+                        it["lang"] = f["lang"]        # non-English: classified by the multilingual model only
                     got.append(it)
             h["ok"], h["count"] = True, len(got)
         except NotModified:

@@ -9,7 +9,7 @@ import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
-from . import archive, classify, coverage, entities, exports, geo, indicators, legislation, models, nli, release, scoring, sources
+from . import archive, classify, coverage, entities, exports, geo, indicators, languages, legislation, models, nli, release, scoring, sources
 from . import baseline as bl
 from .countries import NAMES, find_countries
 from .store import Store
@@ -132,7 +132,7 @@ def run(args):
     if scorer:
         add_only = nli_cfg.get("confirm", 0) <= 0 and nli_cfg.get("retype", 1.01) > 1
         todo = [e for e in new_events if e["type"] not in ("drop", "unreviewed") and not e.get("llm") and e["origin"] != "acled"
-                and (e["type"] == "candidate" or not add_only)]      # add-only: rule hits never need the model
+                and not e.get("lang") and (e["type"] == "candidate" or not add_only)]      # add-only: rule hits never need the model
         # candidates the last run had no time for come first in the queue (at most 36 hours old)
         bl_path = os.path.join(args.state, "nli_backlog.json")
         backlog = [e for e in load_json(bl_path, []) if e["ts"] >= now - 36 * 3600]
@@ -157,6 +157,23 @@ def run(args):
         nli_n = len(judged_nli)
         nli_stats.update({"accepted": nli_kept, "carried_over": len(left), "from_backlog": len(backlog), "version": getattr(scorer, "version", None)})
         log(f"nli: {nli_stats}")
+        # non-English candidates: a separate multilingual model, its own time budget and threshold
+        foreign = [e for e in new_events if e.get("lang") and e["type"] == "candidate"]
+        if foreign and nli_cfg.get("multilingual_model"):
+            ml = nli.load_scorer({**nli_cfg, "model": nli_cfg["multilingual_model"]})
+            if ml:
+                cap_ml = nli_cfg.get("ml_max_per_run", 250)
+                judged_ml, ml_stats = nli.run_pass(ml, foreign[:cap_ml], {"time_budget_s": nli_cfg.get("ml_time_budget_s", 150)}, cache, now)
+                ml_kept = 0
+                for e, sc_ in judged_ml:
+                    verdict = nli.decide(None, sc_, {**nli_cfg, "add": nli_cfg.get("ml_add", 0.97)})
+                    e["nli"] = round(max(sc_.values()), 3)
+                    e["type"] = verdict or "drop"
+                    ml_kept += bool(verdict)
+                ml_stats.pop("left", None)
+                nli_stats["multilingual"] = {**ml_stats, "accepted": ml_kept, "skipped": max(0, len(foreign) - cap_ml), "version": getattr(ml, "version", None)}
+                log(f"nli multilingual: {nli_stats['multilingual']}")
+                save_json(cache_path, cache)
     for e in new_events:
         if e["type"] == "candidate":
             e["type"] = "drop"
@@ -195,7 +212,9 @@ def run(args):
     # descriptive tags and recovery signals, recomputed from each stored headline every run (never scored)
     for e in st.events:
         e["tags"], e["recovery"] = indicators.tag(classify.strip_site_suffix(e["title"]))
-    sc = cfg["scoring"]
+    # non-English stories enter scores only for languages that pass the automated evidence gate (pipeline/languages.py)
+    lang_gate = languages.gate(st.events, now, cfg.get("languages", {}))
+    sc = {**cfg["scoring"], "languages_enabled": languages.enabled(lang_gate, cfg.get("languages", {}))}
     scores = scoring.compute(st.events, base, now, sc)
     extra = indicators.country_summary(st.events, now, sc["window_days"])
     for c, s in scores.items():
@@ -237,7 +256,7 @@ def run(args):
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
                    "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", []),
                    "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None),
-                   "tags": e.get("tags", []), "recovery": e.get("recovery")} for e in pub]
+                   "tags": e.get("tags", []), "recovery": e.get("recovery"), **({"lang": e["lang"]} if e.get("lang") else {})} for e in pub]
 
     out = args.out
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})
@@ -349,6 +368,12 @@ def run(args):
     save_json(os.path.join(out, "review_candidates.json"), {"generated": gen, "note": "Organisations that recur in recent headlines. "
               "Drafts only: a profile is published only after the repository owner approves it (docs/EDITORIAL_POLICY.md).",
               "candidates": entities.draft_profiles(cands, st.events)})
+    save_json(os.path.join(out, "languages.json"), {"generated": gen, "scored": sc["languages_enabled"], "gate": lang_gate,
+              "rule": f"A language is scored once at least {cfg.get('languages', {}).get('min_events', 40)} of its kept stories in 30 days exist "
+                      f"and at least {int(100 * cfg.get('languages', {}).get('min_corroborated', 0.5))}% have an English-language story on the same "
+                      "country and indicator within 3 days.",
+              "note": "Non-English stories are classified by a multilingual model and shown with their language; until their language passes the gate "
+                      "they do not change any score."})
     # public corrections log (config/corrections.json, maintained by hand through pull requests)
     corr = load_json(args.corrections, [])
     save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})

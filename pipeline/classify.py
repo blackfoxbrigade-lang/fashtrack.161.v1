@@ -211,6 +211,8 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
     candidates=True (AI pass on): politically worded headlines no rule matched come back typed 'candidate'
     for the model to judge, and a GDELT article's own location can supply the country."""
     title = item["title"]
+    if item.get("lang", "en") != "en":
+        return classify_foreign(item, gaz, candidates)
     if not str(item.get("url", "")).startswith(("http://", "https://")):
         return None
     rt = strip_site_suffix(title)      # judge the headline, not the publisher name appended to it
@@ -341,3 +343,57 @@ def _join(title, keep):
     m = SITE_SEP.search(rest)
     out.append(rest[: m.start()] if m else rest)
     return "".join(out).strip()
+
+
+# ---------- non-English headlines: multilingual country names + a political-vocabulary prefilter; the model decides ----------
+import json as _json  # noqa: E402
+import os as _os  # noqa: E402
+import unicodedata as _ud  # noqa: E402
+
+_fold = lambda s: "".join(c for c in _ud.normalize("NFKD", s) if not _ud.combining(c)).lower()
+try:
+    with open(_os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "config", "country_names_i18n.json"), encoding="utf-8") as _f:
+        _I18N = _json.load(_f)["names"]
+except (OSError, ValueError, KeyError):
+    _I18N = {}
+_I18N_RX = {lang: (re.compile(r"(?<!\w)(?:" + "|".join(re.escape(_fold(n)) for n in sorted(m, key=len, reverse=True)) + r")(?!\w)"), {_fold(n): c for n, c in m.items()})
+            for lang, m in _I18N.items() if m}
+VOCAB = {  # stems that make a headline worth the model's time (prefilter only; never a verdict)
+    "fr": r"arret|interpel|detenu|detention|prison|condamn|journalist|press|medias?|manifest|protest|opposant|opposition|election|scrutin|vote|tribunal|justice|juge|cour |police|repression|censur|coup d|junte|droits|minorit|migrant|refugi|expuls|militant|activist|dissident|torture|disparu|enlev|interdit",
+    "es": r"arrest|detenid|detencion|carcel|prision|condena|periodist|prensa|medios|protesta|manifestant|opositor|oposicion|eleccion|elector|voto|tribunal|justicia|juez|corte|policia|represion|censur|golpe|junta|derechos|minori|migrant|refugiad|deport|activist|disident|tortura|desaparecid|secuestr|prohib",
+    "pt": r"pres[oa]s?|prisao|detid|detencao|condena|jornalist|imprensa|midia|protesto|manifestant|oposicao|opositor|eleica|eleitor|voto|tribunal|justica|juiz|policia|repressao|censura|golpe|direitos|minori|migrant|refugiad|deport|ativist|dissident|tortura|desaparecid|sequestr|proib",
+    "de": r"festgenommen|festnahme|verhaftet|haft|gefangnis|verurteil|journalist|presse|medien|protest|demonstr|opposition|wahl|abstimmung|gericht|justiz|richter|polizei|repression|zensur|putsch|junta|rechte|minderheit|migrant|fluchtling|abschieb|aktivist|dissident|folter|verschwund|entfuhr|verbot",
+    "ar": r"اعتقال|معتقل|احتجاز|سجن|حكم|صحفي|صحافة|إعلام|احتجاج|تظاهر|متظاهر|معارض|انتخاب|اقتراع|محكمة|قضاء|قاض|شرطة|قمع|رقابة|انقلاب|حقوق|أقلي|مهاجر|لاجئ|ترحيل|ناشط|تعذيب|اختفاء|اختطاف|حظر",
+}
+_VOCAB_RX = {k: re.compile(v) for k, v in VOCAB.items()}
+
+
+def countries_i18n(title, lang):
+    rx = _I18N_RX.get(lang)
+    if not rx:
+        return []
+    t, out = _fold(title), []
+    for m in rx[0].finditer(t):
+        c = rx[1].get(m.group(0))
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
+def classify_foreign(item, gaz=None, candidates=False):
+    """Non-English headline: a candidate for the multilingual model if it names a country (or comes from a local outlet)
+    and uses political vocabulary. English rules never run on it. Returns None or a 'candidate' event."""
+    title, lang = item["title"], item.get("lang")
+    if not candidates or not str(item.get("url", "")).startswith(("http://", "https://")):
+        return None
+    if not _VOCAB_RX.get(lang) or not _VOCAB_RX[lang].search(_fold(title) if lang != "ar" else title):
+        return None
+    codes = countries_i18n(title, lang)
+    cfrom = "headline" if codes else None
+    if not codes and item.get("geo", {}).get("iso3"):
+        codes, cfrom = [item["geo"]["iso3"]], "outlet"
+    if not codes or len(codes) > 3:
+        return None
+    return {"id": item.get("id") or sha(item["url"]), "ts": item["ts"], "iso3": codes[:2], "type": "candidate", "rule": None, "sev": 1, "title": title,
+            "url": item["url"], "source": item["source"], "domains": [domain(item["url"]) or item["source"]], "ideo": [], "publish": item.get("publish", True),
+            "origin": item.get("origin", ""), "cfrom": cfrom, "lang": lang, "n_override": 0, **({"geo": item["geo"]} if item.get("geo") else {})}

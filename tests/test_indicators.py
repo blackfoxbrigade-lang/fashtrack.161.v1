@@ -35,3 +35,26 @@ class IndicatorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LanguageTest(unittest.TestCase):
+    def test_foreign_headlines_need_country_and_vocabulary(self):
+        from pipeline import classify
+        ev = classify.classify({"title": "Tunisie : un journaliste condamné à deux ans de prison", "url": "https://x.example/1", "ts": NOW, "source": "x", "lang": "fr"}, candidates=True)
+        self.assertEqual((ev["type"], ev["iso3"], ev["lang"]), ("candidate", ["TUN"], "fr"))
+        self.assertIsNone(classify.classify({"title": "Le PSG remporte le match", "url": "https://x.example/2", "ts": NOW, "source": "x", "lang": "fr"}, candidates=True))
+        self.assertIsNone(classify.classify({"title": "Tunisie : journaliste condamné", "url": "https://x.example/3", "ts": NOW, "source": "x", "lang": "fr"}, candidates=False))
+
+    def test_gate_and_scoring_exclusion(self):
+        from pipeline import languages
+        eng = [{"id": f"e{i}", "ts": NOW - i * 3600, "iso3": ["TUN"], "type": "press"} for i in range(3)]
+        fr = [{"id": f"f{i}", "ts": NOW - i * 3600, "iso3": ["TUN"], "type": "press", "lang": "fr"} for i in range(50)]
+        g = languages.gate(eng + fr, NOW, {"min_events": 40, "min_corroborated": 0.5})
+        self.assertTrue(g["fr"]["enabled"])
+        self.assertEqual(languages.enabled(g, {"score": "auto"}), ["en", "fr"])
+        g2 = languages.gate(fr, NOW, {"min_events": 40, "min_corroborated": 0.5})
+        self.assertFalse(g2["fr"]["enabled"])
+        cfg = {"window_days": 30, "half_life_days": 10, "pressure_k": 5, "adjust_max_points": 25, "languages_enabled": ["en"]}
+        ev = {**fr[0], "sev": 2, "domains": ["a.fr"], "title": "x", "url": "https://a.fr/x"}
+        self.assertEqual(scoring.compute([ev], {"TUN": {i: 60 for i in scoring.IND}}, NOW, cfg)["TUN"]["adjustment"], 0)
+        self.assertGreater(scoring.compute([ev], {"TUN": {i: 60 for i in scoring.IND}}, NOW, {**cfg, "languages_enabled": ["en", "fr"]})["TUN"]["adjustment"], 0)

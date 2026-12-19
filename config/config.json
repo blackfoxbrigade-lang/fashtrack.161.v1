@@ -995,6 +995,100 @@
     {
       "name": "ReliefWeb updates",
       "url": "https://reliefweb.int/updates/rss.xml"
+    },
+    {
+      "name": "Le Monde International",
+      "url": "https://www.lemonde.fr/international/rss_full.xml",
+      "lang": "fr"
+    },
+    {
+      "name": "RFI Afrique",
+      "url": "https://www.rfi.fr/fr/afrique/rss",
+      "lang": "fr"
+    },
+    {
+      "name": "Radio-Canada International",
+      "url": "https://ici.radio-canada.ca/rss/96",
+      "lang": "fr"
+    },
+    {
+      "name": "Jeune Afrique",
+      "url": "https://www.jeuneafrique.com/feed/",
+      "lang": "fr"
+    },
+    {
+      "name": "France 24 Afrique",
+      "url": "https://www.france24.com/fr/afrique/rss",
+      "lang": "fr"
+    },
+    {
+      "name": "BBC Mundo",
+      "url": "https://feeds.bbci.co.uk/mundo/rss.xml",
+      "lang": "es"
+    },
+    {
+      "name": "El País América",
+      "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/america/portada",
+      "lang": "es"
+    },
+    {
+      "name": "Confidencial",
+      "url": "https://confidencial.digital/feed/",
+      "lang": "es",
+      "geo": {
+        "iso3": "NIC"
+      }
+    },
+    {
+      "name": "La Silla Vacía",
+      "url": "https://www.lasillavacia.com/feed/",
+      "lang": "es",
+      "geo": {
+        "iso3": "COL"
+      }
+    },
+    {
+      "name": "BBC News Brasil",
+      "url": "https://feeds.bbci.co.uk/portuguese/rss.xml",
+      "lang": "pt"
+    },
+    {
+      "name": "Agência Pública",
+      "url": "https://apublica.org/feed/",
+      "lang": "pt",
+      "geo": {
+        "iso3": "BRA"
+      }
+    },
+    {
+      "name": "Folha Mundo",
+      "url": "https://feeds.folha.uol.com.br/mundo/rss091.xml",
+      "lang": "pt"
+    },
+    {
+      "name": "DW Deutsch",
+      "url": "https://rss.dw.com/xml/rss-de-all",
+      "lang": "de"
+    },
+    {
+      "name": "tagesschau Ausland",
+      "url": "https://www.tagesschau.de/ausland/index~rss2.xml",
+      "lang": "de"
+    },
+    {
+      "name": "BBC Arabic",
+      "url": "https://feeds.bbci.co.uk/arabic/rss.xml",
+      "lang": "ar"
+    },
+    {
+      "name": "France 24 Arabic",
+      "url": "https://www.france24.com/ar/rss",
+      "lang": "ar"
+    },
+    {
+      "name": "DW Arabic",
+      "url": "https://rss.dw.com/xml/rss-ar-all",
+      "lang": "ar"
     }
   ],
   "gdelt": {
@@ -1093,7 +1187,11 @@
     "time_budget_s": 240,
     "max_per_run": 500,
     "threads": "auto",
-    "quantize": false
+    "quantize": false,
+    "multilingual_model": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+    "ml_add": 0.97,
+    "ml_time_budget_s": 150,
+    "ml_max_per_run": 250
   },
   "legislation": {
     "enabled": true,
@@ -1104,5 +1202,11 @@
     "CA-federal": {
       "url": "https://www.parl.ca/legisinfo/en/bills/json"
     }
+  },
+  "languages": {
+    "score": "auto",
+    "min_events": 40,
+    "min_corroborated": 0.5,
+    "window_days": 30
   }
 }

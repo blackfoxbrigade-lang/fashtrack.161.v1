@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.2.0 — 19 Dec 2026
+
+**Profiles with one-click approval.** The pipeline drafts organisation profiles (name, country, the headlines that
+mention it; never people, never ideology or claims) into a review queue (`#/review`). The repository owner approves a
+draft by submitting a prefilled GitHub issue; the `approve-profile` workflow accepts only the owner's issues, validates
+the JSON against the strict schema, records the reviewer, date and issue link, publishes and redeploys.
+
+**Geography measured automatically.** Every run compares the country taken from each headline with the location
+GDELT's full-text geocoder found in the article (`data/coverage.json`, `geo_agreement`). A generated-headline stress
+test (3,000 cases, CI gate) led to fixes: recognised place names are masked before country detection ("British
+Columbia" is not Britain), big cities imply a country only without a sizeable namesake abroad ("Valencia" abstains),
+and unknown towns fall back to their stated province. Wrong answers: 19 % → 4 % for shared names, 6 % → 1 % for
+province names, 2 % → 0 % for qualified places.
+
+**Legislative monitor (pilot: Canada).** Federal bills whose titles touch civil liberties, from LEGISinfo every 6
+hours, with official status, WWAM stage, subjects, dates, sponsor and links (`#/legislation`, `data/legislation.json`).
+Descriptive only, never scored; proposed bills are never treated as law.
+
+**Non-English stories.** 17 French, Spanish, Portuguese, German and Arabic feeds; multilingual country names; a
+multilingual zero-shot model; an automated per-language evidence gate before any language affects scores
+(`docs/LANGUAGES.md`). 170 feeds in total.
+
+**Expanded indicators and recovery.** Ten descriptive tags with written criteria (surveillance, assembly, labour,
+emergency powers, academic freedom, civil society, judicial independence, censorship, politicised security forces,
+institutional capture) and democratic-recovery signals split into implemented and announced (`docs/INDICATORS.md`).
+Never scored. **Methodology 1.3:** recovery news ("court strikes down protest ban") no longer counts as deterioration.
+
 ## 1.1.0 — 19 Dec 2026
 
 Reliability repairs after external review (ChatGPT, 19 Dec), plus the first pieces of the scientific-validity work.
