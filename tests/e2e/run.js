@@ -2,12 +2,13 @@
 // Serves siteDir, stubs the CDN libraries, drives the UI in headless Chromium and reports PASS/FAIL.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
-const { D3, DATAMAPS, GLOBE } = require("./stubs");
+const { GLOBE } = require("./stubs");
 const [site, shots] = [process.argv[2], process.argv[3] || "."];
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".csv": "text/csv", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".png": "image/png" };
 const srv = http.createServer((q, r) => {
   let p = path.join(site, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html";
   fs.readFile(p, (e, b) => {
+    if (/vendor\/globe\.gl/.test(p)) { r.writeHead(200, { "Content-Type": "text/javascript" }); r.end(GLOBE); return; }   // WebGL library replaced by a recording stub
     if (e) { r.writeHead(404); r.end(); return; }
     // the CDN libraries are replaced by stubs here, so their integrity hashes cannot match: strip them (test server only;
     // tests/e2e/live.js checks the real site with integrity enforced)
@@ -16,17 +17,26 @@ const srv = http.createServer((q, r) => {
   });
 });
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
+// Serve a modified but internally consistent release: changed files plus a manifest whose checksums match them.
+// (A changed file without a matching manifest is rejected by the app, which is tested separately.)
+const crypto = require("crypto"), sha = b => crypto.createHash("sha256").update(b).digest("hex");
+let relN = 0;
+async function release(page, mods) {
+  const bodies = {}, n = ++relN;
+  for (const [u, f] of Object.entries(mods)) { let j0 = {}; try { j0 = JSON.parse(fs.readFileSync(path.join(site, u), "utf8")) } catch (e) { } bodies[u] = JSON.stringify(f(j0)) }
+  const relRe = /data\/release\.json/, res = Object.keys(bodies).map(u => new RegExp(u.replace(/[./]/g, "\\$&") + "(\\?|$)"));
+  await page.route(relRe, r => { const m = JSON.parse(fs.readFileSync(path.join(site, "data/release.json"), "utf8")); m.release_id += "-test" + n;
+    for (const u in bodies) m.datasets[u] = Object.assign({}, m.datasets[u] || { required: false }, { sha256: sha(bodies[u]), bytes: Buffer.byteLength(bodies[u]) });
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(m) }) });
+  for (const [i, u] of Object.keys(bodies).entries()) await page.route(res[i], r => r.fulfill({ contentType: "application/json", body: bodies[u] }));
+  return async () => { await page.unroute(relRe); for (const re of res) await page.unroute(re) };
+}
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = "http://localhost:" + srv.address().port + "/";
   const br = await chromium.launch();
   const ctx = await br.newContext({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 1, serviceWorkers: "block" });
-  await ctx.route(/^https?:\/\/(?!localhost)/, r => {
-    const u = r.request().url();
-    if (/d3(\.min)?\.js/.test(u)) return r.fulfill({ contentType: "text/javascript", body: D3 });
-    if (/datamaps/.test(u)) return r.fulfill({ contentType: "text/javascript", body: DATAMAPS });
-    if (/globe\.gl/.test(u)) return r.fulfill({ contentType: "text/javascript", body: GLOBE });
-    return r.abort();
-  });
+  await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());   // the site must not need any other host to work
+
   const pg = await ctx.newPage(), errs = [];
   pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
   const txt = s => pg.locator(s).innerText();
@@ -39,12 +49,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   ok((await pg.locator("#panel svg rect").count()) >= 1, "activity chart on home panel");
   ok((await pg.evaluate(() => document.querySelector("#gl").dataset.globeStub)) === "1", "globe stub attached");
   ok(await pg.locator("#lbtn").isVisible() && await pg.locator("#legend").isVisible() && (await pg.locator("#imgnote").count()) === 1, "map controls survive globe start-up");
-  ok((await pg.evaluate(() => (window.__globe.calls.polygonsData || [[]])[0].length)) === 5, "5 country polygons (Antarctica excluded)");
+  const nWorld = await pg.evaluate(() => (window.__globe.calls.polygonsData || [[]])[0].length);
+  ok(nWorld >= 170, "country polygons from the self-hosted geo/world.json, Antarctica excluded (" + nWorld + ")");
   await pg.screenshot({ path: shots + "/desktop-home.png" });
 
   await hash("#/c/PAK");
   let t = await txt("#panel");
-  ok(/Pakistan/.test(t) && /How this score is built/.test(t) && /Things to watch/.test(t), "country panel via hash route");
+  ok(/Pakistan/.test(t) && /Things to watch/.test(t), "country panel via hash route");
+  await pg.click('.tabs button[data-t="Explain"]'); t = await txt("#panel");
+  ok(/How this score is built/.test(t) && /Methodology/.test(t) && /Indicator/.test(t), "Explain tab shows the score breakdown");
+  ok(/Observed since|Change/.test(t) || /Observed since/.test(await txt("#panel .score")), "trend text states the real observation period");
   ok(await pg.locator(".bc a").first().isVisible(), "breadcrumb has a link home");
   await pg.click('.tabs button[data-t="Places"]');
   ok(/Punjab/.test(await txt("#panel")) && /Lahore/.test(await txt("#panel")), "Places tab lists province and city");
@@ -90,13 +104,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.fill("#q", "pak"); ok((await pg.locator("#res button").count()) >= 1, "search finds country");
   await hash("#/c/ZZZ"); ok((await txt("#panel")).includes("Global overview"), "unknown route falls back home");
 
-  // hostile data must render inert
+  // hostile data must render inert (no manifest, so the unverified fallback path is exercised too)
+  await pg.route(/data\/release\.json/, r => r.fulfill({ status: 404, body: "" }));
   await pg.route("**/data/events.json", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ generated: "2026-12-18T00:00:00+00:00", events: [{ id: "x", ts: Math.floor(Date.now() / 1000), iso3: ["PAK"], places: [], type: "press", sev: 2, title: "<img src=x onerror=window.__xss=1> journalists", url: "javascript:window.__xss=1", source: "<b>evil</b>", n_src: 1, ideo: [] }] }) }));
   await pg.goto("about:blank"); await pg.goto(base + "#/news"); await pg.waitForSelector(".story");
   ok(/img src=x/.test(await txt(".story h4")), "hostile headline shown as literal text");
   ok(!(await pg.evaluate(() => window.__xss)) && (await pg.locator(".story img").count()) === 0, "markup in headline is escaped");
   ok((await pg.getAttribute(".story h4 a", "href")) === "#", "javascript: URL neutralised");
-  await pg.unroute("**/data/events.json");
+  await pg.unroute("**/data/events.json"); await pg.unroute(/data\/release\.json/);
 
   // zoom levels: country -> province -> city, driven through the globe's zoom callback
   await pg.goto("about:blank"); await pg.goto(base + "#/map"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(1200);
@@ -121,7 +136,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await hash("#/p/" + encodeURIComponent("a:PAK.04")); await pg.waitForTimeout(400);
   ok(/Punjab/.test(await txt("#panel h2")) && /Cities and towns/.test(await txt("#panel")), "province panel lists its cities");
   await zoom(25, 20, 2.4); await pg.waitForTimeout(700);
-  ok((await lastPolys()) === 5 && /World/.test(await txt("#zoomlvl")), "zooming out removes province layer");
+  ok((await lastPolys()) === nWorld && /World/.test(await txt("#zoomlvl")), "zooming out removes province layer");
   // search covers every province and large city
   await hash("#/map"); await pg.fill("#q", "faisal"); await pg.waitForTimeout(600);
   ok(/Faisalabad/.test(await txt("#res")), "search finds a city from the global place index");
@@ -132,57 +147,47 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   const feedHref = await pg.getAttribute('#panel a[href^="feeds/"]', "href");
   ok(feedHref === "feeds/PAK.xml" && (await pg.request.get(base + feedHref)).ok(), "country Atom feed linked and served");
 
-  // labelling page: keyboard labels, verdict shown after choosing, stats, export
-  const lp = await ctx.newPage(); const lerr = [];
-  lp.on("pageerror", e => lerr.push(e.message));
-  await lp.goto(base + "label.html"); await lp.waitForSelector(".hl a");
-  const first = await lp.locator(".hl").innerText();
-  ok(!(await lp.locator("#v").innerText()), "pipeline verdict hidden before labelling");
-  await lp.keyboard.press("2"); await lp.waitForTimeout(150);
-  ok(/Pipeline said/.test(await lp.locator("#v").innerText()), "verdict revealed after labelling");
-  await lp.waitForTimeout(600);
-  ok((await lp.locator(".hl").innerText()) !== first, "next headline shown");
-  await lp.keyboard.press("7"); await lp.waitForTimeout(700);
-  ok(/2 labelled/.test(await lp.locator("#count").innerText()), "label count: " + await lp.locator("#count").innerText());
-  ok(/%|–/.test(await lp.locator("#P").innerText()), "precision computed");
-  const [dl] = await Promise.all([lp.waitForEvent("download"), lp.click("#dl")]);
-  const txtOut = fs.readFileSync(await dl.path(), "utf8");
-  ok(/^# type\|headline/.test(txtOut) && txtOut.trim().split("\n").filter(l => !l.startsWith("#")).length === 2 && /^press\|/m.test(txtOut), "labels export in test format");
-  ok(lerr.length === 0, "label page has no errors" + (lerr.length ? ": " + lerr.join(" | ") : ""));
-  await lp.close();
-
   // live refresh: a new pipeline run appears without a reload and without moving the camera
   await pg.goto("about:blank"); await pg.goto(base + "#/c/PAK"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(300);
   ok(await pg.locator("#bar .live-dot").count() === 1, "live indicator shown");
   const povBefore = await pg.evaluate(() => (window.__globe.calls.pointOfView || []).length);
-  await pg.route("**/data/meta.json", async r => { const j = await (await r.fetch()).json(); j.generated = "2099-01-01T00:00:00+00:00"; r.fulfill({ contentType: "application/json", body: JSON.stringify(j) }); });
-  await pg.route("**/data/events.json", async r => { const j = await (await r.fetch()).json(); j.events.unshift({ ...j.events[0], id: "fresh1", title: "Brand new story about journalists detained in Lahore, Pakistan" }); r.fulfill({ contentType: "application/json", body: JSON.stringify(j) }); });
-  await pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await pg.waitForTimeout(800);
+  const undo1 = await release(pg, { "data/meta.json": j => ({ ...j, generated: "2099-01-01T00:00:00+00:00" }),
+    "data/events.json": j => { j.events.unshift({ ...j.events[0], id: "fresh1", title: "Brand new story about journalists detained in Lahore, Pakistan" }); return j } });
+  await pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await pg.waitForTimeout(1200);
   ok(/1 new story/.test(await txt("#toast")), "refresh announces new stories: " + (await txt("#toast")));
   ok(/Pakistan/.test(await txt("#panel h2")), "refresh keeps the open panel");
   ok((await pg.evaluate(() => (window.__globe.calls.pointOfView || []).length)) === povBefore, "refresh does not move the camera");
-  await pg.unroute("**/data/meta.json"); await pg.unroute("**/data/events.json");
+  await undo1();
+  // a changed file that does not match the manifest is never applied: the last complete release stays
+  await pg.route(/data\/events\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ generated: "2099-01-01T00:00:00+00:00", events: [] }) }));
+  await pg.route(/data\/release\.json/, r => { const m = JSON.parse(fs.readFileSync(path.join(site, "data/release.json"), "utf8")); m.release_id += "-mixed"; r.fulfill({ contentType: "application/json", body: JSON.stringify(m) }) });
+  const nEv = await pg.evaluate(() => document.querySelectorAll("#panel .ev").length);
+  await pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await pg.waitForTimeout(1200);
+  ok(/could not be verified/.test(await txt("#bar")) && (await pg.locator("#bar #retry").count()) === 1, "unverifiable update is refused with a visible notice and retry: " + (await txt("#bar")).slice(0, 80));
+  ok((await pg.evaluate(() => window.__wwam && document.querySelectorAll("#panel .ev").length)) === nEv, "last complete release still shown after a refused update");
+  await pg.unroute(/data\/events\.json/); await pg.unroute(/data\/release\.json/);
 
   // social pulse renders from aggregate series
   const t0 = Math.floor(Date.now() / 1000);
-  await pg.route("**/data/social.json", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ generated: "x", samples: 2, posts_total: 5000, series: { far_right: [[t0 - 10800, 1.2], [t0, 2.4]], populism: [[t0 - 10800, 0.5], [t0, 0.4]] } }) }));
+  const undo2 = await release(pg, { "data/social.json": () => ({ generated: "x", samples: 2, posts_total: 5000, series: { far_right: [[t0 - 10800, 1.2], [t0, 2.4]], populism: [[t0 - 10800, 0.5], [t0, 0.4]] } }) });
   await pg.goto("about:blank"); await pg.goto(base); await pg.waitForSelector("#bar.ok, #bar.stale");
   ok((await pg.locator(".srow").count()) === 2 && /Far right/.test(await txt("#panel")), "social pulse rows render");
-  await pg.unroute("**/data/social.json");
+  await undo2();
 
   // stale data warning
   const old = new Date(Date.now() - 30 * 3600e3).toISOString();
-  await pg.route("**/data/countries.json", async r => { const j = await (await r.fetch()).json(); j.generated = old; r.fulfill({ contentType: "application/json", body: JSON.stringify(j) }); });
+  const undo3 = await release(pg, { "data/countries.json": j => ({ ...j, generated: old }) });
   await pg.goto("about:blank"); await pg.goto(base); await pg.waitForSelector("#bar.stale"); ok(/hours old/.test(await txt("#bar")), "stale-data banner after 30 h");
+  await undo3();
 
   // missing data
-  const pg2 = await ctx.newPage(); await pg2.route("**/data/*.json", r => r.fulfill({ status: 404, body: "" }));
+  const pg2 = await ctx.newPage(); await pg2.route(/\/data\/[^/]+\.json/, r => r.fulfill({ status: 404, body: "" }));
   await pg2.goto(base); await pg2.waitForSelector("#bar.stale"); ok(/No data found/.test(await pg2.locator("#bar").innerText()), "no-data state is explained, no crash");
   await pg2.close();
 
   // mobile
   const m = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" });
-  await m.route(/^https?:\/\/(?!localhost)/, r => { const u = r.request().url(); const b = /d3/.test(u) ? D3 : /datamaps/.test(u) ? DATAMAPS : /globe\.gl/.test(u) ? GLOBE : null; return b ? r.fulfill({ contentType: "text/javascript", body: b }) : r.abort(); });
+  await m.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   const mp = await m.newPage(); await mp.goto(base + "#/c/PAK"); await mp.waitForSelector("#bar.ok, #bar.stale"); await mp.waitForTimeout(300);
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow (map view)");
   ok(await mp.evaluate(() => document.querySelector("#q").getBoundingClientRect().right <= window.innerWidth), "mobile: search box inside viewport");

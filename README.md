@@ -34,8 +34,7 @@ what it does today, measured accuracy and performance, known weaknesses, a prior
   human-reviewed profiles of groups and public figures with sources, right of reply and an activity index (not a verdict).
 - **Open data:** JSON, CSV, a global Atom feed and one per country ([API](docs/API.md)).
 - **Live:** hourly updates; open pages refresh in place within two minutes. Installable as a phone app (PWA).
-- **Measurable accuracy:** labelled real-headline test sets, blind evaluation, and a [labelling page](https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/label.html)
-  that measures the classifier against your own judgement ([evaluation](docs/EVALUATION.md)).
+- **Measurable accuracy:** labelled real-headline test sets, blind evaluation and automated quality audits ([evaluation](docs/EVALUATION.md)).
 
 ## How it works
 
@@ -72,7 +71,7 @@ On **real headlines labelled before scoring**, precision is about 0.4–0.7 and 
 sample. The samples are small: 8 and 19 relevant headlines. Synthetic test sets score far higher and are only used as
 regression gates. The full tables, what was tried (larger models, a learned combiner) and why the deployed
 configuration was chosen are in [docs/EVALUATION.md](docs/EVALUATION.md). The quickest way to improve accuracy is more
-labels: open `label.html`, label 100 headlines, and add the exported file to `tests/`.
+independent signals; see docs/EVALUATION.md for the automated audits.
 
 ## Run it
 
@@ -99,7 +98,7 @@ workflow. Optional secrets: `ACLED_EMAIL` and `ACLED_PASSWORD` (event data), `AN
 | Path | Contents |
 |---|---|
 | `pipeline/` | Ingestion, classification, AI pass, geography, clustering, scoring, exports (Python, standard library + optional ML) |
-| `web/` | Static front end: `app.js` (globe, panels, routing), `label.html`, service worker, `geo/` boundaries and place lists |
+| `web/` | Static front end: `app.js` (3D/2D/table renderers, panels, routing), service worker, self-hosted `vendor/` and `fonts/`, `geo/` boundaries and place lists |
 | `config/` | Sources (`config.json`), reviewed profiles (`entities.json`), relevance-model tooling output |
 | `geo/` | GeoNames gazetteer used by the pipeline (built by `build-geo`) |
 | `scripts/` | Evaluation, training, geography builds, healthcheck, site build, diagnostics |

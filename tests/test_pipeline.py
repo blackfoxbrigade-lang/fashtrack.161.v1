@@ -119,9 +119,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(p["HUN"], (2024, 0.35)); self.assertIn("KOS", p); self.assertNotIn("OWID_WRL", p)
 
     def test_trend(self):
+        # sparse legacy history: weekly samples are taken only where an observation exists (no padding, no carrying forward)
         h = [["2026-10-01", 40], ["2026-10-20", 50], ["2026-11-10", 60]]
-        t, span = scoring.trend(h, date(2026, 11, 10))
-        self.assertEqual(len(t), 12); self.assertEqual(t[-1], 60); self.assertEqual(span, 40)
+        t = scoring.trend(h, date(2026, 11, 10))
+        self.assertEqual(len(t["trend"]), 13); self.assertEqual(t["trend"][-1], 60); self.assertEqual(t["trend"][9], 50)
+        self.assertIsNone(t["trend"][0]); self.assertIsNone(t["trend"][10]); self.assertEqual(t["history"]["days"], 40)
 
     def test_end_to_end_offline(self):
         with tempfile.TemporaryDirectory() as d:

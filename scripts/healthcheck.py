@@ -3,7 +3,11 @@ Usage: python scripts/healthcheck.py dist/data [--min-countries 80] [--max-age-h
 import argparse
 import json
 import os
+import sys
 from datetime import UTC, datetime
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pipeline import release  # noqa: E402
 
 REQUIRED = ["countries.json", "places.json", "events.json", "entities.json", "meta.json", "countries.csv", "events.csv"]
 
@@ -34,6 +38,7 @@ def check(d, min_countries=80, max_age_hours=24, min_sources_ok=3):
     bad = [s for s in countries.values() if not (0 <= s["score"] <= 100)]
     if bad:
         errs.append("scores outside 0..100")
+    errs += release.verify(d)
     if meta.get("entities_rejected"):
         errs.append(f"{len(meta['entities_rejected'])} profile(s) failed validation: " + ", ".join(x["id"] for x in meta["entities_rejected"]))
     return errs

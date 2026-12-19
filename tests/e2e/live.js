@@ -8,7 +8,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   const pg = await br.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; pg.setDefaultTimeout(120000);
   pg.on("pageerror", e => errs.push(e.message)); pg.on("response", r => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); }); pg.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await pg.goto(url, { waitUntil: "networkidle", timeout: 90000 });
-  await pg.waitForSelector("#bar.ok, #bar.stale", { timeout: 60000 });
+  await pg.waitForSelector("#bar.ok, #bar.stale, #bar.delayed", { timeout: 60000 });
   console.log("bar:", await pg.locator("#bar").innerText());
   ok(await pg.locator("#gl canvas").count() > 0, "globe WebGL canvas created");
   ok(await pg.locator("#lbtn").isVisible() && await pg.locator("#legend").isVisible(), "map controls visible");
@@ -20,9 +20,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
     const kb = f => Math.round(res.filter(f).reduce((a, r) => a + (r.transferSize || r.encodedBodySize || 0), 0) / 1024);
     return { dom_ready_ms: Math.round(nav.domContentLoadedEventEnd), load_ms: Math.round(nav.loadEventEnd), data_ready_ms: window.__perf && window.__perf.data_ms,
       imagery_ms: window.__perf && window.__perf.imagery_ms, daynight_paint_ms: window.__perf && window.__perf.paint_ms,
-      kb_total: kb(() => true), kb_data: kb(r => r.name.includes("/data/")), kb_imagery: kb(r => r.name.includes("/imagery/")), kb_libs: kb(r => r.name.includes("jsdelivr")) };
+      kb_total: kb(() => true), kb_data: kb(r => r.name.includes("/data/")), kb_imagery: kb(r => r.name.includes("/imagery/")), kb_libs: kb(r => r.name.includes("/vendor/")), kb_fonts: kb(r => r.name.includes("/fonts/")), kb_geo: kb(r => r.name.includes("/geo/")), third_party_hosts: [...new Set(res.map(r => new URL(r.name).host).filter(h => h !== location.host))] };
   });
   console.log("perf:", JSON.stringify(perf));
+  ok(perf.third_party_hosts.every(h => /gibs\.earthdata\.nasa\.gov$/.test(h)), "no third-party requests except NASA imagery tiles: " + perf.third_party_hosts.join(", "));
+  ok(await pg.evaluate(() => window.__wwam.state().MODE) === "3d", "3D globe chosen where WebGL works");
   // a second day/night update should reuse the texture (no JPEG re-encode)
   await pg.evaluate(() => { const c = document.querySelector("#cn"); c.checked = false; c.dispatchEvent(new Event("change")); c.checked = true; c.dispatchEvent(new Event("change")); });
   await pg.waitForTimeout(500);
@@ -63,6 +65,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await m.goto(url, { waitUntil: "load", timeout: 90000 }); await m.waitForTimeout(10000);
   await m.screenshot({ path: shots + "/live-mobile.png" });
   } catch (e) { ok(false, "mobile step: " + e.message.split("\n")[0]) }
+  // the same deployed data in the 2D and table views
+  await pg.evaluate(() => { location.hash = "#/map" }); await pg.click('#vm button[data-m="2d"]'); await pg.waitForTimeout(2500);
+  ok(await pg.locator("#gl svg.flat path").count() >= 170, "2D view draws the real borders");
+  await pg.screenshot({ path: shots + "/live-2d.png", timeout: 120000 });
+  await pg.click('#vm button[data-m="table"]'); await pg.waitForTimeout(800);
+  ok(await pg.locator("#gl .tview tbody tr").count() >= 80, "table view lists the scored countries");
+  await pg.screenshot({ path: shots + "/live-table.png", timeout: 120000 });
+  await pg.click('#vm button[data-m="3d"]'); await pg.waitForTimeout(1500);
   ok(errs.length === 0, "no page errors" + (errs.length ? ": " + [...new Set(errs)].join(" | ").slice(0, 800) : ""));
   await br.close(); console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
 })();

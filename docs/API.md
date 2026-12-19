@@ -36,7 +36,13 @@ Everything the site shows is published as static files, refreshed every hour. Ba
    "components": {"violence": 48, "press": 82, "courts": 79, "elections": 70, "minorities": 77},
    "baseline": 68, "adjustment": 3,
    "events30": 14, "sources30": 9,
-   "trend": [70, 70, 71], "history_days": 42, "delta": 1,
+   "trend": [null, null, 70, 70, 71, 71, 71, 72, 72, 71, 72, 72, 73], "trend_dates": ["2026-09-26", "2026-12-19"],
+   "changes": {"7d": 1, "30d": 2, "84d": null, "365d": null},
+   "change_unavailable": {"7d": "", "84d": "insufficient_history", "365d": "insufficient_history"},
+   "history": {"first": "2026-10-10", "last": "2026-12-19", "observations": 71, "days": 70}, "history_days": 70, "delta": null,
+   "explain": {"baseline_source": "...", "indicators": {"press": {"baseline": 62, "events": 4, "weighted_events": 3.1,
+     "event_points": 11.2, "score": 73, "weight": 0.2}}, "corroboration": {...}, "recency": {...},
+     "methodology_version": "1.1", "calculated": "2026-12-19T15:02:43+00:00", "reasons": ["..."], "limits": ["..."]},
    "watch": [{"title": "…", "url": "https://publisher.example/…"}]}}}
 ```
 
@@ -46,8 +52,29 @@ Everything the site shows is published as static files, refreshed every hour. Ba
 | `components.*` | Indicator risk: V-Dem baseline `100 × (1 − index)` plus a recent-event adjustment of at most 25 points |
 | `baseline` / `adjustment` | Overall baseline and the part added by recent events |
 | `confidence` | `high` (baseline + 5 or more outlets), `medium` (baseline), `low` (no expert baseline) |
-| `trend` | Up to 12 weekly values, oldest first; `delta` = change over that span, meaningful only if `history_days` ≥ 14 |
+| `trend` | 13 weekly samples covering the last 12 weeks (both ends included), oldest first; `null` where no observation exists on that date or in the 3 days before it. Never back-filled. |
+| `trend_dates` | Dates of the first and last sample |
+| `changes` | Score change over 7, 30, 84 and 365 days, or `null` when the history does not reach back that far or the methodology changed in between (`change_unavailable` says which) |
+| `history` | First and last observation date, number of daily observations and days covered |
+| `delta` | Kept for compatibility: the 84-day change, `null` until 84 days of comparable history exist (changed in 1.1: it used to be the change since the first observation) |
+| `explain` | Machine-readable score breakdown: baseline source, per-indicator baseline, event count, weighted events, event points and score, corroboration, recency settings, methodology version, calculation time, reasons for the change since the previous day, and limitations |
 | `watch` | Most significant recent stories (headline + publisher link) |
+
+## `data/release.json`
+
+Written last in each run. Lists every data file with its size, SHA-256 and generation time, plus the methodology,
+classifier and source-configuration versions and the collection window. Load it first and check each file against it:
+files from two different runs never match one manifest. Specification: [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md).
+
+## `data/archive.json` and `data/archive/YYYY-MM.json`
+
+Daily snapshots of what each day's last run computed (normally what was published): country scores with indicator
+contributions, local pressure and the versions used. Nothing is back-filled; a missing day is a gap. Design:
+[HISTORICAL_ARCHIVE.md](HISTORICAL_ARCHIVE.md).
+
+## `data/corrections.json`
+
+Public corrections log, from `config/corrections.json`: `{date, scope, summary, link}` per correction, newest first.
 
 ## `data/events.json`
 

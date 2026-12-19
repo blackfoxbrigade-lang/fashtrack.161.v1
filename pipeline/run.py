@@ -4,11 +4,12 @@ import argparse
 import hashlib
 import os
 import random
+import shutil
 import time
 from datetime import UTC, datetime, timedelta
 
+from . import archive, classify, entities, exports, geo, nli, release, scoring, sources
 from . import baseline as bl
-from . import classify, entities, exports, geo, nli, scoring, sources
 from .countries import NAMES, find_countries
 from .store import Store
 from .util import HttpCache, load_json, log, save_json
@@ -150,8 +151,8 @@ def run(args):
     for e in new_events:
         if e["type"] == "candidate":
             e["type"] = "drop"
-    # Human review sample: a random slice of everything judged this run (kept AND rejected), so labels measure
-    # both precision and recall. Feeds the labelling page (label.html); headlines and links only.
+    # Audit sample: a random slice of everything judged this run (kept AND rejected), so labels measure
+    # both precision and recall, for automated quality audits (scripts/audit_quality.py); headlines and links only.
     rp = os.path.join(args.state, "review_pool.json")
     pool = load_json(rp, [])
     rng = random.Random(now)
@@ -184,12 +185,30 @@ def run(args):
 
     sc = cfg["scoring"]
     scores = scoring.compute(st.events, base, now, sc)
-    scoring.update_history(st.history, scores, today)
+    fp = scoring.fingerprint(sc, (st.baseline or {}).get("year"))
+    for h in st.history.values():
+        for rec in h:
+            if len(rec) == 2:
+                rec.append("legacy")       # observations from before fingerprints existed: never compared with newer ones
+    scoring.update_history(st.history, scores, today, fp)
+    gen = datetime.fromtimestamp(now, UTC).isoformat(timespec="seconds")
+    here = os.path.dirname(os.path.abspath(__file__))
+    versions = {
+        "methodology_version": scoring.METHODOLOGY_VERSION, "methodology_fingerprint": fp,
+        "classifier_version": release.short_hash(*(release.read_bytes(os.path.join(here, f)) for f in ("classify.py", "nli.py")),
+                                                 nli_cfg, getattr(scorer, "model", None)),
+        "source_config_version": release.short_hash(cfg.get("rss", []), cfg.get("gdelt", {}), cfg.get("acled", {})),
+        "baseline": {"source": "V-Dem via Our World in Data", "year": (st.baseline or {}).get("year")},
+    }
+    arch_dir = os.path.join(args.state, "archive")
+    prev_snap = archive.previous(arch_dir, today)
     for c, s in scores.items():
         s["name"] = NAMES.get(c, c)
-        s["trend"], s["history_days"] = scoring.trend(st.history.get(c, []), today)
-        s["delta"] = s["trend"][-1] - s["trend"][0] if s["trend"] else 0
-    gen = datetime.fromtimestamp(now, UTC).isoformat(timespec="seconds")
+        s.update(scoring.trend(st.history.get(c, []), today))
+        s["history_days"] = s["history"]["days"]
+        s["delta"] = s["changes"]["84d"]          # 12-week change; None until 84 days of comparable history exist
+        s["explain"]["calculated"] = gen
+        s["explain"]["reasons"] = archive.reasons({**s, "iso3": c}, None, prev_snap, versions)
 
     places = place_records([e for e in st.events if e["type"] != "drop"], gaz, now, sc)
     ent_ok, ent_bad = entities.load_all(load_json(args.entities, []))
@@ -231,7 +250,7 @@ def run(args):
     save_json(os.path.join(out, "activity.json"), {"generated": gen, "days": days,
                                                   "by_type": {t: [act[d].get(t, 0) for d in days] for t in sorted({t for v in act.values() for t in v})}})
     save_json(os.path.join(out, "review_sample.json"), {"generated": gen, "note": "Random sample of recently judged headlines "
-              "(kept and rejected) for human labelling; see label.html", "items": load_json(os.path.join(args.state, "review_pool.json"), [])})
+              "(kept and rejected), for automated quality audits", "items": load_json(os.path.join(args.state, "review_pool.json"), [])})
     exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen),
                       ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence", "generated"])
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
@@ -260,6 +279,22 @@ def run(args):
         "baseline": {"year": (st.baseline or {}).get("year"), "countries": len(base), "indicators": (st.baseline or {}).get("ok", {})},
         "gazetteer": len(gaz), "entities_rejected": [{"id": i, "errors": e} for i, e in ent_bad],
         "sources": health})
+    # public corrections log (config/corrections.json, maintained by hand through pull requests)
+    corr = load_json(args.corrections, [])
+    save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})
+    window = {"events_from": datetime.fromtimestamp(now - sc["window_days"] * 86400, UTC).isoformat(timespec="seconds"),
+              "events_to": gen, "published_stories_days": 14, "retention_days": cfg.get("retention_days", 90)}
+    rel = release.build(out, gen, versions, window)
+    # daily archive: today's published snapshot (replaced by later runs the same day), then the public index
+    archive.save(arch_dir, archive.snapshot(today, gen, rel["release_id"], versions, scores, places))
+    idx = archive.index(arch_dir)
+    os.makedirs(os.path.join(out, "archive"), exist_ok=True)
+    for mo in idx["months"]:
+        shutil.copyfile(os.path.join(arch_dir, mo["month"] + ".json"), os.path.join(out, "archive", mo["month"] + ".json"))
+    save_json(os.path.join(out, "archive.json"), {"generated": gen, **idx,
+              "note": "Daily snapshots of what WWAM published. Nothing is back-filled or recalculated; days without a snapshot are gaps."})
+    rel = release.build(out, gen, versions, window)
+    log(f"release {rel['release_id']}: {len(rel['datasets'])} datasets, {rel['validation']['status']}, archive {idx['observed_days']} days")
     st.save()
     log(f"done: {len(raw)} raw, {added} new events, {len(scores)} countries, {len(places)} places, {len(ent_out)} profiles")
     return 0
@@ -271,6 +306,7 @@ def main(argv=None):
     ap.add_argument("--out", default="dist/data")
     ap.add_argument("--config", default="config/config.json")
     ap.add_argument("--entities", default="config/entities.json")
+    ap.add_argument("--corrections", default="config/corrections.json")
     ap.add_argument("--seed-gazetteer", default="config/gazetteer_seed.json")
     ap.add_argument("--gazetteer", default="geo/gazetteer.json", help="built by the build-geo workflow")
     ap.add_argument("--fixture")

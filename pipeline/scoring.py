@@ -1,7 +1,14 @@
 """Transparent scoring. Score(country, indicator) = min(100, baseline + max_points * pressure),
 where pressure = 1 - exp(-weighted_recent_events / K). Events add at most `adjust_max_points` to an indicator."""
+import hashlib
+import json
 import math
 from datetime import date, timedelta
+
+# Bump when the scoring formula itself changes. Together with the scoring parameters and the baseline year it forms
+# the methodology fingerprint stored with every daily observation, so a methodology change is never reported as a
+# change in political conditions.
+METHODOLOGY_VERSION = "1.1"
 
 IND = ["violence", "press", "courts", "elections", "minorities"]
 W = {"violence": .25, "press": .20, "courts": .20, "elections": .20, "minorities": .15}
@@ -20,7 +27,7 @@ def compute(events, baseline, now, cfg):
     country being singled out."""
     win, hl, K, cap = cfg["window_days"], cfg["half_life_days"], cfg["pressure_k"], cfg["adjust_max_points"]
     min_ev, min_src = cfg.get("min_events_no_baseline", 3), cfg.get("min_sources_no_baseline", 2)
-    ws, cnt, srcs, watch = {}, {}, {}, {}
+    ws, cnt, srcs, watch, multi = {}, {}, {}, {}, {}
     for e in events:
         if e["type"] not in IND or e["ts"] < now - win * 86400:
             continue
@@ -29,6 +36,7 @@ def compute(events, baseline, now, cfg):
             ws.setdefault(c, {}).setdefault(e["type"], []).append(w)
             cnt[c] = cnt.get(c, 0) + 1
             srcs.setdefault(c, set()).update(e.get("domains") or [])
+            multi[c] = multi.get(c, 0) + (len(e.get("domains") or []) > 1)
             if e.get("publish", True) and e["url"].startswith("http"):
                 watch.setdefault(c, []).append((ev_weight(e, now, hl), e))
     out = {}
@@ -37,7 +45,7 @@ def compute(events, baseline, now, cfg):
         n_src = len(srcs.get(c, ()))
         if not b and not ((cnt.get(c, 0) >= min_ev and n_src >= min_src) or n_src >= 3):
             continue          # too little evidence to publish a score for a place with no expert baseline
-        comps, base_comps = {}, {}
+        comps, base_comps, ind = {}, {}, {}
         for i in IND:
             base = b.get(i, PRIOR[i])
             lst = sorted(ws.get(c, {}).get(i, []), reverse=True)
@@ -45,6 +53,8 @@ def compute(events, baseline, now, cfg):
             p = 1 - math.exp(-raw / K)
             base_comps[i] = base
             comps[i] = min(100.0, base + cap * p)
+            ind[i] = {"baseline": round(base), "events": len(lst), "weighted_events": round(raw, 2), "event_points": round(comps[i] - base, 1),
+                      "score": round(comps[i]), "weight": W[i]}
         score = sum(W[i] * comps[i] for i in IND)
         base_score = sum(W[i] * base_comps[i] for i in IND)
         top = sorted(watch.get(c, []), key=lambda x: -x[0])[:3]
@@ -55,6 +65,16 @@ def compute(events, baseline, now, cfg):
             "confidence": "high" if b and n_src >= 5 else "medium" if b else "low",
             "has_baseline": bool(b),
             "watch": [{"title": e["title"], "url": e["url"]} for _, e in top],
+            "explain": {
+                "baseline_source": "V-Dem indices via Our World in Data" if b else "neutral prior (no expert baseline)",
+                "indicators": ind,
+                "corroboration": {"multi_outlet_events": multi.get(c, 0), "single_outlet_events": cnt.get(c, 0) - multi.get(c, 0)},
+                "recency": {"window_days": win, "half_life_days": hl, "max_event_points_per_indicator": cap},
+                "methodology_version": METHODOLOGY_VERSION,
+                "limits": ([] if b else ["No expert baseline: the score starts from a neutral prior and rests on recent reports only."])
+                + (["Fewer than 5 outlets reported on this country in 30 days, so the event adjustment rests on thin coverage."] if 0 < n_src < 5 else [])
+                + (["No qualifying reports in 30 days. That is not evidence that nothing happened."] if not cnt.get(c) else []),
+            },
         }
     return out
 
@@ -74,28 +94,66 @@ def local_pressure(events, now, cfg, place_id):
             "sel": sel}
 
 
-def update_history(history, scores, today):
+def fingerprint(scoring_cfg, baseline_year):
+    blob = json.dumps({"v": METHODOLOGY_VERSION, "scoring": scoring_cfg, "baseline_year": baseline_year}, sort_keys=True)
+    return hashlib.sha256(blob.encode()).hexdigest()[:8]
+
+
+def update_history(history, scores, today, fp=None):
+    """One observation per country per day: [date, score, methodology fingerprint]. Keeps about two years."""
     d = today.isoformat()
     for c, s in scores.items():
         h = history.setdefault(c, [])
+        rec = [d, s["score"], fp] if fp else [d, s["score"]]
         if h and h[-1][0] == d:
-            h[-1][1] = s["score"]
+            h[-1] = rec
         else:
-            h.append([d, s["score"]])
-        del h[:-400]
+            h.append(rec)
+        del h[:-800]
 
 
-def trend(h, today, points=12):
-    """Weekly samples, oldest to newest. Flat until enough history has accumulated."""
-    if not h:
-        return [], 0
-    out = []
-    for k in range(points):
-        target = (today - timedelta(days=7 * (points - 1 - k))).isoformat()
-        val = h[0][1]
-        for dstr, v in h:
-            if dstr <= target:
-                val = v
-        out.append(val)
-    span = (today - date.fromisoformat(h[0][0])).days
-    return out, span
+WINDOWS = {"7d": 7, "30d": 30, "84d": 84, "365d": 365}
+TOLERANCE_DAYS = 3      # an observation up to 3 days before a target date stands in for it; older gaps stay missing
+
+
+def observation_at(h, target):
+    """Latest observation on or before `target` (ISO date), at most TOLERANCE_DAYS old; None if there is none."""
+    best = None
+    for rec in h:
+        if rec[0] <= target:
+            best = rec
+        else:
+            break
+    if best and (date.fromisoformat(target) - date.fromisoformat(best[0])).days <= TOLERANCE_DAYS:
+        return best
+    return None
+
+
+def trend(h, today, weeks=12):
+    """Honest trend summary from daily observations.
+
+    trend: weekly samples from today minus `weeks` weeks to today, both ends included (13 points for 12 weeks).
+    A sample is None when there is no observation on that date or in the 3 days before it: dates before the
+    monitor started are never filled in. changes: score change over 7, 30, 84 and 365 days, or None when the
+    history does not reach back that far or the methodology changed in between (see change_unavailable)."""
+    h = sorted(h, key=lambda r: r[0])
+    start = today - timedelta(days=7 * weeks)
+    dates = [(start + timedelta(days=7 * k)).isoformat() for k in range(weeks + 1)]
+    vals = []
+    for d in dates:
+        r = observation_at(h, d)
+        vals.append(r[1] if r else None)
+    cur = observation_at(h, today.isoformat())
+    changes, why = {}, {}
+    for k, n in WINDOWS.items():
+        old = observation_at(h, (today - timedelta(days=n)).isoformat())
+        if not cur or not old:
+            changes[k], why[k] = None, "insufficient_history"
+        elif (old[2] if len(old) > 2 else None) != (cur[2] if len(cur) > 2 else None):
+            changes[k], why[k] = None, "methodology_changed"
+        else:
+            changes[k] = cur[1] - old[1]
+    first = h[0][0] if h else None
+    return {"trend": vals, "trend_dates": [dates[0], dates[-1]], "changes": changes, "change_unavailable": why,
+            "history": {"first": first, "last": h[-1][0] if h else None, "observations": len(h),
+                        "days": (today - date.fromisoformat(first)).days if first else 0}}

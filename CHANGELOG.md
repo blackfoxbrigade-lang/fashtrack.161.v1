@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.1.0 — 19 Dec 2026
+
+Reliability repairs after external review (ChatGPT, 19 Dec), plus the first pieces of the scientific-validity work.
+Details and evidence: `docs/ENGINEERING_AUDIT.md`.
+
+**Start-up never depends on the globe.** Data, routing, panels, rankings, news, search and downloads start first. The
+map is drawn by whichever renderer works: the 3D globe (only if WebGL works and the library loads within 20 s), a new
+dependency-free 2D SVG map, or an accessible table. Lost WebGL contexts switch to 2D. The choice is remembered.
+Lightweight mode (no satellite imagery), reduced-motion support, zoom, reset and full-screen buttons, keyboard pan and zoom.
+
+**Honest trends.** 13 weekly samples over 12 weeks with real dates and `null` gaps (never back-filled). Changes over 7,
+30, 84 and 365 days only when the history covers them, and never across a methodology change (each daily observation
+now carries a methodology fingerprint). `delta` is now the 84-day change and `null` until it exists.
+
+**Atomic data releases.** `data/release.json` lists every file's SHA-256, versions and collection window. The page
+verifies each file, refetches mismatches for the current release and never replaces a complete release with a partial
+one. Status bar: Live, Delayed, Stale, Updating, Offline, Incomplete, source degradation, with Retry.
+
+**Offline mode rebuilt.** Namespaced caches that never touch other apps on the same origin, no caching of error
+responses, offline start from the installed app, bounded cache sizes, and a "Delete offline copy" button.
+
+**Score explanations.** Every country has a machine-readable `explain` breakdown and an Explain tab: baseline source,
+per-indicator baseline, events, event points, corroboration, recency settings, limitations and why the score changed
+since the previous day (new events, ageing events, baseline or methodology changes).
+
+**Daily archive.** One compact snapshot per day (`data/archive/YYYY-MM.json`), never back-filled or recalculated.
+
+**Corrections.** Public corrections page and log (`data/corrections.json`), with a configurable private channel that is
+only shown once configured.
+
+**Privacy and speed.** No third-party requests except NASA imagery tiles: globe.gl, fonts and borders are self-hosted and
+d3/datamaps are gone. CSP is now `script-src 'self'`.
+
+**Tests.** 57 unit tests (22 new for trends, releases and the archive), 77 offline browser checks, and a new resilience
+suite of 45 checks: WebGL missing, globe exception, lost context, missing library, failed imagery, slow data, missing
+optional files, mixed generations, corrupted data, offline restart, cache ownership and low memory.
+
 ## 1.0.0 — 18 Dec 2026
 
 First public release: live at https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/
