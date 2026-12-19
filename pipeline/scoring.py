@@ -8,7 +8,7 @@ from datetime import date, timedelta
 # Bump when the scoring formula itself changes. Together with the scoring parameters and the baseline year it forms
 # the methodology fingerprint stored with every daily observation, so a methodology change is never reported as a
 # change in political conditions.
-METHODOLOGY_VERSION = "1.2"     # 1.2: syndicated copies no longer count as independent outlets
+METHODOLOGY_VERSION = "1.3"     # 1.2: syndication is not corroboration; 1.3: recovery news is not deterioration
 
 IND = ["violence", "press", "courts", "elections", "minorities"]
 W = {"violence": .25, "press": .20, "courts": .20, "elections": .20, "minorities": .15}
@@ -29,8 +29,8 @@ def compute(events, baseline, now, cfg):
     min_ev, min_src = cfg.get("min_events_no_baseline", 3), cfg.get("min_sources_no_baseline", 2)
     ws, cnt, srcs, watch, multi = {}, {}, {}, {}, {}
     for e in events:
-        if e["type"] not in IND or e["ts"] < now - win * 86400:
-            continue
+        if e["type"] not in IND or e["ts"] < now - win * 86400 or e.get("recovery"):
+            continue        # recovery news (prisoners freed, bans struck down) is counted separately, never as deterioration
         w = ev_weight(e, now, hl) / len(e["iso3"])
         for c in e["iso3"]:
             ws.setdefault(c, {}).setdefault(e["type"], []).append(w)
@@ -83,7 +83,7 @@ def local_pressure(events, now, cfg, place_id):
     """Sub-national 'local pressure' 0..100 from events tagged to a place. No expert baseline exists below country level,
     so this is event pressure only and is always shown next to the country's own score."""
     win, hl, K = cfg["window_days"], cfg["half_life_days"], cfg.get("local_k", 8)
-    sel = [e for e in events if place_id in e.get("places", []) and e["type"] in IND and e["ts"] >= now - win * 86400]
+    sel = [e for e in events if place_id in e.get("places", []) and e["type"] in IND and e["ts"] >= now - win * 86400 and not e.get("recovery")]
     ws = sorted((ev_weight(e, now, hl) for e in sel), reverse=True)
     raw = sum(w / math.sqrt(k) for k, w in enumerate(ws, 1))
     srcs = set(d for e in sel for d in e.get("domains", []))

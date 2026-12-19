@@ -39,6 +39,21 @@ def count(buckets, items, gaz, now):
         b["_all"]["items"] += 1
         b["_all"]["by_origin"][it.get("origin") or "rss"] = b["_all"]["by_origin"].get(it.get("origin") or "rss", 0) + 1
         codes, how = locate(it, gaz)
+        # automated geography check: where the headline puts a story vs where GDELT's full-text geocoder does
+        if how == "headline" and gaz and it.get("loc"):
+            p, _ = gaz.nearest_city(it["loc"][0], it["loc"][1], 60)
+            if p:
+                gchk = b["_all"].setdefault("geo", {"both": 0, "agree": 0, "prov_both": 0, "prov_agree": 0, "pairs": {}})
+                gchk["both"] += 1
+                if p["c"] in codes:
+                    gchk["agree"] += 1
+                    provs = [x for x in gaz.find(classify.strip_site_suffix(it.get("title", "")), [p["c"]]) if x.startswith("a:")]
+                    if provs and p.get("a"):
+                        gchk["prov_both"] += 1
+                        gchk["prov_agree"] += p["a"] in provs
+                else:
+                    k = f"{codes[0]}>{p['c']}"
+                    gchk["pairs"][k] = gchk["pairs"].get(k, 0) + 1
         if not codes:
             continue
         b["_all"]["resolved"] += 1
@@ -68,8 +83,12 @@ def summarise(buckets, events, now, window_days=30, source_health=None):
     today = datetime.fromtimestamp(now, UTC).date()
     days = sorted(d for d in buckets if d > (today - timedelta(days=window_days)).isoformat())
     agg, tot = {}, {"items": 0, "resolved": 0, "by_origin": Counter()}
+    geo = {"both": 0, "agree": 0, "prov_both": 0, "prov_agree": 0, "pairs": Counter()}
     for d in days:
         b = buckets[d]
+        for k in ("both", "agree", "prov_both", "prov_agree"):
+            geo[k] += b["_all"].get("geo", {}).get(k, 0)
+        geo["pairs"].update(b["_all"].get("geo", {}).get("pairs", {}))
         tot["items"] += b["_all"]["items"]
         tot["resolved"] += b["_all"]["resolved"]
         tot["by_origin"].update(b["_all"].get("by_origin", {}))
@@ -119,6 +138,12 @@ def summarise(buckets, events, now, window_days=30, source_health=None):
                        "median_headlines_per_country": hs[len(hs) // 2] if hs else 0,
                        "top10_share": round(sum(s for _, s in top10), 3), "top10": [[c, round(s, 3)] for c, s in top10],
                        "concentration_gini": round(gini(hs), 3),
+                       "geo_agreement": {"note": "Headlines whose country WWAM resolved from the headline, compared with the location "
+                                                 "GDELT's full-text geocoder found in the article. Agreement, not ground truth.",
+                                         "compared": geo["both"], "country_agree": round(geo["agree"] / geo["both"], 3) if geo["both"] else None,
+                                         "province_compared": geo["prov_both"],
+                                         "province_agree": round(geo["prov_agree"] / geo["prov_both"], 3) if geo["prov_both"] else None,
+                                         "top_disagreements": [[k, v] for k, v in geo["pairs"].most_common(10)]},
                        "sources": {"configured": len(src), "ok": sum(1 for s in src if s.get("ok")), "failed": sum(1 for s in src if not s.get("ok")),
                                    "paused": sum(1 for s in src if s.get("quarantined"))}},
             "countries": out}

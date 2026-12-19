@@ -181,7 +181,11 @@ ORG_NAMES = re.compile(r"\b(?:Palestine Action|Palestine Solidarity Campaign|Hon
 
 def resolve_countries(rt, gaz):
     rt = ORG_NAMES.sub(" ", rt)
-    codes = find_countries(rt)
+    masked = rt
+    if gaz and hasattr(gaz, "spans"):
+        for s0, e0 in gaz.spans(rt):
+            masked = masked[:s0] + " " * (e0 - s0) + masked[e0:]
+    codes = find_countries(masked)
     places = gaz.infer(rt) if gaz else []
     if len(codes) + len(places) > 1:
         nat = [c for c in codes if nationality_only(rt, c)]

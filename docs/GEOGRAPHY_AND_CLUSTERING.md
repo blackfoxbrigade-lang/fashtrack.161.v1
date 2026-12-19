@@ -22,9 +22,27 @@ location and the dateline are kept apart. Cities are points with coordinates, ne
   Washington DC/state, London and Cambridge (Ontario vs England), Waterloo (Ontario vs Belgium), Victoria (B.C. vs
   Australia), the two Congos, Punjab (abstain), province names and foreign-named organisations. All pass. They show the
   rules behave as intended on these patterns, not real-world accuracy.
-* **Real-world geographic accuracy has not been measured** (status: INSUFFICIENT EVIDENCE). Without human labelling,
-  the available proxy is consistency: `meta.json` reports how countries were found each run, so a sudden shift (for
-  example far more article-location placements) shows up.
+* **Generated-headline stress test** (`python scripts/geo_eval.py --markdown`, CI gate: at most 5 % wrong answers per
+  template). Headlines are generated from the gazetteer so the right answer is known by construction: qualified places
+  ("{city}, {province}"), province names, unique big cities, and city names shared between countries (where the resolver
+  should abstain unless one namesake is at least three times larger). Results on 19 Dec 2026 (3,000 headlines):
+
+  | Template | Cases | Answered | Correct when answered | Wrong answers (of all cases) | City found when country right |
+  |---|---|---|---|---|---|
+  | ambiguous | 367 | 0.18 | 0.75 | 0.04 |  |
+  | big_city | 546 | 0.99 | 1.00 | 0.00 |  |
+  | province | 750 | 0.91 | 0.99 | 0.01 |  |
+  | qualified | 750 | 0.98 | 1.00 | 0.00 | 0.82 |
+
+  Fixes made from this test: place names the gazetteer recognises are masked before country detection ("British
+  Columbia" is not Britain, "Inner Mongolia" not Mongolia, "Benin City" not Benin); a big city implies its country only
+  if no namesake abroad has 30 % of its population ("Valencia" now abstains); "Town, Province" with an unknown town falls
+  back to the province. Wrong answers fell from 19 % to 4 % (ambiguous names), 6 % to 1 % (province names) and 2 % to 0 %
+  (qualified places). This measures the resolver on these patterns, not on real headlines.
+* **Real headlines, automated agreement** (every run, `data/coverage.json` → `global.geo_agreement`): for headlines whose
+  country WWAM took from the headline and for which GDELT's full-text geocoder also found a location in the article, the
+  share where both agree, at country and province level, with the most frequent disagreements. Agreement is a proxy,
+  not ground truth: the dateline can differ from the event location, and GDELT's geocoder makes its own errors.
 
 ## Known boundary gaps
 

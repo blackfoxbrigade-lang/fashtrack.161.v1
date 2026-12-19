@@ -3,6 +3,7 @@
    map is drawn by whichever renderer works on this device (3D globe, 2D map or an accessible table). */
 const COMP = { violence: "Political violence", press: "Press freedom", courts: "Courts and law", elections: "Elections", minorities: "Minority rights" };
 const TYPE = { violence: "Violence", press: "Media", courts: "Courts", elections: "Elections", minorities: "Minorities", context: "Context" };
+const XTAG = { surveillance: "Surveillance", assembly: "Assembly", labour: "Labour rights", emergency_powers: "Emergency powers", academic: "Academic freedom", civil_society: "Civil society", judicial_independence: "Judicial independence", information_control: "Censorship", security_forces: "Police and military", institutional_capture: "Institutional capture" };
 const KIND = { city: "City", province: "Province or state", group: "Group", party: "Party", agency: "Agency", person: "Public figure" };
 const $ = q => document.querySelector(q), $$ = q => document.querySelectorAll(q);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -86,6 +87,7 @@ function route() {
   go("map"); home(); view0();
 }
 window.addEventListener("hashchange", route);
+document.addEventListener("click", e => { const q = e.target.closest("a[data-q]"); if (q) { nq = q.dataset.q } });
 document.addEventListener("click", e => { const s = e.target.closest("#share"); if (s) { const done = () => { s.textContent = "Copied" }; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(done, () => toast(location.href)) : toast(location.href) } });
 
 /* ---------- panel ---------- */
@@ -136,6 +138,9 @@ function openCountry(id, tab) {
   <div class="tabs" role="tablist">${[["Overview", ""], ["Explain", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk" role="img" aria-label="${COMP[k]} ${c.components[k]} of 100"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
+    const xt = Object.entries(c.indicators_extra || {}).sort((a, b) => b[1] - a[1]), rec = c.recovery || {};
+    if (xt.length) h += `<h3>Other indicators <span class="meta">(experimental, descriptive, not part of the score)</span></h3><div class="chips">${xt.map(([k, n]) => `<a class="tag" href="#/news" data-q="country:${esc(id)} indicator:${esc(k)}">${esc(XTAG[k] || k)} ${n}</a>`).join(" ")}</div>`;
+    if (rec.implemented || rec.announced) h += `<h3>Recovery signals, 30 days</h3><div class="meta">${rec.implemented} implemented (for example prisoners freed, bans lifted or struck down)${rec.announced ? `, ${rec.announced} announced but not yet carried out` : ""}. Shown separately: recovery never cancels out abuses in the score.</div>`;
     h += `<h3>Things to watch</h3>${watchHtml(c.watch)}`;
   } else if (tab === "Explain") { h += explainHtml(id, c) + covHtml(id) + `<div id="expx"></div>`; expBlock(id, c) }
   else if (tab === "Places") {
@@ -729,7 +734,7 @@ function stories() {
     const ctry = f.country && (Object.keys(NAME).find(id => id.toLowerCase() === f.country || NAME[id].toLowerCase() === f.country) || Object.keys(NAME).find(id => NAME[id].toLowerCase().startsWith(f.country)));
     const pl = f.place || f.province || f.city, after = f.after ? Date.parse(f.after) / 1000 : 0, before = f.before ? Date.parse(f.before) / 1000 + 86400 : Infinity;
     let l = D.ev.filter(e => (nf === "All" || e.type === nf) && (!nc || e.iso3.includes(nc)) && f.text.every(t => e.title.toLowerCase().includes(t))
-      && (!ctry || e.iso3.includes(ctry)) && (!(f.indicator || f.type) || (TYPE[e.type] || e.type).toLowerCase().startsWith(f.indicator || f.type) || e.type.startsWith(f.indicator || f.type))
+      && (!ctry || e.iso3.includes(ctry)) && (!(f.indicator || f.type) || (TYPE[e.type] || e.type).toLowerCase().startsWith(f.indicator || f.type) || e.type.startsWith(f.indicator || f.type) || (e.tags || []).some(t => t.startsWith(f.indicator || f.type) || (XTAG[t] || "").toLowerCase().startsWith(f.indicator || f.type)) || ((f.indicator || f.type) === "recovery" && e.recovery))
       && (!pl || (e.places || []).some(p => ((PL[p] && PL[p].name) || (ALLP[p] && ALLP[p].n) || "").toLowerCase().startsWith(pl))) && e.ts >= after && e.ts < before
       && (!f.outlets || e.n_src >= +f.outlets) && (!f.source || (e.source || "").toLowerCase().includes(f.source)));
     if (f.country && !ctry) l = [];
@@ -738,7 +743,7 @@ function stories() {
     l.forEach(e => {
       const d = new Date(e.ts * 1000).toISOString().slice(0, 10); if (nsort === "new" && d !== day) { day = d; h += `<div class="day">${d}</div>` }
       const where = [...(e.places || []).filter(p => PL[p] && PL[p].kind === "city").map(p => PL[p].name), ...e.iso3.map(cname)].join(", ");
-      h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> <span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
+      h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> ${e.recovery ? `<span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span> ` : ""}<span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
     });
     $("#stories").innerHTML = h || `<p class="meta">No stories match.</p>`;
     const nc2 = $("#newscount"); if (nc2) nc2.textContent = l.length + " of " + D.ev.length + " stories shown.";

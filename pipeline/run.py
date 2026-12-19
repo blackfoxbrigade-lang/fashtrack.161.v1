@@ -9,7 +9,7 @@ import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
-from . import archive, classify, coverage, entities, exports, geo, models, nli, release, scoring, sources
+from . import archive, classify, coverage, entities, exports, geo, indicators, models, nli, release, scoring, sources
 from . import baseline as bl
 from .countries import NAMES, find_countries
 from .store import Store
@@ -192,8 +192,15 @@ def run(args):
     if rc_changed or rc_dropped:
         log("recheck: retyped", rc_changed, "dropped", rc_dropped, "stored events under current rules")
 
+    # descriptive tags and recovery signals, recomputed from each stored headline every run (never scored)
+    for e in st.events:
+        e["tags"], e["recovery"] = indicators.tag(classify.strip_site_suffix(e["title"]))
     sc = cfg["scoring"]
     scores = scoring.compute(st.events, base, now, sc)
+    extra = indicators.country_summary(st.events, now, sc["window_days"])
+    for c, s in scores.items():
+        s["indicators_extra"] = extra.get(c, {}).get("tags", {})
+        s["recovery"] = extra.get(c, {}).get("recovery", {"implemented": 0, "announced": 0})
     fp = scoring.fingerprint(sc, (st.baseline or {}).get("year"))
     for h in st.history.values():
         for rec in h:
@@ -229,7 +236,8 @@ def run(args):
     events_out = [{"id": e["id"], "ts": e["ts"], "iso3": e["iso3"], "places": e.get("places", []), "type": e["type"], "sev": e["sev"],
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
                    "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", []),
-                   "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None)} for e in pub]
+                   "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None),
+                   "tags": e.get("tags", []), "recovery": e.get("recovery")} for e in pub]
 
     out = args.out
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})

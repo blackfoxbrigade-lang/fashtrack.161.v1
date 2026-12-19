@@ -77,6 +77,10 @@ class Gazetteer:
                     self.by_cn[p["c"]][nm] = p
                 if p["k"] == "city" and p["p"] >= 1_000_000:
                     names_big.setdefault(nm, set()).add(p["c"])
+                if p["k"] == "city":
+                    self._pop_by_name = getattr(self, "_pop_by_name", {})
+                    self._pop_by_name.setdefault(nm, {})
+                    self._pop_by_name[nm][p["c"]] = max(self._pop_by_name[nm].get(p["c"], 0), p.get("p", 0))
         self._rx = {c: _rx(list(d)) for c, d in self.by_cn.items()}
         # every place by (country, name), whatever its size, for explicitly qualified names ("Cambridge, Ontario")
         self.by_name = {}
@@ -105,7 +109,12 @@ class Gazetteer:
         self._adm_rx = _rx(list(self._adm))
         quals = {nm for (c, nm), p in self.by_name.items() if p["k"] == "province"} | set(QUALIFIERS)
         self._qual_rx = re.compile(r"\b([A-Z][\w'’.-]+(?:\s[A-Z][\w'’.-]+){0,2}),\s(" + "|".join(re.escape(q) for q in sorted(quals, key=len, reverse=True)) + r")(?![\w])")
-        uniq = {nm: next(iter(cs)) for nm, cs in names_big.items() if len(cs) == 1}
+        def dominant(nm, c):
+            pops = getattr(self, "_pop_by_name", {}).get(nm, {})
+            return all(v < 0.3 * pops.get(c, 0) for cc, v in pops.items() if cc != c)
+        # a big city's name implies its country only if no same-named city abroad has 30% of its population
+        # ("Valencia": Venezuela 1.4M, Spain 0.8M, so no; "Alexandria": Egypt 5M, US 0.15M, so Egypt)
+        uniq = {nm: next(iter(cs)) for nm, cs in names_big.items() if len(cs) == 1 and dominant(nm, next(iter(cs)))}
         self._big = uniq
         self._big_rx = _rx(list(uniq))
 
@@ -149,18 +158,35 @@ class Gazetteer:
             out.append(pid)
         return out
 
+    def _grid(self):
+        """1-degree spatial index of cities, built once (country_at runs for thousands of items per run)."""
+        g = getattr(self, "_g", None)
+        if g is None:
+            g = self._g = {}
+            for p in self.by_id.values():
+                if p["k"] == "city":
+                    g.setdefault((int(p["lat"] // 1), int(p["lng"] // 1)), []).append(p)
+        return g
+
+    def nearest_city(self, lat, lng, max_km=60):
+        """(city, distance km) of the nearest gazetteer city within max_km, else (None, None)."""
+        import math
+        g, cl = self._grid(), math.cos(math.radians(lat))
+        best, bd = None, 1e9
+        ci, cj = int(lat // 1), int(lng // 1)
+        for di in (-1, 0, 1):
+            for dj in (-2, -1, 0, 1, 2):
+                for p in g.get((ci + di, (cj + dj + 180) % 360 - 180), ()):
+                    d = 111.2 * math.hypot(p["lat"] - lat, (p["lng"] - lng) * cl)
+                    if d < bd:
+                        best, bd = p, d
+        return (best, bd) if best is not None and bd <= max_km else (None, None)
+
     def country_at(self, lat, lng, max_km=60):
         """Country of the nearest gazetteer city to a point, if one lies within max_km (used when a GDELT
         article's own location is known but the headline names no country)."""
-        import math
-        best, bd, cl = None, 1e9, math.cos(math.radians(lat))
-        for p in self.by_id.values():
-            if p["k"] != "city" or abs(p["lat"] - lat) > 1.5:
-                continue
-            d = 111.2 * math.hypot(p["lat"] - lat, (p["lng"] - lng) * cl)
-            if d < bd:
-                best, bd = p, d
-        return best["c"] if best is not None and bd <= max_km else None
+        p, _ = self.nearest_city(lat, lng, max_km)
+        return p["c"] if p else None
 
     def nearest(self, lat, lng, code, kind="city"):
         """Nearest gazetteer city in country `code` to a point. kind='city' needs <= 30 km; kind='adm1' (a
@@ -228,12 +254,29 @@ class Gazetteer:
                 place, q = m.group(1), m.group(2)
                 c, prov = QUALIFIERS.get(q, (None, q))
                 cands = [p for (cc, nm), p in self.by_name.items() if nm == place and p["k"] == "city" and (c is None or cc == c)]
-                pv = None
+                pv, hit = None, False
                 for p in cands:
                     pv = self.by_id.get(p.get("a"))
                     if pv and (pv["n"] == prov or prov in pv.get("alt", [])):
                         out.append((m.start(), m.end(), p["c"], p))
+                        hit = True
                         break
+                if not hit:
+                    # unknown small town, known province: "Terrace, British Columbia" -> British Columbia, Canada
+                    pc = c or self._adm.get(prov)
+                    pvp = self._prov(pc, prov) if pc else None
+                    if pvp:
+                        out.append((m.start(), m.end(), pc, pvp))
+        return out
+
+    def spans(self, title):
+        """Character spans of every place name the gazetteer recognises (qualified places, big cities, province
+        names). Country detection ignores text inside them, so "British Columbia" is not Britain and "Benin City" is
+        not Benin."""
+        out = [(s, e) for s, e, _, _ in self.qualified(title)]
+        for rx in (self._big_rx, self._adm_rx):
+            if rx:
+                out += [(m.start(), m.end()) for m in rx.finditer(title)]
         return out
 
     def _prov(self, c, name):
