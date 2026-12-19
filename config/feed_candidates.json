@@ -1,128 +1,100 @@
 [
  {
-  "name": "Le Monde International",
-  "url": "https://www.lemonde.fr/international/rss_full.xml",
-  "lang": "fr"
+  "name": "Meduza (Russian)",
+  "url": "https://meduza.io/rss/all",
+  "lang": "ru"
  },
  {
-  "name": "RFI Afrique",
-  "url": "https://www.rfi.fr/fr/afrique/rss",
-  "lang": "fr"
+  "name": "BBC Russian",
+  "url": "https://feeds.bbci.co.uk/russian/rss.xml",
+  "lang": "ru"
  },
  {
-  "name": "Radio-Canada International",
-  "url": "https://ici.radio-canada.ca/rss/96",
-  "lang": "fr"
+  "name": "DW Russian",
+  "url": "https://rss.dw.com/xml/rss-ru-all",
+  "lang": "ru"
  },
  {
-  "name": "Le Devoir Politique",
-  "url": "https://www.ledevoir.com/rss/section/politique.xml",
-  "lang": "fr",
+  "name": "Mediazona",
+  "url": "https://zona.media/rss",
+  "lang": "ru",
   "geo": {
-   "iso3": "CAN"
+   "iso3": "RUS"
   }
  },
  {
-  "name": "Jeune Afrique",
-  "url": "https://www.jeuneafrique.com/feed/",
-  "lang": "fr"
- },
- {
-  "name": "France 24 Afrique",
-  "url": "https://www.france24.com/fr/afrique/rss",
-  "lang": "fr"
- },
- {
-  "name": "BBC Mundo",
-  "url": "https://feeds.bbci.co.uk/mundo/rss.xml",
-  "lang": "es"
- },
- {
-  "name": "El Pa\u00eds Am\u00e9rica",
-  "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/america/portada",
-  "lang": "es"
- },
- {
-  "name": "Animal Pol\u00edtico",
-  "url": "https://www.animalpolitico.com/feed/",
-  "lang": "es",
+  "name": "Novaya Gazeta Europe",
+  "url": "https://novayagazeta.eu/feed/rss",
+  "lang": "ru",
   "geo": {
-   "iso3": "MEX"
+   "iso3": "RUS"
   }
  },
  {
-  "name": "El Faro",
-  "url": "https://elfaro.net/es/rss",
-  "lang": "es",
+  "name": "BBC Türkçe",
+  "url": "https://feeds.bbci.co.uk/turkce/rss.xml",
+  "lang": "tr"
+ },
+ {
+  "name": "DW Türkçe",
+  "url": "https://rss.dw.com/xml/rss-tur-all",
+  "lang": "tr"
+ },
+ {
+  "name": "Medyascope",
+  "url": "https://medyascope.tv/feed/",
+  "lang": "tr",
   "geo": {
-   "iso3": "SLV"
+   "iso3": "TUR"
   }
  },
  {
-  "name": "Efecto Cocuyo",
-  "url": "https://efectococuyo.com/feed/",
-  "lang": "es",
+  "name": "T24",
+  "url": "https://t24.com.tr/rss",
+  "lang": "tr",
   "geo": {
-   "iso3": "VEN"
+   "iso3": "TUR"
   }
  },
  {
-  "name": "Confidencial",
-  "url": "https://confidencial.digital/feed/",
-  "lang": "es",
+  "name": "Bianet",
+  "url": "https://bianet.org/biamag.rss",
+  "lang": "tr",
   "geo": {
-   "iso3": "NIC"
+   "iso3": "TUR"
   }
  },
  {
-  "name": "La Silla Vac\u00eda",
-  "url": "https://www.lasillavacia.com/feed/",
-  "lang": "es",
+  "name": "BBC Persian",
+  "url": "https://feeds.bbci.co.uk/persian/rss.xml",
+  "lang": "fa"
+ },
+ {
+  "name": "DW Persian",
+  "url": "https://rss.dw.com/xml/rss-per-all",
+  "lang": "fa"
+ },
+ {
+  "name": "Radio Zamaneh",
+  "url": "https://www.radiozamaneh.com/feed/",
+  "lang": "fa",
   "geo": {
-   "iso3": "COL"
+   "iso3": "IRN"
   }
  },
  {
-  "name": "BBC News Brasil",
-  "url": "https://feeds.bbci.co.uk/portuguese/rss.xml",
-  "lang": "pt"
+  "name": "BBC Chinese",
+  "url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml",
+  "lang": "zh"
  },
  {
-  "name": "Ag\u00eancia P\u00fablica",
-  "url": "https://apublica.org/feed/",
-  "lang": "pt",
-  "geo": {
-   "iso3": "BRA"
-  }
+  "name": "DW Chinese",
+  "url": "https://rss.dw.com/xml/rss-chi-all",
+  "lang": "zh"
  },
  {
-  "name": "Folha Mundo",
-  "url": "https://feeds.folha.uol.com.br/mundo/rss091.xml",
-  "lang": "pt"
- },
- {
-  "name": "DW Deutsch",
-  "url": "https://rss.dw.com/xml/rss-de-all",
-  "lang": "de"
- },
- {
-  "name": "tagesschau Ausland",
-  "url": "https://www.tagesschau.de/ausland/index~rss2.xml",
-  "lang": "de"
- },
- {
-  "name": "BBC Arabic",
-  "url": "https://feeds.bbci.co.uk/arabic/rss.xml",
-  "lang": "ar"
- },
- {
-  "name": "France 24 Arabic",
-  "url": "https://www.france24.com/ar/rss",
-  "lang": "ar"
- },
- {
-  "name": "DW Arabic",
-  "url": "https://rss.dw.com/xml/rss-ar-all",
-  "lang": "ar"
+  "name": "RFI Chinese",
+  "url": "https://www.rfi.fr/cn/rss",
+  "lang": "zh"
  }
 ]
