@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 dependencies = ["Pillow>=10,<12", "websockets>=12,<16"]
 
 [project.optional-dependencies]
-ml = ["torch>=2.2,<3", "transformers>=4.48,<5", "sentencepiece", "protobuf"]
+ml = ["torch>=2.16,<3", "transformers>=5.20,<6", "sentencepiece>=0.2,<1", "protobuf>=6,<8"]
 dev = ["ruff>=0.6", "scikit-learn>=1.4", "numpy", "shapely>=2", "pycountry"]
 
 [tool.ruff]

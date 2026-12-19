@@ -61,6 +61,9 @@ class Scorer:
         return out
 
 
+LAST_ERROR = [None]
+
+
 def load_scorer(cfg):
     if not cfg.get("enabled"):
         return None
@@ -70,6 +73,7 @@ def load_scorer(cfg):
         return s
     except Exception as e:
         log("nli unavailable, rules only:", e)
+        LAST_ERROR[0] = str(e)[:160]
         return None
 
 

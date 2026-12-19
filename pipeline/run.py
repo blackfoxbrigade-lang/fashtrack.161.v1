@@ -104,6 +104,9 @@ def run(args):
     llm_on = bool(cfg.get("llm", {}).get("enabled") and os.environ.get("ANTHROPIC_API_KEY") and net)
     nli_cfg = cfg.get("nli", {})
     scorer = nli.load_scorer(nli_cfg) if net or nli_cfg.get("offline_ok") else None
+    if nli_cfg.get("enabled") and net and scorer is None:
+        # enabled but failed to load: report it as a failed source so a silent fallback to rules is visible
+        health.append({"name": "Local AI pass (zero-shot model)", "kind": "nli", "ok": False, "count": 0, "error": nli.LAST_ERROR[0] or "unavailable"})
     new_events, judged = [], []
     t_cls = time.time()
     for it in raw:
