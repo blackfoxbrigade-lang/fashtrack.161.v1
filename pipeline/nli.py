@@ -36,7 +36,14 @@ class Scorer:
         self.torch = torch
         self.model = model or os.environ.get("WWAM_NLI_MODEL") or DEFAULT_MODEL
         self.tok = AutoTokenizer.from_pretrained(self.model)
-        self.net = AutoModelForSequenceClassification.from_pretrained(self.model).eval()
+        # load in float32: transformers 5 keeps a checkpoint's saved half precision by default, and half-precision
+        # matrix maths on a CPU without native FP16 support is many times slower (and blocks INT8 quantization)
+        try:
+            net = AutoModelForSequenceClassification.from_pretrained(self.model, dtype=torch.float32)
+        except TypeError:
+            net = AutoModelForSequenceClassification.from_pretrained(self.model, torch_dtype=torch.float32)
+        self.net = net.float().eval()
+        self.dtype = str(next(self.net.parameters()).dtype)
         self.quantized = False
         if quantize:
             # dynamic INT8 for the Linear layers: smaller and usually faster on CPU; accuracy effect measured by bench_nli.py
@@ -47,7 +54,7 @@ class Scorer:
         self.ent = next(i for l, i in labels.items() if l.startswith("entail"))
         self.batch, self.max_len = batch, max_len
         self.keys = list(HYPOTHESES)
-        log("nli: torch", torch.__version__, "threads", torch.get_num_threads(), "int8" if self.quantized else "fp32")
+        log("nli: torch", torch.__version__, "threads", torch.get_num_threads(), "weights", self.dtype, "int8 linear layers" if self.quantized else "")
 
     def score(self, titles, budget_s=None):
         """One {category: entailment probability} dict per title, in order. With budget_s, stops once the time is up

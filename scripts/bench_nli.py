@@ -39,7 +39,13 @@ def main(model=None):
     import torch
     sets = {f: load_set(f) for f in sorted(os.listdir(os.path.join(ROOT, "tests"))) if f.startswith("headlines_") and f.endswith(".txt")}
     sample = [h for rows in sets.values() for _, h in rows][:240]
-    out = {"cpu_count": os.cpu_count(), "torch": torch.__version__, "runs": {}}
+    import transformers
+    out = {"cpu_count": os.cpu_count(), "torch": torch.__version__, "transformers": transformers.__version__, "runs": {}}
+    # what the checkpoint loads as without forcing float32 (the pre-1.1 behaviour), and how fast that is
+    from transformers import AutoModelForSequenceClassification
+    raw = AutoModelForSequenceClassification.from_pretrained(model or nli.DEFAULT_MODEL)
+    out["default_load_dtype"] = str(next(raw.parameters()).dtype)
+    del raw
     scores = {}
     for name, q, threads in [("fp32", False, os.cpu_count()), ("int8", True, os.cpu_count()), ("fp32_2threads", False, 2)]:
         t0 = time.time()
@@ -50,7 +56,7 @@ def main(model=None):
         t1 = time.time()
         sc = s.score([classify.strip_site_suffix(h) for h in sample])
         dt = time.time() - t1
-        out["runs"][name] = {"load_s": round(load, 1), "headlines": len(sample), "seconds": round(dt, 1),
+        out["runs"][name] = {"load_s": round(load, 1), "weights_dtype": getattr(s, "dtype", "?"), "headlines": len(sample), "seconds": round(dt, 1),
                              "headlines_per_s": round(len(sample) / dt, 2), "threads": threads,
                              "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
         if name != "fp32_2threads":
@@ -69,7 +75,7 @@ def main(model=None):
     out["int8_vs_fp32"] = {"max_abs_diff": round(max(diffs), 4), "mean_abs_diff": round(sum(diffs) / len(diffs), 4),
                            "decision_agreement_at_add": round(agree / len(a), 3),
                            "speedup": round(out["runs"]["int8"]["headlines_per_s"] / out["runs"]["fp32"]["headlines_per_s"], 2)}
-    print(json.dumps(out, indent=1))
+    print("BENCH_JSON " + json.dumps(out))
 
 
 if __name__ == "__main__":
