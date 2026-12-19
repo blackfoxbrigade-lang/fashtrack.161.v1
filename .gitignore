@@ -6,3 +6,4 @@ fixture-site/
 shots/
 .venv/
 node_modules/
+tests/e2e/*.png
