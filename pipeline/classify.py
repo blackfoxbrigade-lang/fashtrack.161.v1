@@ -174,7 +174,13 @@ POLITICAL = P(r"journalists?", r"reporters?", r"activists?", r"dissidents?", r"o
               r"hate crimes?", r"racis\w*", r"far[- ]right", r"neo-?nazi\w*", r"extremis\w*", r"election\w*", r"candidates?")
 
 
+# organisations whose names contain a country name but are based elsewhere ("Palestine Action" is a British group)
+ORG_NAMES = re.compile(r"\b(?:Palestine Action|Palestine Solidarity Campaign|Hong Kong Watch|Free Tibet|Israel Democracy Institute|"
+                       r"Ukraine Solidarity Campaign|Iran International|Radio Free Asia|Voice of America)\b")
+
+
 def resolve_countries(rt, gaz):
+    rt = ORG_NAMES.sub(" ", rt)
     codes = find_countries(rt)
     places = gaz.infer(rt) if gaz else []
     if len(codes) + len(places) > 1:
@@ -207,11 +213,12 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
     if NEG.search(rt):
         return None
     codes = resolve_countries(rt, gaz)
+    cfrom = ("headline" if set(codes) & set(find_countries(ORG_NAMES.sub(" ", rt))) else "headline_place") if codes else None
     if not codes and item.get("geo", {}).get("iso3"):
-        codes = [item["geo"]["iso3"]]        # local outlet, headline names no country: the outlet's own country
+        codes, cfrom = [item["geo"]["iso3"]], "outlet"     # local outlet, headline names no country: the outlet's own country
     if not codes and gaz and item.get("loc"):
         c = gaz.country_at(item["loc"][0], item["loc"][1])
-        codes = [c] if c else []
+        codes, cfrom = ([c], "article_location") if c else ([], None)
     if not codes or len(codes) > 3:
         return None
     if CRIME.search(rt) and not POLITICAL.search(rt):
@@ -232,7 +239,7 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
         "id": item.get("id") or sha(item["url"]), "ts": item["ts"], "iso3": codes[:2],
         "type": "candidate" if cand else "unreviewed" if weak else (typ or "context"), "rule": typ or ("context" if ideo else None), "sev": pre.get("sev") or severity(rt), "title": title,
         "url": item["url"], "source": item["source"], "domains": [domain(item["url"]) or item["source"]],
-        "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""),
+        "ideo": ideo, "publish": item.get("publish", True), "origin": item.get("origin", ""), "cfrom": cfrom,
         "n_override": 3 if item.get("origin") == "acled" else 0,
         **({"loc": item["loc"]} if item.get("loc") else {}),
         **({"geo": item["geo"]} if item.get("geo") else {}),

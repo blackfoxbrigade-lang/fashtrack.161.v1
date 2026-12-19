@@ -10,6 +10,22 @@ import unicodedata
 SUFFIX = re.compile(r"\s+(?:Province|Region|State|Governorate|Oblast|County|District|Department|Area|Prefecture|Municipality|Territory|Capital Territory|Metropolitan Area|Autonomous Region)$")
 # Names that are also everyday words, other places, or political metonyms (e.g. "Washington says").
 STOP = set(["Washington", "Georgia", "Jordan", "Chad", "Turkey", "Nice", "Reading", "Mobile", "Orange", "Bath", "Buffalo", "Phoenix", "Jackson", "Salem", "Hamilton", "Victoria", "Columbia", "Jersey", "Santiago", "Mexico", "Panama", "Lima", "Granada", "Guinea", "Niger", "Congo", "Sudan", "Cuba", "Peru", "Iran", "Iraq", "Syria", "China", "India", "Brazil", "Russia", "Israel", "Madison", "Lincoln", "Providence", "Charlotte", "Marion", "Mercy", "Bristol", "Cork", "Derby", "Hull", "Lancaster", "Windsor", "Bishop", "Cambridge", "Oxford", "Springfield", "Richmond", "Kingston", "Aurora", "Independence", "Liberty", "Union", "Central", "North", "South", "East", "West", "Capital", "National", "Federal", "Royal", "Holy", "Grand", "Bay", "Cape", "Mount", "Lake", "River", "Fort", "Port", "Saint", "Santa", "San"])
+# province and state names that are also common words, directions or generic terms: never used to infer a country
+ADM_STOP = {"Rivers", "Plateau", "Centre", "Center", "Coast", "Lakes", "Upper", "Lower", "Delta", "Western", "Northern", "Southern",
+            "Eastern", "Northeast", "Northwest", "Southeast", "Southwest", "Littoral", "Nord", "Sud", "Est", "Ouest", "Islands", "Island",
+            "Highlands", "Valley", "Metropolitan", "District", "Region", "Province", "City", "Kent", "Durham", "Essex", "Victoria",
+            "Georgia", "Washington", "Florida", "Paris", "Mayo", "Bolivar", "Sucre", "Colon", "Amazonas", "Distrito Federal", "Wales",
+            "England", "Scotland", "Northern Ireland", "Limerick", "Leon", "Cordoba", "Santa Cruz", "Guarda", "Lagos", "Kano", "Mexico"}
+# major provinces whose name is also a much smaller city abroad (Ontario, California; Virginia, South Africa)
+PREFER_PROVINCE = {"Ontario": "CAN", "Virginia": "USA"}
+# "City, Province" qualifiers: abbreviations used by English-language outlets
+QUALIFIERS = {"Ont.": ("CAN", "Ontario"), "B.C.": ("CAN", "British Columbia"), "BC": ("CAN", "British Columbia"), "Que.": ("CAN", "Quebec"),
+              "Alta.": ("CAN", "Alberta"), "Man.": ("CAN", "Manitoba"), "Sask.": ("CAN", "Saskatchewan"), "N.S.": ("CAN", "Nova Scotia"),
+              "N.B.": ("CAN", "New Brunswick"), "Nfld.": ("CAN", "Newfoundland and Labrador"), "P.E.I.": ("CAN", "Prince Edward Island"),
+              "Ga.": ("USA", "Georgia"), "Wash.": ("USA", "Washington"), "Calif.": ("USA", "California"), "Fla.": ("USA", "Florida"),
+              "Tex.": ("USA", "Texas"), "Mass.": ("USA", "Massachusetts"), "Va.": ("USA", "Virginia"), "Pa.": ("USA", "Pennsylvania"),
+              "Ill.": ("USA", "Illinois"), "Mich.": ("USA", "Michigan"), "Ohio": ("USA", "Ohio"), "N.Y.": ("USA", "New York"),
+              "NSW": ("AUS", "New South Wales"), "Vic.": ("AUS", "Victoria"), "Qld": ("AUS", "Queensland")}
 FOLD = lambda s: "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
 
@@ -62,6 +78,33 @@ class Gazetteer:
                 if p["k"] == "city" and p["p"] >= 1_000_000:
                     names_big.setdefault(nm, set()).add(p["c"])
         self._rx = {c: _rx(list(d)) for c, d in self.by_cn.items()}
+        # every place by (country, name), whatever its size, for explicitly qualified names ("Cambridge, Ontario")
+        self.by_name = {}
+        provs = {}
+        big_cities = {}
+        for p in self.by_id.values():
+            for nm in [p["n"]] + p.get("alt", []):
+                key = (p["c"], nm)
+                if key not in self.by_name or self._better(p, self.by_name[key]):
+                    self.by_name[key] = p
+                if p["k"] == "province":
+                    provs.setdefault(nm, set()).add(p["c"])
+                elif p.get("p", 0) >= 100000:
+                    big_cities.setdefault(nm, set()).add(p["c"])
+        # province/state names that identify one country: unique among provinces, not a large city elsewhere,
+        # not a country name and not a common word
+        from .countries import find_countries
+        self._adm = {}
+        for nm, cs in provs.items():
+            if len(cs) != 1 or len(nm) < 5 or nm in STOP or nm in ADM_STOP or (big_cities.get(nm, set()) - cs) or find_countries(nm):
+                continue
+            self._adm[nm] = next(iter(cs))
+        for nm, c in PREFER_PROVINCE.items():
+            if c in provs.get(nm, ()):
+                self._adm[nm] = c
+        self._adm_rx = _rx(list(self._adm))
+        quals = {nm for (c, nm), p in self.by_name.items() if p["k"] == "province"} | set(QUALIFIERS)
+        self._qual_rx = re.compile(r"\b([A-Z][\w'’.-]+(?:\s[A-Z][\w'’.-]+){0,2}),\s(" + "|".join(re.escape(q) for q in sorted(quals, key=len, reverse=True)) + r")(?![\w])")
         uniq = {nm: next(iter(cs)) for nm, cs in names_big.items() if len(cs) == 1}
         self._big = uniq
         self._big_rx = _rx(list(uniq))
@@ -152,6 +195,17 @@ class Gazetteer:
                 continue
             for m in rx.finditer(title):
                 hits.append((m.start(), self.by_cn[code][m.group(0)]))
+        for s0, _, c, p in self.qualified(title):
+            if c in codes and p:
+                hits = [h for h in hits if h[1]["n"] != p["n"]]
+                hits.append((s0, p))
+        for code in codes:
+            if self._adm_rx:
+                for m in self._adm_rx.finditer(title):
+                    if self._adm[m.group(0)] == code:
+                        pv = self._prov(code, m.group(0))
+                        if pv:
+                            hits.append((m.start(), pv))
         hits.sort(key=lambda x: x[0])
         out = []
         for _, pl in hits:
@@ -160,15 +214,50 @@ class Gazetteer:
                     out.append(pid)
         return out[:4]
 
-    def infer(self, title):
-        """Countries implied by very large, globally unambiguous city names when the headline names no country."""
-        if not self._big_rx:
-            return []
+    def qualified(self, title):
+        """Places named with their province or state ("London, Ontario", "Victoria, B.C.", "Washington, D.C."):
+        [(start, end, iso3, place)]. Explicit qualifiers override the usual size and ambiguity limits."""
         out = []
-        for m in self._big_rx.finditer(title):
-            c = self._big[m.group(0)]
+        for m in re.finditer(r"\bWashington,?\s(?:D\.C\.|DC)\b", title):
+            p = self.by_name.get(("USA", "Washington"))
+            out.append((m.start(), m.end(), "USA", p))
+        for m in re.finditer(r"\bWashington [Ss]tate\b", title):
+            out.append((m.start(), m.end(), "USA", self.by_name.get(("USA", "Washington"), None) if False else self._prov("USA", "Washington")))
+        if self._qual_rx:
+            for m in self._qual_rx.finditer(title):
+                place, q = m.group(1), m.group(2)
+                c, prov = QUALIFIERS.get(q, (None, q))
+                cands = [p for (cc, nm), p in self.by_name.items() if nm == place and p["k"] == "city" and (c is None or cc == c)]
+                pv = None
+                for p in cands:
+                    pv = self.by_id.get(p.get("a"))
+                    if pv and (pv["n"] == prov or prov in pv.get("alt", [])):
+                        out.append((m.start(), m.end(), p["c"], p))
+                        break
+        return out
+
+    def _prov(self, c, name):
+        p = self.by_name.get((c, name))
+        return p if p and p["k"] == "province" else next((x for (cc, nm), x in self.by_name.items() if cc == c and nm == name and x["k"] == "province"), None)
+
+    def infer(self, title):
+        """Countries implied by the headline when it names no country: explicitly qualified places, very large and
+        globally unambiguous city names, and province or state names that belong to one country only."""
+        out, spans = [], []
+        for s, e, c, _ in self.qualified(title):
+            spans.append((s, e))
             if c not in out:
                 out.append(c)
+        inside = lambda m: any(s <= m.start() < e for s, e in spans)
+        for rx, table in ((self._big_rx, self._big), (self._adm_rx, self._adm)):
+            if not rx:
+                continue
+            for m in rx.finditer(title):
+                if inside(m):
+                    continue
+                c = table[m.group(0)]
+                if c not in out:
+                    out.append(c)
         return out
 
 

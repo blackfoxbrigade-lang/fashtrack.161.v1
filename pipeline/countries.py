@@ -188,7 +188,7 @@ for _line in RAW.splitlines():
         _TERMS[_t] = _p[0]
 
 ISO3 = set(NAMES)
-_US_HINT = re.compile(r"Atlanta|Savannah|Peach State|Republican|Democrat|Senate|Trump|Biden|U\.S\.|\bUS\b")
+_US_HINT = re.compile(r"Atlanta|Savannah|Peach State|Fulton County|Republican|Democrat|Senate|Trump|Biden|U\.S\.|\bUS\b|[Gg]overnor|Kemp|Raffensperger|state legislature|General Assembly")
 
 
 def _rx(terms, flags=0):
@@ -215,7 +215,7 @@ def find_countries(text):
             s = m.group(0)
             code = _TERMS.get(s) if cs else _LOWER.get(s.lower())
             if code == "GEO" and s.lower() == "georgia" and _US_HINT.search(text):
-                continue
+                code = "USA"          # the US state, not the country
             hits.append((m.start(), code))
     hits.sort()
     out = []

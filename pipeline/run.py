@@ -227,7 +227,8 @@ def run(args):
     pub = [e for e in st.events if e.get("publish", True) and e["type"] not in ("drop", "unreviewed") and e["ts"] >= now - 14 * 86400][:600]
     events_out = [{"id": e["id"], "ts": e["ts"], "iso3": e["iso3"], "places": e.get("places", []), "type": e["type"], "sev": e["sev"],
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
-                   "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", [])} for e in pub]
+                   "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", []),
+                   "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None)} for e in pub]
 
     out = args.out
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})

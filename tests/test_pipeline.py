@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
     def test_gazetteer(self):
         self.assertEqual(find_countries("Papua New Guinea court"), ["PNG"])
         self.assertEqual(find_countries("Niger coup, not Nigeria"), ["NER", "NGA"])
-        self.assertEqual(find_countries("Georgia Republican senate race"), [])
+        self.assertEqual(find_countries("Georgia Republican senate race"), ["USA"])   # the US state
         self.assertEqual(find_countries("Hungary's parliament"), ["HUN"])
 
     def test_classify(self):
