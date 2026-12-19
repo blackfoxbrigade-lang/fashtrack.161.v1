@@ -4,10 +4,31 @@ How accurate is the classifier, and how do we know? This page lists every labell
 numbers for the deployed configuration. Reproduce with `scripts/evaluate.py`, `scripts/tune_nli.py` and
 `scripts/train_relevance.py` (AI scores for every set: the `eval-nli` workflow, branch `nli-scores-base`).
 
-**Bottom line:** on real headlines labelled blind, the system keeps stories with roughly 40–45 % precision and finds
-roughly 25–55 % of relevant ones, depending on the sample. The test sets are small (8 and 19 relevant headlines), so these
-numbers have wide error bars. Treat scores as prompts for investigation, not verdicts. The fastest way to improve
-both accuracy and the measurement of it is more labels: `label.html`.
+**Who labelled the sets.** No set was labelled by a person. The synthetic sets were written by the developer (an AI
+coding assistant). The `headlines_real_*` sets are real GDELT headlines whose labels were assigned by an AI model
+(Claude) before the classifier was run on them. They measure agreement with those labels, not human judgement. The
+owner has decided that WWAM will not rely on human labelling (decision log, 19 Dec 2026), so future measurement uses
+the automated signals listed at the end of this page.
+
+**Consumed sets.** Both real "blind" sets have now been inspected while diagnosing errors. They are reported as
+historical reference figures, not as untouched holdouts, and no threshold may be tuned on them again.
+
+**Bottom line:** on these real headlines the system keeps stories with roughly 40 to 70 % precision and finds roughly
+40 to 60 % of relevant ones, depending on the sample. The samples are tiny (8 and 19 relevant headlines), so the 95 %
+intervals below are wide. Treat scores as prompts for investigation, not verdicts.
+
+| Measure (deployed configuration) | Count | Rate | 95 % Wilson interval |
+|---|---|---|---|
+| Real holdout, precision | 4 of 6 kept | 0.67 | 0.30 to 0.90 |
+| Real holdout, recall | 4 of 7 relevant | 0.57 | 0.25 to 0.84 |
+| Real blind #2, headline only, precision | 1 of 2 kept | 0.50 | 0.09 to 0.91 |
+| Real blind #2, headline only, recall | 1 of 19 relevant | 0.05 | 0.01 to 0.25 |
+| Real blind #2, country resolved, precision | about 7 of 16 kept | 0.44 | about 0.23 to 0.67 |
+| Real blind #2, country resolved, recall | about 7 of 19 relevant | 0.37 | about 0.19 to 0.59 |
+
+(The country-resolved counts are reconstructed from the published rates of 18 December; the run that produced them
+used production GDELT country fields that the title-only sets do not contain. Rule-only and end-to-end figures are
+different settings and are never averaged together.)
 
 ## Labelled sets (`tests/`)
 
@@ -56,9 +77,25 @@ Relevance = kept vs not kept, regardless of category. Category agreement among c
 - **Wrong place:** a nationality adjective naming the person rather than the location is handled ("Chinese immigrant killed in New York" → US), but datelines and multi-country stories still go wrong sometimes.
 - **Coverage bias:** English-language sources dominate; volume reflects media attention as well as events.
 
+## Automated measurement (no human labels)
+
+* **Run statistics** in `data/meta.json` every hour: how each story's country was found (headline, place name, outlet,
+  article location), how much is syndicated, the share of collected headlines that could be placed, and the AI pass's
+  considered, evaluated, cached, accepted and carried-over counts. Sudden shifts flag drift.
+* **Coverage** in `data/coverage.json`: relevant stories per 100 collected headlines by country; outliers point at
+  classifier problems as well as real events.
+* **Model benchmark** (`bench-nli` workflow): AI-pass throughput, memory, FP32 vs INT8 score drift and decision
+  agreement, and agreement with the existing labelled sets, on the real free runner.
+* **Regression gates**: synthetic sets must stay at their floors in CI; geographic disambiguation cases in
+  `tests/test_geography.py` must all pass (developer-written cases, not a sample of real headlines).
+* **Shadow models**: the experimental coverage-balanced score runs beside production (`data/experimental.json`).
+
 ## How to improve it (in order of expected value)
 
-1. **Label more real headlines** with `label.html` (randomly sampled from kept *and* rejected items, so both precision and recall are measured). 300–500 more labels would make the learned combiner trainable and the error bars useful.
-2. Add the labels as a new `tests/headlines_*.txt` set; never tune on a set you use for the headline accuracy figure.
-3. Re-run `scripts/train_relevance.py`; enable the combiner only if it beats the deployed setup outside the error bars.
-4. Enable the paid Claude pass and evaluate it the same way.
+1. Raise recall where it is lost: headlines that name no country (now partly fixed by province names and qualified
+   places) and politically worded headlines no rule matches (the AI pass now carries unjudged candidates over instead
+   of dropping them).
+2. Make the AI pass faster (float32 loading, optional INT8; see MODEL_COMPARISON.md) so more candidates are judged.
+3. Compare candidate classifiers on the existing sets with confidence intervals; adopt one only if it beats the deployed
+   setup outside the error bars.
+4. Optionally enable the paid Claude pass (off by default) and evaluate it the same way.

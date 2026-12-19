@@ -5,23 +5,29 @@ on:
   push:
     branches-ignore: [data]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: "3.12"}
       - run: pip install "ruff>=0.6,<1"
       - run: ruff check .
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
@@ -35,17 +41,18 @@ jobs:
           python scripts/evaluate.py tests/headlines_real_blind2.txt --gate 0.15    # blind set #2: regression floor only
       - name: Validate reviewed profiles (sources, reviewer, no private fields)
         run: python scripts/validate_entities.py config/entities.json && python scripts/build_source_registry.py --check
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: for f in web/*.js; do node --check "$f"; done
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: "3.12"}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: {node-version: "20"}
       - run: pip install -r requirements.txt
       - run: npm install --no-save playwright axe-core && npx playwright install --with-deps chromium
@@ -53,6 +60,6 @@ jobs:
       - run: mkdir -p /tmp/shots && node tests/e2e/run.js /tmp/site /tmp/shots
       - run: node tests/e2e/resilience.js /tmp/site /tmp/shots
       - run: node tests/e2e/a11y.js /tmp/site
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: screenshots, path: /tmp/shots}

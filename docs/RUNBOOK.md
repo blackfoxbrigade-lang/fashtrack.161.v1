@@ -127,3 +127,32 @@ Actions → **build-geo** → Run workflow. It rebuilds the gazetteer, state/pro
 | A feed shows "failed" on the Data page | Data → Pipeline status | Remove or replace its URL in `config/config.json` |
 | A story is in the wrong category | Note the headline | Add it with the right label to `tests/headlines_real_tuning.txt`, adjust `pipeline/classify.py`, rerun Part C step 3 |
 | Globe is plain blue/green | Data page / imagery note under Layers | NASA imagery failed; the site falls back automatically and retries within 6 hours |
+
+## Part G. Recovery and rollback
+
+**The live site shows old data (Delayed or Stale).** The publish gate kept the last good release because a build looked
+broken. Open the latest `update-and-deploy` run: the "Publish gate" step prints the reason. Fix it, or re-run the
+workflow once the cause (for example a source outage) has passed. Nothing needs restoring: the previous deployment
+stays live until a valid one replaces it.
+
+**Roll back the code.** `git revert <commit>` on `main` and push; the push triggers a new build and deploy within about
+7 minutes. Never force-push `main`.
+
+**Roll back the data.** State lives on the `data` branch as one commit. GitHub keeps the previous force-pushed commits
+reachable for a while (`git reflog` is not available remotely), so keep your own backup:
+`git fetch origin data && git bundle create wwam-data-$(date +%F).bundle origin/data`. To restore, check the bundle out
+into `state/`, then push it to `data` with the same commands the "Save state" step uses.
+
+**Archive.** The daily archive is on the `data` branch (`archive/YYYY-MM.json`) and also served at
+`data/archive/YYYY-MM.json`, so any copy of the site is a backup. To restore, copy the month files into
+`archive/` on the `data` branch.
+
+**Release verification failed in browsers** ("The latest update could not be verified"). The page keeps the last
+complete release. Check `data/release.json` against the files: `python scripts/healthcheck.py dist/data` reproduces
+the gate's checksum check on a local build.
+
+**Readers' offline copies.** The Data page has a "Delete offline copy" button. Bumping `VERSION` in `web/sw.js` makes
+every reader's browser replace the cached app shell on its next visit; data caches are refreshed on every online visit.
+
+**Maintenance mode.** Disable the `update-and-deploy` workflow (Actions → workflow → "Disable workflow"). The site stays
+up with its last release and shows Delayed, then Stale, so readers can see that updates have stopped.

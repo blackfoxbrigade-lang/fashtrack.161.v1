@@ -1,0 +1,49 @@
+# Optimization roadmap
+
+Ordered by expected impact on reliability and evidence quality. Status values: PASS, PASS WITH LIMITATIONS,
+ENGINEERING REVIEW REQUIRED, HUMAN REVIEW REQUIRED, INSUFFICIENT EVIDENCE, BLOCKED. Updated 19 Dec 2026 (release 1.1.0).
+
+## Done in 1.1 (see CHANGELOG.md)
+
+| Item | Status |
+|---|---|
+| App starts without the globe; 2D and table renderers; WebGL loss handling | PASS (45 resilience checks) |
+| Honest trend windows with methodology fingerprints | PASS (13 unit tests) |
+| Atomic, checksum-verified releases | PASS |
+| Service worker: namespaced caches, no error caching, offline start | PASS |
+| Corrections page and log; private channel only when configured | PASS WITH LIMITATIONS (no private channel configured) |
+| Score explanations and change reasons | PASS |
+| Daily archive | PASS (history accumulates from 19 Dec 2026) |
+| Coverage measurement | PASS (30-day window full on 18 Jan 2027) |
+| Coverage-bias models A–F with simulations | INSUFFICIENT EVIDENCE for a production change; C in shadow mode |
+| Syndicated copies not counted as corroboration (methodology 1.2) | PASS |
+| AI pass: cache, carry-over, fair order, float32 loading, INT8 option, metrics | PASS WITH LIMITATIONS (INT8 not enabled until its accuracy effect is measured) |
+| Geography: province names, qualified places, Georgia, organisations | PASS on 22 regression cases; real-world accuracy INSUFFICIENT EVIDENCE |
+| 32 verified regional feeds; source registry with live health | PASS |
+| Compare view, news filters, WCAG contrast fixes, automated axe checks | PASS WITH LIMITATIONS (manual accessibility checks open) |
+| Self-hosted libraries and fonts; no third-party requests | PASS |
+| Actions pinned to commits; timeouts and concurrency on every workflow | PASS |
+
+## Next, in priority order
+
+| # | Item | Why | Depends on |
+|---|---|---|---|
+| R1 | Decide on model C after 14 days of shadow comparison (from 2 Jan 2027) | Largest known bias: duplicated and syndicated coverage | Live coverage and experimental data |
+| R2 | Enable INT8 if `bench-nli` shows decision agreement ≥ 0.99 and no loss on labelled sets | 1.5–3x more candidates judged per run | Benchmark results |
+| R3 | Deterioration/recovery signal from model D as a separate, labelled indicator | Distinguish sudden change from level | 28 days of history (mid-January 2027) |
+| R4 | External comparison: rank correlation with Freedom House and RSF indices (not used as inputs) | Validity check that does not reuse V-Dem | Licences allow comparison; yearly data |
+| R5 | Non-English sources: GDELT translingual GKG for coverage counts first; score a language only after measured performance | English dominance | A measurement method that needs no human labels (open problem) |
+| R6 | Legislative monitor pilot (Canada, LEGISinfo), descriptive only, stage-aware, never scored automatically | Directive v1.7 | LEGISinfo machine-readable access verified from Actions |
+| R7 | Boundary dataset versioning; Kenya counties | Out-of-date provinces | New admin-1 source with a compatible licence |
+| R8 | History page with timeline slider (archive is already published) | Research use | 30+ archived days |
+| R9 | Expanded indicators (judicial independence, assembly, digital repression, ...) as experimental descriptive tags with written criteria; no new weights without sensitivity tests | Directive v1.6 | Classifier evidence per indicator |
+| R10 | Alternative to the idle heartbeat runner (keep it until a replacement proves as reliable) | Runner use | Measured cron reliability |
+| R11 | Manual accessibility pass (screen readers, 320 px reflow) | WCAG AA claims | A person with assistive technology |
+| R12 | Social sampling over rotating intervals | One 90-second sample per hour is not representative | Lowest priority; never used in scores |
+
+## Explicitly not planned
+
+* Human labelling workflows (owner decision, 19 Dec 2026).
+* Automatic profiles of individuals or automated allegations: excluded by the project constraints. Organisation and
+  public-figure profiles remain human-reviewed only, so without a reviewer none are added.
+* Paid APIs or servers.

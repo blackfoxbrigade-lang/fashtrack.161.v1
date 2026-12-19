@@ -6,6 +6,7 @@ import os
 import random
 import shutil
 import time
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from . import archive, classify, coverage, entities, exports, geo, models, nli, release, scoring, sources
@@ -160,7 +161,7 @@ def run(args):
         if e["type"] == "candidate":
             e["type"] = "drop"
     # Audit sample: a random slice of everything judged this run (kept AND rejected), so labels measure
-    # both precision and recall, for automated quality audits (scripts/audit_quality.py); headlines and links only.
+    # both precision and recall, for automated quality monitoring; headlines and links only.
     rp = os.path.join(args.state, "review_pool.json")
     pool = load_json(rp, [])
     rng = random.Random(now)
@@ -285,6 +286,11 @@ def run(args):
         "counts": {"raw_items": len(raw), "new_events": added, "events_in_state": len(st.events), "countries_scored": len(scores),
                    "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out),
                    "llm_refined": llm_n, "nli_judged": nli_n, "nli_kept": nli_kept, "nli": nli_stats,
+                   # automated quality signals (no human labels): how countries were found, and how much is syndicated
+                   "country_from": dict(Counter(e.get("cfrom") or "unknown" for e in pub)),
+                   "place_from": dict(Counter(e.get("place_from") or ("headline" if e.get("places") else "none") for e in pub)),
+                   "syndicated_share": round(sum(len(e.get("syndicated", [])) for e in pub) / max(1, sum(e.get("articles", 1) for e in pub)), 3),
+                   "headlines_resolved_share": coverage.summarise(cov_buckets, [], now, sc["window_days"])["global"]["resolved_share"],
                    "nli_model": getattr(scorer, "model", None)},
         "baseline": {"year": (st.baseline or {}).get("year"), "countries": len(base), "indicators": (st.baseline or {}).get("ok", {})},
         "gazetteer": len(gaz), "entities_rejected": [{"id": i, "errors": e} for i, e in ent_bad],

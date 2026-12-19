@@ -20,7 +20,7 @@ original publisher. It runs entirely on free infrastructure: GitHub Actions and 
 *Screenshots are taken automatically after each deploy by `live-check`, in Chromium with the real 3D libraries.*
 
 **Reviewing this project?** Start with the [technical analysis and optimization brief (PDF, 15 pages)](docs/WWAM_Technical_Brief.pdf):
-what it does today, measured accuracy and performance, known weaknesses, a prioritized roadmap and specific questions for reviewers.
+what it does today, measured accuracy and performance, known weaknesses, a prioritized roadmap and specific questions for reviewers. It describes release 1.0.0 (18–19 Dec 2026); see CHANGELOG.md for 1.1. Its "real headline" test sets were labelled by an AI model (Claude), not by people.
 
 ## What it does
 
@@ -67,7 +67,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 
 ## Accuracy, honestly
 
-On **real headlines labelled before scoring**, precision is about 0.4–0.7 and recall about 0.4–0.6, depending on the
+On **real headlines labelled before scoring** (by an AI model, not by people), precision is about 0.4–0.7 and recall about 0.4–0.6, depending on the
 sample. The samples are small: 8 and 19 relevant headlines. Synthetic test sets score far higher and are only used as
 regression gates. The full tables, what was tried (larger models, a learned combiner) and why the deployed
 configuration was chosen are in [docs/EVALUATION.md](docs/EVALUATION.md). The quickest way to improve accuracy is more
