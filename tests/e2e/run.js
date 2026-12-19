@@ -58,6 +58,7 @@ async function release(page, mods) {
   ok(/Pakistan/.test(t) && /Things to watch/.test(t), "country panel via hash route");
   await pg.click('.tabs button[data-t="Explain"]'); t = await txt("#panel");
   ok(/How this score is built/.test(t) && /Methodology/.test(t) && /Indicator/.test(t), "Explain tab shows the score breakdown");
+  ok(/Evidence behind this score/.test(t) && /Source diversity/.test(t) && /not blended into one confidence figure/.test(t), "Explain tab shows separately measured evidence dimensions");
   ok(/Observed since|Change/.test(t) || /Observed since/.test(await txt("#panel .score")), "trend text states the real observation period");
   ok(await pg.locator(".bc a").first().isVisible(), "breadcrumb has a link home");
   await pg.click('.tabs button[data-t="Places"]');
@@ -92,6 +93,10 @@ async function release(page, mods) {
   ok((await pg.locator('.story a[rel~="noopener"]').count()) === (await pg.locator(".story h4 a").count()), "story links carry noopener");
   await pg.screenshot({ path: shots + "/desktop-news.png" });
 
+  { const un = await release(pg, { "data/languages.json": j => ({ ...j, scored: ["en"], gate: { fr: { kept: 44, corroborated: 20, related_subject: 9, rate: 0.455, accidental_rate: 0.045, net_rate: 0.41 } }, states: { fr: { state: "eligible", days: 3 } } }) });
+    await pg.evaluate(() => window.__wwam && window.__wwam.reload && window.__wwam.reload()); await pg.reload(); await pg.waitForSelector("#bar.ok, #bar.stale"); await hash("#/data"); await pg.waitForTimeout(300);
+    const dt = await txt("#data"); ok(/Languages/.test(dt) && /French/.test(dt) && /eligible/.test(dt) && /41%/.test(dt) && /Same topic only/.test(dt), "data page shows language eligibility with accidental and net corroboration");
+    await un(); await pg.reload(); await pg.waitForSelector("#bar.ok, #bar.stale") }
   await hash("#/data"); ok(await pg.locator("#data").isVisible(), "data view visible"); ok((await pg.locator("#dl a").count()) >= 8, "data page lists downloads");
   const hrefs = await pg.$$eval("#dl a", a => a.map(x => x.getAttribute("href")));
   const bad = []; for (const h of hrefs) { const r = await pg.request.get(base + h); if (!r.ok()) bad.push(h); }
@@ -199,7 +204,7 @@ async function release(page, mods) {
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
-  ok(/Coverage confidence/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (coverage confidence)");
+  ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");
   await pg.selectOption("#ovsel", "score"); await pg.click("#lbtn");
   await hash("#/c/PAK"); await pg.click("button.star"); await hash("#/map"); await pg.waitForTimeout(300);
   ok(/Your watchlist/.test(await txt("#panel")) && /Pakistan/.test(await txt("#panel")), "watchlist: a starred country appears on the overview");

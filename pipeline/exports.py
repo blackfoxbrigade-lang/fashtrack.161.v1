@@ -23,7 +23,12 @@ def _iso(ts):
 def countries_rows(scores, gen):
     return [{"iso3": c, "country": s["name"], "score": s["score"], "baseline": s["baseline"], "event_adjustment": s["adjustment"],
              **{i: s["components"][i] for i in IND}, "events_30d": s["events30"], "sources_30d": s["sources30"],
-             "confidence": s["confidence"], "generated": gen} for c, s in sorted(scores.items())]
+             "confidence": s["confidence"],
+             **{k: (s.get("explain", {}).get("dimensions") or {}).get(k, "") for k in DIMENSIONS}, "generated": gen} for c, s in sorted(scores.items())]
+
+
+DIMENSIONS = ["baseline_quality", "reporting_coverage", "source_diversity", "classification_basis", "geographic_basis",
+              "historical_completeness", "corroboration"]
 
 
 def events_rows(events):

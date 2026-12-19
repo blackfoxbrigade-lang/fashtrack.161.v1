@@ -33,7 +33,7 @@ const OVL = {
   baseline: { label: "Structural risk (expert baseline)", legend: () => [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"], ["No expert baseline", NOBASE]], fill: c => c.has_baseline ? col(c.baseline) : NOBASE, text: c => c.has_baseline ? "baseline " + c.baseline : "no expert baseline" },
   events: { label: "Recent event pressure (points added, 0 to 25)", legend: () => [["0–5", SEQ[0]], ["5–10", SEQ[1]], ["10–15", SEQ[2]], ["15–20", SEQ[3]], ["20–25", SEQ[4]]], fill: c => seq(c.adjustment, 25, SEQ), text: c => "+" + c.adjustment + " from recent events" },
   ...Object.fromEntries(Object.keys(COMP).map(k => [k, { label: COMP[k], legend: () => [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"]], fill: c => col(c.components[k]), text: c => COMP[k] + " " + c.components[k] }])),
-  coverage: { label: "Coverage confidence (how much reporting reaches WWAM)", legend: () => [["High", "#4f8fb0"], ["Medium", "#8fb3c4"], ["Low", "#c9a46b"], ["None", "#7a5a3a"]],
+  coverage: { label: "Reporting coverage (how much reporting reaches WWAM)", legend: () => [["High", "#4f8fb0"], ["Medium", "#8fb3c4"], ["Low", "#c9a46b"], ["None", "#7a5a3a"]],
     fill: (c, id) => ({ high: "#4f8fb0", medium: "#8fb3c4", low: "#c9a46b", none: "#7a5a3a" })[((D.cov && D.cov.countries[id]) || {}).confidence || "none"], text: (c, id) => "coverage " + (((D.cov && D.cov.countries[id]) || {}).confidence || "none") },
   recovery: { label: "Recovery signals, 30 days (implemented)", legend: () => [["0", "#3a4a52"], ["1", GRN[1]], ["2", GRN[2]], ["3", GRN[3]], ["4+", GRN[4]]], fill: c => { const n = (c.recovery || {}).implemented || 0; return n ? GRN[Math.min(4, n)] : "#3a4a52" }, text: c => ((c.recovery || {}).implemented || 0) + " recovery signals" },
 };
@@ -128,6 +128,8 @@ function explainHtml(id, c) {
   let h = `<h3>How this score is built</h3><div class="kv"><span>${c.has_baseline ? "Baseline (V-Dem " + esc(by) + ")" : "Baseline (no expert data: neutral prior)"}</span><b>${c.baseline}</b><span>Recent-event adjustment</span><b>${c.adjustment >= 0 ? "+" : ""}${c.adjustment}</b><span>Overall score</span><b>${c.score}</b></div>`;
   if (x && x.indicators) h += `<table class="xt"><caption class="sr">Indicator breakdown</caption><tr><th>Indicator</th><th>Baseline</th><th>Events</th><th>Event points</th><th>Score</th></tr>${Object.entries(x.indicators).map(([k, v]) => `<tr><td>${COMP[k]}</td><td>${v.baseline}</td><td>${v.events}</td><td>+${v.event_points}</td><td>${v.score}</td></tr>`).join("")}</table>`;
   if (x && x.reasons && x.reasons.length) h += `<h3>Why it changed since yesterday</h3><ul>${x.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`;
+  if (x && x.dimensions) { const dm = x.dimensions, L = { baseline_quality: "Baseline", reporting_coverage: "Reporting coverage (30 days)", source_diversity: "Source diversity", classification_basis: "Classification basis", geographic_basis: "Geographic basis", historical_completeness: "History", corroboration: "Corroboration" };
+    h += `<h3>Evidence behind this score</h3><div class="kv">${Object.entries(L).map(([k, l]) => `<span>${l}</span><b>${esc(dm[k])}</b>`).join("")}</div><div class="meta">Each dimension is measured separately; they are not blended into one confidence figure. Data freshness: updated ${D.gen ? ago(D.gen) : "unknown"}.</div>` }
   if (x && x.limits && x.limits.length) h += `<div class="note">${x.limits.map(esc).join(" ")}</div>`;
   if (x) h += `<div class="meta">Methodology ${esc(x.methodology_version)} · calculated ${esc(x.calculated)} · <a class="up" href="data/countries.json">machine-readable breakdown</a></div>`;
   return h;
@@ -141,7 +143,7 @@ async function expBlock(id, c) {
 function covHtml(id) {
   const v = D.cov && D.cov.countries && D.cov.countries[id];
   if (!v) return "";
-  return `<h3>Coverage behind this score</h3><div class="kv"><span>Headlines collected (30 days)</span><b>${v.headlines}</b><span>Relevant stories</span><b>${v.relevant}</b><span>Outlets reporting</span><b>${v.outlets}</b><span>Largest single outlet share</span><b>${Math.round(v.top_outlet_share * 100)}%</b><span>Coverage confidence</span><b>${esc(v.confidence)}</b></div><div class="meta">${esc(v.note || "")} Few reports is not evidence that nothing happened.</div>`;
+  return `<h3>Coverage behind this score</h3><div class="kv"><span>Headlines collected (30 days)</span><b>${v.headlines}</b><span>Relevant stories</span><b>${v.relevant}</b><span>Outlets reporting</span><b>${v.outlets}</b><span>Largest single outlet share</span><b>${Math.round(v.top_outlet_share * 100)}%</b><span>Reporting coverage</span><b>${esc(v.confidence)}</b></div><div class="meta">${esc(v.note || "")} Few reports is not evidence that nothing happened.</div>`;
 }
 function openCountry(id, tab) {
   go("map"); if (CEN[id] && !QUIET) fly(CEN[id][1], CEN[id][0], .9, 900);
@@ -149,11 +151,11 @@ function openCountry(id, tab) {
   tab = tab || "Overview"; const c = D.c[id], name = cname(id);
   if (!c) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div><h2>${esc(name)}</h2><div class="lvl">Country</div><p>No assessment yet. There is no expert baseline and not enough independent recent coverage for this country. Missing reports are not evidence of safety.</p>${covHtml(id)}`; return }
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id), x = chg(c);
-  const allCh = c.changes ? Object.entries({ "7d": "7 days", "30d": "30 days", "84d": "12 weeks", "365d": "1 year" }).map(([k, l]) => `${l}: ${c.changes[k] != null ? sign(c.changes[k]) : c.change_unavailable && c.change_unavailable[k] === "methodology_changed" ? "n/a (method changed)" : "n/a"}`).join(" · ") : "";
+  const allCh = c.changes ? Object.entries({ "7d": "7 days", "30d": "30 days", "84d": "12 weeks", "365d": "1 year" }).map(([k, l]) => `${l}: ${c.changes[k] != null ? sign(c.changes[k]) + (c.change_basis && c.change_basis[k] === "english_only" ? " (English-only comparison: scored languages differ)" : "") : c.change_unavailable && c.change_unavailable[k] === "methodology_changed" ? "n/a (method changed)" : "n/a"}`).join(" · ") : "";
   let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country · updated ${D.gen ? ago(D.gen) : "recently"} · <button type="button" class="star" data-w="${esc(id)}" aria-pressed="${(PREF.watch || []).includes(id)}">${(PREF.watch || []).includes(id) ? "★ Watching" : "☆ Watch"}</button></div>
   <div class="score"><b>${c.score}</b><span class="pill" style="background:${pillBg(c.score)};color:${pillFg(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
   ${allCh ? `<div class="meta chg">Change ${allCh}</div>` : ""}
-  <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · confidence ${esc(c.confidence)} · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
+  <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · <a class="up" href="#/c/${esc(id)}/Explain">evidence</a> · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
   <div class="tabs" role="tablist">${[["Overview", ""], ["Explain", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk" role="img" aria-label="${COMP[k]} ${c.components[k]} of 100"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
@@ -786,11 +788,19 @@ function dataPage() {
   $("#health").innerHTML = relHtml + (D.meta ? `<p>Last run ${esc(D.meta.generated)} (${D.meta.seconds}s). Baseline year ${esc(D.meta.baseline && D.meta.baseline.year)}, gazetteer ${esc(D.meta.gazetteer)} places.
     ${src.length} sources: ${n(s => s.ok && !s.not_modified)} delivered, ${n(s => s.not_modified)} unchanged since the last run, ${n(s => !s.ok && !s.quarantined)} failed, ${n(s => s.quarantined)} paused after repeated failures.</p>` +
     (src.length ? `<table>${src.slice().sort((a, b) => (a.ok - b.ok) || a.name.localeCompare(b.name)).map(s => `<tr><td>${esc(s.name)}</td><td>${st(s)}</td><td>${s.count}</td><td class="meta">${esc(s.error || "")}</td></tr>`).join("")}</table>` : "") : "No pipeline status available.") +
-    `<h3>Offline copy</h3><p class="meta">This site can keep a copy of the latest verified release on your device so it opens without a connection. <button type="button" id="clearoff" class="share" style="position:static">Delete offline copy</button> <span id="clearmsg"></span></p>`;
+    langHtml() + `<h3>Offline copy</h3><p class="meta">This site can keep a copy of the latest verified release on your device so it opens without a connection. <button type="button" id="clearoff" class="share" style="position:static">Delete offline copy</button> <span id="clearmsg"></span></p>`;
   $("#clearoff").onclick = async () => {
     let n = 0; try { for (const k of await caches.keys()) if (k.startsWith("wwam:" + new URL("./", location.href).pathname)) { await caches.delete(k); n++ } } catch (e) { }
     $("#clearmsg").textContent = n ? "Deleted. A fresh copy is saved the next time you visit online." : "No offline copy was stored.";
   };
+}
+
+function langHtml() {
+  const L = D.lang; if (!L || !L.gate) return "";
+  const NM = { fr: "French", es: "Spanish", pt: "Portuguese", de: "German", ar: "Arabic", ru: "Russian", tr: "Turkish", fa: "Persian", zh: "Chinese" }, st = L.states || {};
+  const rows = Object.entries(L.gate).sort((a, b) => b[1].kept - a[1].kept).map(([k, g]) => `<tr><th scope="row">${esc(NM[k] || k)}</th><td>${esc(((st[k] || {}).state || "collecting").replace("_", " "))}</td><td>${g.kept}</td><td>${g.corroborated}</td><td>${g.related_subject}</td><td>${g.accidental_rate == null ? "n/a" : Math.round(g.accidental_rate * 100) + "%"}</td><td>${g.net_rate == null ? "n/a" : Math.round(g.net_rate * 100) + "%"}</td></tr>`).join("");
+  return `<h3>Languages</h3><p class="meta">English and ${L.scored.length - 1} other language${L.scored.length === 2 ? "" : "s"} count toward scores. A non-English story counts as corroborated only when an independent story in another language reports the same incident (same country within 3 days, sharing a place, a number or names; one story can corroborate only one other). Stories on the same topic alone are listed but never counted. The accidental rate is how often matches still appear when dates are shifted by 17 days; it is subtracted. <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/LANGUAGES.md" target="_blank" rel="noopener noreferrer">How languages qualify</a></p>
+  <div style="overflow-x:auto"><table><caption class="sr">Language eligibility, last 30 days</caption><tr><th scope="col">Language</th><th scope="col">State</th><th scope="col">Kept stories</th><th scope="col">Corroborated</th><th scope="col">Same topic only</th><th scope="col">Accidental</th><th scope="col">Net</th></tr>${rows}</table></div>`;
 }
 
 /* ---------- corrections ---------- */
@@ -831,7 +841,9 @@ function cmpPage() {
   const rows = [["Overall score", c => c.score], ["Level", c => lab(c.score)], ["Expert baseline", c => c.has_baseline ? c.baseline : "none (neutral prior)"], ["Event adjustment", c => "+" + c.adjustment],
     ...Object.keys(COMP).map(k => [COMP[k], c => c.components[k]]), ["Change, 7 days", c => c.changes && c.changes["7d"] != null ? sign(c.changes["7d"]) : "n/a"],
     ["Change, 30 days", c => c.changes && c.changes["30d"] != null ? sign(c.changes["30d"]) : "n/a"], ["Change, 12 weeks", c => c.changes && c.changes["84d"] != null ? sign(c.changes["84d"]) : "n/a"],
-    ["Events, 30 days", c => c.events30], ["Independent outlets, 30 days", c => c.sources30], ["Coverage confidence", (c, id) => (D.cov && D.cov.countries[id] || {}).confidence || "n/a"],
+    ["Events, 30 days", c => c.events30], ["Independent outlets, 30 days", c => c.sources30], ["Reporting coverage", (c, id) => (D.cov && D.cov.countries[id] || {}).confidence || "n/a"],
+    ...[["Source diversity", "source_diversity"], ["Corroboration", "corroboration"], ["Classification basis", "classification_basis"], ["Geographic basis", "geographic_basis"], ["History", "historical_completeness"]]
+      .map(([l, k]) => [l, c => (c.explain && c.explain.dimensions && c.explain.dimensions[k]) || "n/a"]),
     ["Headlines collected", (c, id) => (D.cov && D.cov.countries[id] || {}).headlines ?? "n/a"], ["Largest single-outlet share", (c, id) => { const v = D.cov && D.cov.countries[id]; return v ? Math.round(v.top_outlet_share * 100) + "%" : "n/a" }]];
   const cs = CMP.map(id => [id, D.c[id]]).filter(x => x[1]);
   $("#cmpt").innerHTML = cs.length ? `<caption class="sr">Comparison of ${cs.map(x => esc(cname(x[0]))).join(", ")}</caption><tr><th scope="col">Measure</th>${cs.map(([id]) => `<th scope="col"><a href="#/c/${esc(id)}">${esc(cname(id))}</a></th>`).join("")}</tr>` + rows.map(([l, f]) => `<tr><th scope="row">${l}</th>${cs.map(([id, c]) => `<td>${esc(f(c, id))}</td>`).join("")}</tr>`).join("") : `<tr><td class="meta">Add countries to compare.</td></tr>`;

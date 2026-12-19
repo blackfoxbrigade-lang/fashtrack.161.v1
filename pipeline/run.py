@@ -221,8 +221,21 @@ def run(args):
     for e in st.events:
         e["tags"], e["recovery"] = indicators.tag(classify.strip_site_suffix(e["title"]))
     # non-English stories enter scores only for languages that pass the automated evidence gate (pipeline/languages.py)
-    lang_gate = languages.gate(st.events, now, cfg.get("languages", {}))
-    sc = {**cfg["scoring"], "languages_enabled": languages.enabled(lang_gate, cfg.get("languages", {}))}
+    lang_cfg = cfg.get("languages", {})
+    lang_gate = languages.gate(st.events, now, lang_cfg)
+    lang_path = os.path.join(args.state, "languages_state.json")
+    lang_state = languages.step(load_json(lang_path, None), lang_gate, now, lang_cfg)
+    save_json(lang_path, lang_state)
+    sc = {**cfg["scoring"], "languages_enabled": languages.enabled(lang_state, lang_cfg)}
+    # events merged before 1.2 may count syndicated copies as independent outlets; their provenance cannot be rebuilt
+    # (other outlets' headlines were not kept), so they are flagged until they leave the window, and a lower-bound
+    # series that counts each of them as one outlet is published in experimental.json
+    legacy, legacy_ids = {}, set()
+    for e in st.events:
+        if e["type"] in scoring.IND and "titles_n" not in e and len(e.get("domains") or []) > 1 and e["ts"] >= now - cfg["scoring"]["window_days"] * 86400:
+            legacy_ids.add(e["id"])
+            for c in e["iso3"]:
+                legacy[c] = legacy.get(c, 0) + 1
     scores = scoring.compute(st.events, base, now, sc)
     extra = indicators.country_summary(st.events, now, sc["window_days"])
     for c, s in scores.items():
@@ -233,7 +246,9 @@ def run(args):
         for rec in h:
             if len(rec) == 2:
                 rec.append("legacy")       # observations from before fingerprints existed: never compared with newer ones
-    scoring.update_history(st.history, scores, today, fp)
+    langs = "+".join(sc["languages_enabled"])
+    scores_en = scores if langs == "en" else scoring.compute(st.events, base, now, {**sc, "languages_enabled": ["en"]})
+    scoring.update_history(st.history, scores, today, fp, langs, scores_en)
     gen = datetime.fromtimestamp(now, UTC).isoformat(timespec="seconds")
     here = os.path.dirname(os.path.abspath(__file__))
     versions = {
@@ -242,6 +257,9 @@ def run(args):
                                                  nli_cfg, getattr(scorer, "model", None)),
         "source_config_version": release.short_hash(cfg.get("rss", []), cfg.get("gdelt", {}), cfg.get("acled", {})),
         "baseline": {"source": "V-Dem via Our World in Data", "year": (st.baseline or {}).get("year")},
+        "structural_baseline_version": f"vdem-owid-{(st.baseline or {}).get('year')}",
+        "language_eligibility_version": langs,
+        "geography_version": release.short_hash(release.read_bytes(os.path.join(here, "geo.py")), len(gaz)),
     }
     arch_dir = os.path.join(args.state, "archive")
     prev_snap = archive.previous(arch_dir, today)
@@ -251,6 +269,10 @@ def run(args):
         s["history_days"] = s["history"]["days"]
         s["delta"] = s["changes"]["84d"]          # 12-week change; None until 84 days of comparable history exist
         s["explain"]["calculated"] = gen
+        if legacy.get(c):
+            s["explain"]["limits"].append(f"{legacy[c]} multi-outlet events were recorded before syndicated copies were told apart "
+                                          "(methodology 1.2); their outlet counts may be inflated until they leave the 30-day window.")
+        s["explain"]["dimensions"] = scoring.dimensions(s, (st.baseline or {}).get("year"), [e for e in st.events if c in e["iso3"]], now, sc["window_days"])
         s["explain"]["reasons"] = archive.reasons({**s, "iso3": c}, None, prev_snap, versions)
 
     places = place_records([e for e in st.events if e["type"] != "drop"], gaz, now, sc)
@@ -298,7 +320,8 @@ def run(args):
     save_json(os.path.join(out, "review_sample.json"), {"generated": gen, "note": "Random sample of recently judged headlines "
               "(kept and rejected), for automated quality audits", "items": load_json(os.path.join(args.state, "review_pool.json"), [])})
     exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen),
-                      ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence", "generated"])
+                      ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence"]
+                      + exports.DIMENSIONS + ["generated"])
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
                       ["id", "date_utc", "iso3", "places", "type", "severity", "source", "n_sources", "title", "url"])
     exports.write_csv(os.path.join(out, "places.csv"), exports.places_rows(places),
@@ -346,7 +369,16 @@ def run(args):
         h = [x for x in ph.get(c, []) if x[0] != today.isoformat()] + [[today.isoformat(), round(raw_today, 3)]]
         ph[c] = h[-120:]
     save_json(ph_path, ph)
+    legacy_lb = {}
+    if legacy_ids:
+        lb = scoring.compute([{**e, "domains": e["domains"][:1]} if e["id"] in legacy_ids else e for e in st.events], base, now, sc)
+        legacy_lb = {c: {"events_flagged": legacy[c], "published_adjustment": scores[c]["adjustment"], "lower_bound_adjustment": lb[c]["adjustment"]}
+                     for c in legacy if c in scores and c in lb}
     save_json(os.path.join(out, "experimental.json"), {"generated": gen, "experimental": True,
+              "legacy_outlet_counts": {"note": "Events merged before methodology 1.2 may count syndicated copies as independent outlets. "
+                                               "Lower bound: the same score with each such event counted as one outlet. Published scores are "
+                                               "not rewritten; the flag disappears as these events leave the 30-day window.",
+                                       "countries": legacy_lb},
               "note": "Experimental event-pressure models (docs/COVERAGE_BIAS.md). Not used in any published score. Points are comparable "
                       "to the production event adjustment. Model E is kept for transparency only: it fills in pressure for countries "
                       "with no reports and was rejected.",
@@ -377,9 +409,10 @@ def run(args):
               "Drafts only: a profile is published only after the repository owner approves it (docs/EDITORIAL_POLICY.md).",
               "candidates": entities.draft_profiles(cands, st.events)})
     save_json(os.path.join(out, "languages.json"), {"generated": gen, "scored": sc["languages_enabled"], "gate": lang_gate,
-              "rule": f"A language is scored once at least {cfg.get('languages', {}).get('min_events', 40)} of its kept stories in 30 days exist "
-                      f"and at least {int(100 * cfg.get('languages', {}).get('min_corroborated', 0.5))}% have an English-language story on the same "
-                      "country and indicator within 3 days.",
+              "states": lang_state["languages"], "transitions": lang_state["transitions"][-50:],
+              "eligibility_version": release.short_hash(sc["languages_enabled"]),
+              "rule": "Event-level corroboration by an independent story in another language (same country, 3 days, a shared place, number "
+                      "or name; one-to-one), minus the rate expected by accident; activation and suspension with hysteresis (docs/LANGUAGES.md).",
               "note": "Non-English stories are classified by a multilingual model and shown with their language; until their language passes the gate "
                       "they do not change any score."})
     # public corrections log (config/corrections.json, maintained by hand through pull requests)

@@ -46,6 +46,10 @@ S["S11 sudden deterioration (vs own history)"] = {"headlines": 300, "events": [e
 S["S12 recovery (vs own history)"] = {"headlines": 300, "events": [ev("r1", "o1")], "history": [round(14 + rng.uniform(-1, 1), 2) for _ in range(40)]}
 S["S13 new country, no history"] = {"headlines": 300, "events": [ev(f"x{k}", f"o{k}") for k in range(5)], "history": []}
 S["S15 persistent repression, little news"] = {"headlines": 30, "events": [ev("pr", "o1", "courts")]}
+S["S17 one incident, 100 independent outlets"] = {"headlines": 400, "events": [ev("big", f"ind{j}", multi=True) for j in range(100)]}
+S["S18 = S4 after 50 new feeds (5x headlines, same events)"] = {"headlines": 1500, "events": S["S4 twenty independent events"]["events"]}
+S["S19 coup: 10 severe events in 3 days"] = {"headlines": 600, "events": [ev(f"cp{k}", f"o{k}", ["violence", "elections", "courts", "press", "minorities"][k % 5], sev=3, multi=True) for k in range(10)]}
+S["S20 = S4 plus 10 more independent events"] = {"headlines": 300, "events": S["S4 twenty independent events"]["events"] + [ev(f"y{k}", f"p{k}", IND[k % 5]) for k in range(10)]}
 S["S16 free press covering its own government"] = {"headlines": 5000, "events": [ev(f"f{k}", f"dom{(k * 7 + j) % 40}", IND[k % 5], multi=j == 0) for k in range(30) for j in range(2)]}
 
 
@@ -66,13 +70,16 @@ def main(md=False):
         metrics.append((mdl, f"{100 * (b - a) / a:+.0f}%", f"{100 * (get(s8, mdl) - a) / a:+.0f}%",
                         f"{get('S1b same incidents, 20 outlets each, unmerged', mdl) / max(.01, get('S1a identical incidents, 2 outlets each', mdl)):.2f}",
                         f"{get('S2 one event copied by 100 outlets', mdl) / max(.01, get('S5 single severe event', mdl)):.2f}",
-                        f"{get('S16 free press covering its own government', mdl):.1f}"))
+                        f"{get('S16 free press covering its own government', mdl):.1f}",
+                        f"{100 * (get('S18 = S4 after 50 new feeds (5x headlines, same events)', mdl) - a) / a:+.0f}%",
+                        f"{100 * (get('S20 = S4 plus 10 more independent events', mdl) - a) / a:+.0f}%",
+                        f"{get('S17 one incident, 100 independent outlets', mdl) / max(.01, get('S5 single severe event', mdl)):.2f}"))
     if md:
         print(f"Reference exposure (median headlines, countries with ≥20): {r['reference_headlines']}; pooled event rate per headline: {r['pooled_rate']}\n")
         print("| Scenario | A (production) | B exposure | C source-balanced | D anomaly | E pooled [90%] | F hybrid | Flags |\n|---|---|---|---|---|---|---|---|")
         for x in rows:
             print("| " + " | ".join(str(v) for v in x) + " |")
-        print("\n| Model | Duplicate feeds (S9 vs S4) | Half outlets offline (S8 vs S4) | Same incidents, 10x coverage (S1b/S1a) | One story x100 outlets vs one severe event (S2/S5) | Free press, 30 incidents (S16 points) |\n|---|---|---|---|---|---|")
+        print("\n| Model | Duplicate feeds (S9 vs S4) | Half outlets offline (S8 vs S4) | Same incidents, 10x coverage (S1b/S1a) | One story x100 copies vs one severe event (S2/S5) | Free press, 30 incidents (S16 points) | 50 new feeds, same events (S18 vs S4) | 50% more real events (S20 vs S4) | One incident x100 independent outlets (S17/S5) |\n|---|---|---|---|---|---|---|---|---|")
         for x in metrics:
             print("| " + " | ".join(x) + " |")
     else:

@@ -40,34 +40,38 @@ All return the event adjustment in score points, comparable to production. None 
 
 Synthetic scenarios: they show how each model reacts to coverage artefacts, not real-world accuracy.
 
-Reference exposure (median headlines, countries with ≥20): 300; pooled event rate per headline: 0.01
+Reference exposure (median headlines, countries with ≥20): 300; pooled event rate per headline: 0.0103
 
 | Scenario | A (production) | B exposure | C source-balanced | D anomaly | E pooled [90%] | F hybrid | Flags |
 |---|---|---|---|---|---|---|---|
-| S1a identical incidents, 2 outlets each | 3.63 | 3.63 | 3.63 | insufficient_history | 19.84 [8.52–23.38] | 3.1 | insufficient_evidence |
-| S1b same incidents, 20 outlets each, unmerged | 5.0 | 4.72 | 3.63 | insufficient_history | 16.24 [6.05–20.95] | 1.97 | insufficient_evidence |
-| S2 one event copied by 100 outlets | 4.98 | 4.96 | 1.3 | insufficient_history | 23.23 [0.0–24.98] | 0.89 | insufficient_evidence |
-| S3 syndicated story, 10 publishers | 3.89 | 3.89 | 1.3 | insufficient_history | 18.86 [0.0–24.39] | 1.01 | insufficient_evidence |
-| S4 twenty independent events | 14.16 | 14.16 | 14.16 | insufficient_history | 22.71 [19.48–24.05] | 11.64 | ok |
-| S5 single severe event | 2.82 | 2.82 | 2.82 | insufficient_history | 14.84 [0.0–22.69] | 2.26 | insufficient_evidence |
-| S6 sparse reporting (5 headlines) | 1.3 | 1.3 | 1.3 | insufficient_history | 14.68 [0.0–22.6] | 1.01 | insufficient_evidence,insufficient_exposure |
-| S7 state-controlled media, no reports | 0.0 | 0.0 | 0.0 | insufficient_history | 7.56 [0.0–15.35] | 0.0 | insufficient_evidence |
-| S8 = S4 with half the outlets offline | 10.02 | 10.02 | 10.02 | insufficient_history | 21.96 [15.9–23.98] | 7.97 | ok |
-| S9 = S4 plus 3 duplicate feeds per story | 21.61 | 15.8 | 14.16 | insufficient_history | 22.0 [18.45–23.62] | 8.54 | ok |
-| S10 election week, 8 events | 3.65 | 3.65 | 3.65 | insufficient_history | 15.39 [8.24–19.49] | 3.13 | insufficient_evidence |
-| S11 sudden deterioration (vs own history) | 17.86 | 17.86 | 17.86 | deterioration z=49.84 | 24.19 [22.15–24.77] | 15.23 | deterioration |
-| S12 recovery (vs own history) | 1.3 | 1.3 | 1.3 | improvement z=-15.85 | 9.06 [0.0–17.4] | 1.01 | improvement,insufficient_evidence |
-| S13 new country, no history | 3.1 | 3.1 | 3.1 | insufficient_history | 13.59 [4.68–18.6] | 2.58 | insufficient_evidence |
-| S15 persistent repression, little news | 1.3 | 1.3 | 1.3 | insufficient_history | 13.97 [0.0–22.13] | 1.01 | insufficient_evidence |
-| S16 free press covering its own government | 21.77 | 9.86 | 19.17 | insufficient_history | 11.46 [8.72–13.74] | 7.5 | ok |
+| S1a identical incidents, 2 outlets each | 3.63 | 3.63 | 3.63 | insufficient_history | 19.92 [8.59–23.42] | 3.1 | insufficient_evidence |
+| S1b same incidents, 20 outlets each, unmerged | 5.0 | 4.72 | 3.63 | insufficient_history | 16.26 [6.06–20.96] | 1.97 | insufficient_evidence |
+| S2 one event copied by 100 outlets | 4.98 | 4.96 | 1.3 | insufficient_history | 23.24 [0.0–24.98] | 0.89 | insufficient_evidence |
+| S3 syndicated story, 10 publishers | 3.89 | 3.89 | 1.3 | insufficient_history | 18.94 [0.0–24.41] | 1.01 | insufficient_evidence |
+| S4 twenty independent events | 14.16 | 14.16 | 14.16 | insufficient_history | 22.73 [19.51–24.06] | 11.64 | ok |
+| S5 single severe event | 2.82 | 2.82 | 2.82 | insufficient_history | 14.98 [0.0–22.77] | 2.26 | insufficient_evidence |
+| S6 sparse reporting (5 headlines) | 1.3 | 1.3 | 1.3 | insufficient_history | 14.87 [0.0–22.71] | 1.01 | insufficient_evidence,insufficient_exposure |
+| S7 state-controlled media, no reports | 0.0 | 0.0 | 0.0 | insufficient_history | 7.75 [0.0–15.63] | 0.0 | insufficient_evidence |
+| S8 = S4 with half the outlets offline | 10.02 | 10.02 | 10.02 | insufficient_history | 22.0 [15.96–24.0] | 7.97 | ok |
+| S9 = S4 plus 3 duplicate feeds per story | 21.61 | 15.8 | 14.16 | insufficient_history | 22.01 [18.47–23.63] | 8.54 | ok |
+| S10 election week, 8 events | 3.65 | 3.65 | 3.65 | insufficient_history | 15.48 [8.3–19.57] | 3.13 | insufficient_evidence |
+| S11 sudden deterioration (vs own history) | 17.86 | 17.86 | 17.86 | deterioration z=49.84 | 24.2 [22.16–24.77] | 15.23 | deterioration |
+| S12 recovery (vs own history) | 1.3 | 1.3 | 1.3 | improvement z=-15.85 | 9.21 [0.0–17.58] | 1.01 | improvement,insufficient_evidence |
+| S13 new country, no history | 3.1 | 3.1 | 3.1 | insufficient_history | 13.7 [4.73–18.7] | 2.58 | insufficient_evidence |
+| S15 persistent repression, little news | 1.3 | 1.3 | 1.3 | insufficient_history | 14.15 [0.0–22.25] | 1.01 | insufficient_evidence |
+| S17 one incident, 100 independent outlets | 5.0 | 4.99 | 1.65 | insufficient_history | 24.21 [0.0–25.0] | 1.46 | insufficient_evidence |
+| S18 = S4 after 50 new feeds (5x headlines, same events) | 14.16 | 7.79 | 14.16 | insufficient_history | 13.76 [9.92–16.62] | 6.11 | ok |
+| S19 coup: 10 severe events in 3 days | 16.02 | 12.88 | 16.02 | insufficient_history | 21.31 [15.02–23.64] | 10.48 | ok |
+| S20 = S4 plus 10 more independent events | 16.61 | 16.61 | 16.61 | insufficient_history | 23.8 [22.02–24.52] | 13.98 | ok |
+| S16 free press covering its own government | 21.77 | 9.86 | 19.17 | insufficient_history | 11.48 [8.74–13.76] | 7.5 | ok |
 
-| Model | Duplicate feeds (S9 vs S4) | Half outlets offline (S8 vs S4) | Same incidents, 10x coverage (S1b/S1a) | One story x100 outlets vs one severe event (S2/S5) | Free press, 30 incidents (S16 points) |
-|---|---|---|---|---|---|
-| A | +53% | -29% | 1.38 | 1.77 | 21.8 |
-| B | +12% | -29% | 1.30 | 1.76 | 9.9 |
-| C | +0% | -29% | 1.00 | 0.46 | 19.2 |
-| E | -3% | -3% | 0.82 | 1.57 | 11.5 |
-| F | -27% | -32% | 0.64 | 0.39 | 7.5 |
+| Model | Duplicate feeds (S9 vs S4) | Half outlets offline (S8 vs S4) | Same incidents, 10x coverage (S1b/S1a) | One story x100 copies vs one severe event (S2/S5) | Free press, 30 incidents (S16 points) | 50 new feeds, same events (S18 vs S4) | 50% more real events (S20 vs S4) | One incident x100 independent outlets (S17/S5) |
+|---|---|---|---|---|---|---|---|---|
+| A | +53% | -29% | 1.38 | 1.77 | 21.8 | +0% | +17% | 1.77 |
+| B | +12% | -29% | 1.30 | 1.76 | 9.9 | -45% | +17% | 1.77 |
+| C | +0% | -29% | 1.00 | 0.46 | 19.2 | +0% | +17% | 0.59 |
+| E | -3% | -3% | 0.82 | 1.55 | 11.5 | -39% | +5% | 1.62 |
+| F | -27% | -32% | 0.64 | 0.39 | 7.5 | -48% | +20% | 0.65 |
 
 
 ## Findings
@@ -84,6 +88,15 @@ Reference exposure (median headlines, countries with ≥20): 300; pooled event r
   **Rejected**; kept in the output only for transparency.
 * **D detects sudden change** (deterioration z = 50, recovery z = -16 in the scenarios) but needs history; it should
   become a separate "deterioration / recovery" signal, not part of the level.
+* **Feed expansion without new events (S18, 1.2.2)**: A and C do not move (+0%); B, E and F fall by 39–48% because
+  more headlines dilute the same incidents. Adding sources should never make a country look safer.
+* **True event sensitivity (S20, 1.2.2)**: 50% more independent events raise A and C by the same 17%, so C's
+  duplication resistance does not cost sensitivity to real change. A coup-like burst of ten severe events (S19) scores
+  16.0 under both.
+* **Widely corroborated single incident (S17, 1.2.2)**: one incident reported by 100 independent outlets counts as one
+  incident under C (0.59 of a single severity-3 event, because this incident is severity 2) and 1.77 under A. C treats
+  corroboration as confirmation, not as more events; whether a widely reported incident should weigh more is a
+  methodology question recorded for the review, not settled by these simulations.
 * **No model can recover events that were never reported** (half the outlets offline: -29% for every model except E,
   which only looks stable because it fills in). This is why coverage confidence is published beside every score.
 
@@ -92,8 +105,12 @@ Reference exposure (median headlines, countries with ≥20): 300; pooled event r
 1. Keep A in production. Run C (and D when history allows) in shadow mode on live data; compare daily.
 2. C needs a story key that groups unmerged reports of one incident and marks syndicated copies. 1.1 adds that to the
    clustering step (`cluster` and `syndicated` on each event; see GEOGRAPHY_AND_CLUSTERING.md).
-3. Switch production to C only if, after at least 14 days of live comparison, it reduces the US share of total
-   adjustment without lowering countries whose reports come from many independent outlets, and its rankings agree at
-   least as well as A's with external indices that WWAM does not use as inputs (Freedom House, RSF). Switching changes
-   the methodology fingerprint, so trends restart honestly.
+3. After 14 days of live comparison (about 2 January 2027) an **interim engineering review** only: it can find defects
+   but cannot adopt C. A production recommendation needs at least 28 days and must show, on live data: no loss of
+   sensitivity to independently reported incidents; stability when feeds are added or lost (measured from the daily
+   source counts); rank stability day to day at least as good as A's; and agreement with external indices WWAM does
+   not use as inputs (Freedom House, RSF) at least as good as A's, without tuning towards them. Reducing the United
+   States' share of total adjustment is not by itself a reason to switch: it is expected from removing duplicates and
+   must come with the other conditions. Disagreements between A and C are published per country in
+   `data/experimental.json`. Switching changes the methodology fingerprint, so trends restart honestly.
 4. Re-run these simulations whenever a model changes; they are deterministic.

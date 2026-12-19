@@ -96,7 +96,16 @@ class TrendTest(unittest.TestCase):
         h = {}
         scoring.update_history(h, {"AAA": {"score": 40}}, TODAY, "fp1")
         scoring.update_history(h, {"AAA": {"score": 42}}, TODAY, "fp1")
-        self.assertEqual(h["AAA"], [[TODAY.isoformat(), 42, "fp1"]])
+        self.assertEqual(h["AAA"], [[TODAY.isoformat(), 42, "fp1", "en", 42]])
+
+    def test_language_change_compares_on_common_coverage(self):
+        d = lambda n: (TODAY - timedelta(days=n)).isoformat()  # noqa: E731
+        h = [[d(7), 50, "fp"], [d(0), 55, "fp", "en+fr", 51]]          # French started being scored in between
+        t = scoring.trend(h, TODAY)
+        self.assertEqual((t["changes"]["7d"], t["change_basis"]["7d"]), (1, "english_only"))
+        self.assertEqual(scoring.fingerprint({"k": 1, "languages_enabled": ["en", "fr"]}, 2024), scoring.fingerprint({"k": 1, "languages_enabled": ["en"]}, 2024))
+        h2 = [[d(7), 50, "fp"], [d(0), 55, "fp2", "en", 55]]           # core methodology changed: no comparison at all
+        self.assertEqual(scoring.trend(h2, TODAY)["change_unavailable"]["7d"], "methodology_changed")
 
     def test_fingerprint_changes_with_parameters_and_baseline(self):
         a = scoring.fingerprint({"pressure_k": 5}, 2024)

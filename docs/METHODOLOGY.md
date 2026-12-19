@@ -55,6 +55,14 @@ accuracy on blind real headlines, and what was tried: `EVALUATION.md`.
   is recorded as syndicated and no longer counts as another independent outlet when weighting the event
   (`min(1, 0.5 + 0.25 × independent outlets)`). Events published before this change keep their earlier outlet counts
   until they leave the 30-day window.
+* **1.3** (19 Dec 2026): stories tagged as democratic recovery are excluded from the deterioration adjustment and shown
+  separately (docs/INDICATORS.md). Non-English stories count only for languages that pass the automated eligibility
+  process (docs/LANGUAGES.md). Amended in software 1.2.2 without a formula change: which languages are scored is now
+  versioned separately from the core fingerprint, so a language starting or stopping does not break trends; when the
+  scored languages differ between two dates, the change is measured on English-only scores at both dates
+  (`change_basis: english_only`). Events merged before 1.2 are flagged in the score explanation, and a lower-bound
+  series counting each of them as one outlet is published in `data/experimental.json`. Published observations are
+  never rewritten.
 
 ## Score explanations
 

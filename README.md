@@ -32,8 +32,9 @@ what it does today, measured accuracy and performance, known weaknesses, a prior
   from recent, corroborated events ([methodology](docs/METHODOLOGY.md)). 177 countries, 12-week trends, things to watch.
 - **States, provinces, cities:** zoom in and the map loads that country's state/province boundaries, then every city of
   15,000+ people with sharp NASA satellite tiles. Places with reports get a *local pressure* score; every place can be opened.
-- **Local news:** 81 state, provincial and city outlets (US statehouse newsrooms in 49 states, CBC's regional desks,
-  BBC nations, The Hindu's state and city pages…) plus 40 national and international sources and GDELT.
+- **Local news:** 101 state, provincial and city outlets in English (US statehouse newsrooms in 49 states, CBC's regional
+  desks, BBC nations, The Hindu's state and city pages…), 52 national and international English sources, 31 feeds in nine
+  other languages (scored only once a language qualifies, see [languages](docs/LANGUAGES.md)) and GDELT.
 - **News, rankings, profiles:** filterable daily news, sortable rankings (countries, places, reviewed profiles), and
   human-reviewed profiles of groups and public figures with sources, right of reply and an activity index (not a verdict).
 - **Open data:** JSON, CSV, a global Atom feed and one per country ([API](docs/API.md)).
@@ -44,7 +45,7 @@ what it does today, measured accuracy and performance, known weaknesses, a prior
 
 ```mermaid
 flowchart LR
-  S["121 RSS feeds · GDELT GKG<br/>Bluesky counts · ACLED (opt.)<br/>V-Dem baseline"] --> I["Ingest<br/>parallel, conditional GET,<br/>dedupe, quarantine"]
+  S["184 RSS feeds · GDELT GKG<br/>Bluesky counts · ACLED (opt.)<br/>V-Dem baseline"] --> I["Ingest<br/>parallel, conditional GET,<br/>dedupe, quarantine"]
   I --> C["Classify<br/>rules + local AI model"] --> G["Place<br/>headline · outlet · dateline"]
   G --> M["Cluster<br/>near-duplicates"] --> SC["Score<br/>countries · places"] --> Q{"Publish<br/>gate"} --> W["Static site<br/>GitHub Pages"]
 ```

@@ -1287,8 +1287,11 @@
   },
   "languages": {
     "score": "auto",
+    "window_days": 30,
     "min_events": 40,
-    "min_corroborated": 0.5,
-    "window_days": 30
+    "activate": 0.4,
+    "suspend": 0.25,
+    "sustain_days": 14,
+    "suspend_days": 7
   }
 }

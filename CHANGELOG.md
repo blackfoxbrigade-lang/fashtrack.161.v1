@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.2.2 — 19 Dec 2026
+
+Methodological repairs requested by the external review (WWAM master directive, section 3).
+
+* **Event-level cross-language corroboration.** A non-English story now counts as corroborated only when an
+  independent story in another language reports the same incident (same country within 3 days, sharing a city,
+  province, distinctive number or proper names; one-to-one, so one English article can no longer vouch for several
+  unrelated stories; English is not required). Same-topic matches are listed but never counted. The accidental match
+  rate is estimated by shifting dates ±17 days and subtracted. On live data the Russian stories that the old rule would
+  have counted as corroborated (6 of 6) now count 0.
+* **Language eligibility state machine** (collecting, under evaluation, eligible, active, degraded, suspended,
+  recovering) with every transition logged. Parameters calibrated by simulation (`scripts/sim_language_gate.py`):
+  a borderline language flips 1 time a year instead of 28; a poor language is ever scored in 0.3 % of runs instead of
+  10.7 %; a collapsed language stops being scored after a median 13 days.
+* **Stable trends across language changes.** The core methodology fingerprint no longer includes which languages are
+  scored (unchanged value for English-only scoring, so no history was broken); the scored languages and an English-only
+  score are stored with each daily observation, and changes across a language change are measured on English-only
+  scores and labelled. New version identifiers in the release manifest: `structural_baseline_version`,
+  `language_eligibility_version`, `geography_version`.
+* **Evidence dimensions replace the blended confidence label** in the country panel, compare tool and CSV export:
+  baseline quality, reporting coverage, source diversity, classification basis, geographic basis, historical
+  completeness and corroboration, each measured separately with its counts. "Coverage confidence" is renamed
+  "Reporting coverage". The old `confidence` field stays in the JSON and CSV for compatibility (deprecated).
+* **Legacy outlet counts.** Events merged before 1.2 (46 of 494 live events) may count syndicated copies as outlets;
+  their provenance cannot be rebuilt, so they are flagged in each affected score explanation, and a lower-bound
+  series (each counted as one outlet) is published in `data/experimental.json`. Published scores are not rewritten.
+* **Model scenarios extended**: feed expansion without new events, a coup-like burst, 50 % more real events, one
+  incident reported by 100 independent outlets. A and C ignore feed expansion (+0 %) and respond equally to real
+  events (+17 %); B, E and F fall 39–48 % when feeds are added. Model C adoption criteria tightened: 14 days allow
+  an interim engineering review only; adoption needs at least 28 days and several stability and sensitivity tests.
+* **Documentation consistency check** (`scripts/check_docs.py`, in CI): version, feed counts, languages,
+  methodology version and gate parameters. It found and fixed: README and architecture said 121 feeds (184), the
+  package said 1.2.0, methodology 1.3 was undocumented.
+* Data page: a languages table (state, kept, corroborated, same topic only, accidental, net).
+
 ## 1.2.1 — 19 Dec 2026
 
 * **Map overlays:** colour countries by overall risk, structural risk (expert baseline, with a distinct "no expert

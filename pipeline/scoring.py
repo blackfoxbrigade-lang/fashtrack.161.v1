@@ -97,16 +97,22 @@ def local_pressure(events, now, cfg, place_id):
 
 
 def fingerprint(scoring_cfg, baseline_year):
-    blob = json.dumps({"v": METHODOLOGY_VERSION, "scoring": scoring_cfg, "baseline_year": baseline_year}, sort_keys=True)
+    """Core methodology fingerprint: scoring rules, parameters and baseline year. Which languages are scored is
+    versioned separately (language_eligibility_version), so a language starting or stopping does not break trends:
+    the hash is taken as if only English were scored, which keeps fingerprints from before 1.2.2 valid."""
+    core = {**scoring_cfg, "languages_enabled": ["en"]} if "languages_enabled" in scoring_cfg else scoring_cfg
+    blob = json.dumps({"v": METHODOLOGY_VERSION, "scoring": core, "baseline_year": baseline_year}, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:8]
 
 
-def update_history(history, scores, today, fp=None):
-    """One observation per country per day: [date, score, methodology fingerprint]. Keeps about two years."""
+def update_history(history, scores, today, fp=None, langs="en", en_scores=None):
+    """One observation per country per day: [date, score, core fingerprint, scored languages, English-only score].
+    The English-only score lets a change be measured on common language coverage when the scored languages differ
+    between the two dates. Keeps about two years."""
     d = today.isoformat()
     for c, s in scores.items():
         h = history.setdefault(c, [])
-        rec = [d, s["score"], fp] if fp else [d, s["score"]]
+        rec = [d, s["score"], fp, langs, (en_scores or {}).get(c, s)["score"]] if fp else [d, s["score"]]
         if h and h[-1][0] == d:
             h[-1] = rec
         else:
@@ -131,6 +137,14 @@ def observation_at(h, target):
     return None
 
 
+def _langs(rec):
+    return rec[3] if len(rec) > 3 else "en"          # before 1.2.2 only English was ever scored
+
+
+def _en(rec):
+    return rec[4] if len(rec) > 4 else rec[1]
+
+
 def trend(h, today, weeks=12):
     """Honest trend summary from daily observations.
 
@@ -146,16 +160,49 @@ def trend(h, today, weeks=12):
         r = observation_at(h, d)
         vals.append(r[1] if r else None)
     cur = observation_at(h, today.isoformat())
-    changes, why = {}, {}
+    changes, why, basis = {}, {}, {}
     for k, n in WINDOWS.items():
         old = observation_at(h, (today - timedelta(days=n)).isoformat())
         if not cur or not old:
             changes[k], why[k] = None, "insufficient_history"
         elif (old[2] if len(old) > 2 else None) != (cur[2] if len(cur) > 2 else None):
             changes[k], why[k] = None, "methodology_changed"
+        elif _langs(old) != _langs(cur):
+            changes[k], basis[k] = _en(cur) - _en(old), "english_only"     # scored languages differ: compare on common coverage
         else:
             changes[k] = cur[1] - old[1]
     first = h[0][0] if h else None
-    return {"trend": vals, "trend_dates": [dates[0], dates[-1]], "changes": changes, "change_unavailable": why,
+    return {"trend": vals, "trend_dates": [dates[0], dates[-1]], "changes": changes, "change_unavailable": why, "change_basis": basis,
             "history": {"first": first, "last": h[-1][0] if h else None, "observations": len(h),
                         "days": (today - date.fromisoformat(first)).days if first else 0}}
+
+
+def dimensions(s, baseline_year, events, now, window_days=30):
+    """Separately measured evidence dimensions for a country score: descriptive categories with their counts, never a
+    single blended confidence percentage."""
+    cut = now - window_days * 86400
+    ev = [e for e in events if e["type"] in IND and e["ts"] >= cut and not e.get("recovery")]
+    n = len(ev)
+    multi = sum(1 for e in ev if len(e.get("domains") or []) > 1)
+    named = sum(1 for e in ev if e.get("cfrom") in ("headline", "headline_place"))
+    known = sum(1 for e in ev if e.get("cfrom"))
+    model = sum(1 for e in ev if e.get("nli") is not None or e.get("lang"))
+    first, alld = {}, set()
+    for e in ev:
+        alld.update(e.get("domains") or [])
+        for d in (e.get("domains") or [])[:1]:
+            first[d] = first.get(d, 0) + 1
+    top = max(first.values()) / n if n else 0          # share of events first reported by the single busiest outlet
+    days = (s.get("history") or {}).get("days", 0)
+    return {
+        "baseline_quality": f"expert baseline (V-Dem {baseline_year})" if s.get("has_baseline") else "none: neutral prior",
+        "reporting_coverage": "none" if not n else "thin" if n < 5 else "moderate" if n < 20 else "substantial",
+        "source_diversity": "none" if not n else "concentrated" if top >= .5 else "limited" if len(alld) < 5 else "diverse",
+        "classification_basis": "none" if not n else "rules" if not model else "mostly model" if model / n > .5 else "mostly rules",
+        "geographic_basis": "none" if not n else "not recorded (older events)" if known < n / 2 else
+                            "named in headlines" if named / known >= .7 else "partly inferred" if named / known >= .3 else "mostly inferred",
+        "historical_completeness": "under 7 days" if days < 7 else "under 30 days" if days < 30 else "under 12 weeks" if days < 84 else "12 weeks or more",
+        "corroboration": "none" if not n else "mostly single-outlet" if multi / n < .3 else "mixed" if multi / n < .6 else "mostly corroborated",
+        "counts": {"events": n, "multi_outlet": multi, "outlets": len(alld), "top_outlet_share": round(top, 2), "named_in_headline": named,
+                   "location_basis_recorded": known, "model_classified": model, "history_days": days},
+    }

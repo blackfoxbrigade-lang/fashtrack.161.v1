@@ -47,13 +47,69 @@ class LanguageTest(unittest.TestCase):
 
     def test_gate_and_scoring_exclusion(self):
         from pipeline import languages
-        eng = [{"id": f"e{i}", "ts": NOW - i * 3600, "iso3": ["TUN"], "type": "press"} for i in range(3)]
-        fr = [{"id": f"f{i}", "ts": NOW - i * 3600, "iso3": ["TUN"], "type": "press", "lang": "fr"} for i in range(50)]
-        g = languages.gate(eng + fr, NOW, {"min_events": 40, "min_corroborated": 0.5})
-        self.assertTrue(g["fr"]["enabled"])
-        self.assertEqual(languages.enabled(g, {"score": "auto"}), ["en", "fr"])
-        g2 = languages.gate(fr, NOW, {"min_events": 40, "min_corroborated": 0.5})
-        self.assertFalse(g2["fr"]["enabled"])
+
+        def ev(i, title, lang=None, dom=None, ts=None, places=()):
+            return {"id": f"{lang or 'en'}{i}", "ts": ts or NOW - i * 3600, "iso3": ["TUN"], "type": "press", "title": title,
+                    "domains": [dom or f"o{i}.example"], "lang": lang, "places": list(places)}
+        eng = [ev(0, "Tunisian court jails journalist Mourad Zeghidi and Borhen Bsaies")]
+        same = ev(1, "Tunisie : le journaliste Mourad Zeghidi et Borhen Bsaies condamnés", "fr")
+        unrelated = [ev(i, f"Tunisie : un autre journaliste condamné n{i}", "fr") for i in range(2, 6)]
+        g = languages.gate(eng + [same] + unrelated, NOW, {})
+        self.assertEqual((g["fr"]["kept"], g["fr"]["corroborated"], g["fr"]["related_subject"]), (5, 1, 4))   # topic alone never counts
+        # one English story cannot corroborate several French stories, even when they all share its anchors
+        dup = [ev(i, "Tunisie : Mourad Zeghidi et Borhen Bsaies en prison", "fr") for i in range(10, 14)]
+        self.assertEqual(languages.gate(eng + dup, NOW, {})["fr"]["corroborated"], 1)
+        # a syndicated copy on the same outlet is not independent
+        syn = {**same, "domains": ["o0.example"]}
+        self.assertEqual(languages.gate(eng + [syn], NOW, {})["fr"]["corroborated"], 0)
+        # simultaneous incidents in different cities do not match; the same city does
+        a = ev(20, "Protest in Sfax dispersed", places=["c:1", "a:TUN.1"])
+        b = ev(21, "Manifestation dispersée à Gabès", "fr", places=["c:2", "a:TUN.2"])
+        c = ev(22, "Manifestation dispersée à Sfax", "fr", places=["c:1", "a:TUN.1"])
+        r = languages.gate([a, b, c], NOW, {})["fr"]
+        self.assertEqual(r["corroborated"], 1)
+        # transliterated Cyrillic names match their Latin spelling; a non-English language can corroborate another
+        ru = {**ev(30, "Суд арестовал политолога Кынева и журналиста Зеленского", "ru"), "iso3": ["TUN"]}
+        de = ev(31, "Gericht: Politologe Kynew? Nein - Kynev und Zelensky verhaftet", "de")
+        self.assertEqual(languages.gate([ru, de], NOW, {})["ru"]["corroborated"], 1)
+        # matches that also occur with dates shifted by 17 days are counted as accidental and subtracted
+        weekly = [ev(40 + i, "Tunisie : le président Kais Saied limoge le gouverneur Ahmed Souab", "fr", ts=NOW - i * 17 * 86400) for i in range(2)]
+        weekly_en = [ev(50 + i, "President Kais Saied sacks governor Ahmed Souab", ts=NOW - i * 17 * 86400) for i in range(2)]
+        r = languages.gate(weekly + weekly_en, NOW, {"window_days": 30})["fr"]
+        self.assertGreater(r["accidental_rate"], 0)
+        self.assertLess(r["net_rate"], r["rate"])
+
+    def test_eligibility_state_machine(self):
+        from pipeline import languages
+        good = {"fr": {"kept": 60, "net_rate": 0.5, "recent_kept": 20, "recent_net_rate": 0.5}}
+        bad = {"fr": {"kept": 60, "net_rate": 0.1, "recent_kept": 20, "recent_net_rate": 0.1}}
+        mid = {"fr": {"kept": 60, "net_rate": 0.33, "recent_kept": 20, "recent_net_rate": 0.33}}
+        st, day = None, 0
+
+        def go(m, n=1):
+            nonlocal st, day
+            for _ in range(n):
+                day += 1
+                st = languages.step(st, m, NOW + day * 86400, {})
+            return st["languages"]["fr"]["state"]
+        self.assertEqual(go(good), "eligible")
+        self.assertEqual(languages.enabled(st, {"score": "auto"}), ["en"])        # eligible is not yet scored
+        self.assertEqual(go(good, 13), "eligible")
+        self.assertEqual(go(good), "active")
+        self.assertEqual(languages.enabled(st, {"score": "auto"}), ["en", "fr"])
+        self.assertEqual(go(mid, 30), "active")                                    # between thresholds: no flapping
+        self.assertEqual(go(bad), "degraded")
+        self.assertEqual(go(good), "active")                                       # recovers without a new sustain period
+        self.assertEqual(go(bad, 8), "suspended")
+        self.assertEqual(languages.enabled(st, {"score": "auto"}), ["en"])
+        self.assertEqual(go(good), "recovering")
+        n = len(st["transitions"])
+        st2 = languages.step(st, bad, NOW + day * 86400 + 3600, {})                # same day: no second evaluation
+        self.assertEqual((st2["languages"]["fr"]["state"], len(st2["transitions"])), ("recovering", n))
+        t = st["transitions"][-1]
+        self.assertEqual((t["from"], t["to"], t["language"]), ("suspended", "recovering", "fr"))
+        self.assertIn("net corroboration", t["reason"])
+        fr = [{"id": "f0", "ts": NOW, "iso3": ["TUN"], "type": "press", "lang": "fr"}]
         cfg = {"window_days": 30, "half_life_days": 10, "pressure_k": 5, "adjust_max_points": 25, "languages_enabled": ["en"]}
         ev = {**fr[0], "sev": 2, "domains": ["a.fr"], "title": "x", "url": "https://a.fr/x"}
         self.assertEqual(scoring.compute([ev], {"TUN": {i: 60 for i in scoring.IND}}, NOW, cfg)["TUN"]["adjustment"], 0)
