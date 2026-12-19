@@ -35,6 +35,7 @@ jobs:
           cd /tmp/samples && git init -q -b samples && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
           git add -A && git commit -qm "samples $(date -u +%FT%TZ)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" samples
       - name: GDELT knowledge-graph slice through the classifier
+        continue-on-error: true     # diagnostic only; a missing GDELT slice must not mark the probe as failed
         run: python scripts/diagnose_gdelt.py
       - name: NASA GIBS layers
         run: |

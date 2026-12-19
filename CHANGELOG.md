@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 — 19 Dec 2026
+
+* **Map overlays:** colour countries by overall risk, structural risk (expert baseline, with a distinct "no expert
+  baseline" state), recent event pressure, each indicator, coverage confidence or recovery signals. Every overlay has
+  its own legend and text tooltips, so no state relies on colour alone.
+* **Watchlist:** star countries to keep them on the overview; stored only in your browser.
+* **Four more languages:** Russian, Turkish, Persian and Chinese (14 verified feeds, 184 feeds in total), through the
+  same multilingual model and automated scoring gate.
+
 ## 1.2.0 — 19 Dec 2026
 
 **Profiles with one-click approval.** The pipeline drafts organisation profiles (name, country, the headlines that

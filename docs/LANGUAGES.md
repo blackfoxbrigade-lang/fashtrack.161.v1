@@ -1,12 +1,12 @@
 # Non-English stories
 
-**Status: collecting and classifying French, Spanish, Portuguese, German and Arabic; scoring is gated per language.**
+**Status: collecting and classifying French, Spanish, Portuguese, German, Arabic, Russian, Turkish, Persian and Chinese; scoring is gated per language.**
 
 * **Sources:** 17 feeds verified by the automated probe on 19 Dec 2026 (Le Monde, RFI Afrique, Radio-Canada, Jeune
   Afrique, France 24 Afrique, BBC Mundo, El País América, Confidencial, La Silla Vacía, BBC News Brasil, Agência
-  Pública, Folha, DW Deutsch, tagesschau, BBC Arabic, France 24 Arabic, DW Arabic). Each feed records its language.
+  Pública, Folha, DW Deutsch, tagesschau, BBC Arabic, France 24 Arabic, DW Arabic), plus 14 added the same day: Meduza, BBC Russian, DW Russian, Mediazona, Novaya Gazeta Europe, BBC Türkçe, DW Türkçe, Medyascope, Bianet, BBC Persian, DW Persian, BBC Chinese, DW Chinese and RFI Chinese. Each feed records its language.
 * **Countries:** names in each language from the Debian iso-codes translations (via pycountry, LGPL data) plus common
-  short forms (`config/country_names_i18n.json`), matched without accents and case; else the outlet's home country.
+  short forms (`config/country_names_i18n.json`), matched without accents and case (Russian names by stem, so inflected forms such as "в Белоруссии" match; Chinese names without word boundaries); else the outlet's home country.
 * **Classification:** English rules never run on other languages. A headline that names a country and uses political
   vocabulary in its language (a prefilter only) goes to a multilingual zero-shot model
   (`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`, MIT, CPU) with its own time budget (150 s, 250

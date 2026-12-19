@@ -1089,6 +1089,88 @@
       "name": "DW Arabic",
       "url": "https://rss.dw.com/xml/rss-ar-all",
       "lang": "ar"
+    },
+    {
+      "name": "Meduza (Russian)",
+      "url": "https://meduza.io/rss/all",
+      "lang": "ru"
+    },
+    {
+      "name": "BBC Russian",
+      "url": "https://feeds.bbci.co.uk/russian/rss.xml",
+      "lang": "ru"
+    },
+    {
+      "name": "DW Russian",
+      "url": "https://rss.dw.com/xml/rss-ru-all",
+      "lang": "ru"
+    },
+    {
+      "name": "Mediazona",
+      "url": "https://zona.media/rss",
+      "lang": "ru",
+      "geo": {
+        "iso3": "RUS"
+      }
+    },
+    {
+      "name": "Novaya Gazeta Europe",
+      "url": "https://novayagazeta.eu/feed/rss",
+      "lang": "ru",
+      "geo": {
+        "iso3": "RUS"
+      }
+    },
+    {
+      "name": "BBC Türkçe",
+      "url": "https://feeds.bbci.co.uk/turkce/rss.xml",
+      "lang": "tr"
+    },
+    {
+      "name": "DW Türkçe",
+      "url": "https://rss.dw.com/xml/rss-tur-all",
+      "lang": "tr"
+    },
+    {
+      "name": "Medyascope",
+      "url": "https://medyascope.tv/feed/",
+      "lang": "tr",
+      "geo": {
+        "iso3": "TUR"
+      }
+    },
+    {
+      "name": "Bianet",
+      "url": "https://bianet.org/biamag.rss",
+      "lang": "tr",
+      "geo": {
+        "iso3": "TUR"
+      }
+    },
+    {
+      "name": "BBC Persian",
+      "url": "https://feeds.bbci.co.uk/persian/rss.xml",
+      "lang": "fa"
+    },
+    {
+      "name": "DW Persian",
+      "url": "https://rss.dw.com/xml/rss-per-all",
+      "lang": "fa"
+    },
+    {
+      "name": "BBC Chinese",
+      "url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml",
+      "lang": "zh"
+    },
+    {
+      "name": "DW Chinese",
+      "url": "https://rss.dw.com/xml/rss-chi-all",
+      "lang": "zh"
+    },
+    {
+      "name": "RFI Chinese",
+      "url": "https://www.rfi.fr/cn/rss",
+      "lang": "zh"
     }
   ],
   "gdelt": {

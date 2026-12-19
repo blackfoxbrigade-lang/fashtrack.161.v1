@@ -356,7 +356,9 @@ try:
         _I18N = _json.load(_f)["names"]
 except (OSError, ValueError, KeyError):
     _I18N = {}
-_I18N_RX = {lang: (re.compile(r"(?<!\w)(?:" + "|".join(re.escape(_fold(n)) for n in sorted(m, key=len, reverse=True)) + r")(?!\w)"), {_fold(n): c for n, c in m.items()})
+# Chinese has no spaces between words, so its names match anywhere; other languages need word boundaries
+_I18N_RX = {lang: (re.compile(("" if lang == "zh" else r"(?<!\w)") + "(?:" + "|".join(re.escape(_fold(n)) for n in sorted(m, key=len, reverse=True)) + ")"
+                              + ("" if lang == "zh" else r"(?!\w)")), {_fold(n): c for n, c in m.items()})
             for lang, m in _I18N.items() if m}
 VOCAB = {  # stems that make a headline worth the model's time (prefilter only; never a verdict)
     "fr": r"arret|interpel|detenu|detention|prison|condamn|journalist|press|medias?|manifest|protest|opposant|opposition|election|scrutin|vote|tribunal|justice|juge|cour |police|repression|censur|coup d|junte|droits|minorit|migrant|refugi|expuls|militant|activist|dissident|torture|disparu|enlev|interdit",
@@ -364,11 +366,27 @@ VOCAB = {  # stems that make a headline worth the model's time (prefilter only; 
     "pt": r"pres[oa]s?|prisao|detid|detencao|condena|jornalist|imprensa|midia|protesto|manifestant|oposicao|opositor|eleica|eleitor|voto|tribunal|justica|juiz|policia|repressao|censura|golpe|direitos|minori|migrant|refugiad|deport|ativist|dissident|tortura|desaparecid|sequestr|proib",
     "de": r"festgenommen|festnahme|verhaftet|haft|gefangnis|verurteil|journalist|presse|medien|protest|demonstr|opposition|wahl|abstimmung|gericht|justiz|richter|polizei|repression|zensur|putsch|junta|rechte|minderheit|migrant|fluchtling|abschieb|aktivist|dissident|folter|verschwund|entfuhr|verbot",
     "ar": r"اعتقال|معتقل|احتجاز|سجن|حكم|صحفي|صحافة|إعلام|احتجاج|تظاهر|متظاهر|معارض|انتخاب|اقتراع|محكمة|قضاء|قاض|شرطة|قمع|رقابة|انقلاب|حقوق|أقلي|مهاجر|لاجئ|ترحيل|ناشط|تعذيب|اختفاء|اختطاف|حظر",
+    "ru": r"задерж|арест|обыск|приговор|суд|срок|тюрьм|колони|журналист|сми|протест|митинг|пикет|оппозиц|выбор|голосован|полиц|силовик|фсб|репресс|цензур|иноагент|нежелательн|экстремист|правозащит|меньшинств|мигрант|депорт|активист|пытк|переворот|запрет",
+    "tr": r"gozalti|tutukla|gozaltina|hapis|cezaevi|mahkum|mahkeme|yargi|hakim|gazeteci|basin|medya|protesto|eylem|gosteri|muhalefet|secim|oy |polis|baski|sansur|kayyum|darbe|hak|azinlik|gocmen|multeci|sinir disi|aktivist|iskence|yasak",
+    "fa": r"بازداشت|دستگیر|زندان|حکم|اعدام|دادگاه|قاضی|روزنامه‌نگار|روزنامه نگار|خبرنگار|رسانه|اعتراض|معترض|تظاهرات|مخالف|انتخابات|رأی|پلیس|سرکوب|سانسور|حقوق|اقلیت|مهاجر|پناهجو|اخراج|فعال|شکنجه|کودتا|ممنوع",
+    "zh": r"逮捕|拘留|拘押|判刑|入狱|监狱|法院|审判|法官|记者|媒体|新闻自由|抗议|示威|游行|反对派|选举|投票|警察|镇压|审查|封锁|政变|军政府|人权|维权|少数民族|难民|驱逐|活动人士|酷刑|失踪|禁止",
 }
 _VOCAB_RX = {k: re.compile(v) for k, v in VOCAB.items()}
 
 
+# Russian inflects names by case ("в Белоруссии", "России"): match each name's stem plus a short ending
+_STEMS = {lang: [(re.compile(r"(?<!\w)" + re.escape(_fold(n[:-1] if len(n) > 5 else n)) + r"\w{0,3}(?!\w)"), c) for n, c in _I18N.get(lang, {}).items()]
+          for lang in ("ru",)}
+
+
 def countries_i18n(title, lang):
+    if lang in _STEMS:
+        t, hits = _fold(title), []
+        for rx, c in _STEMS[lang]:
+            m = rx.search(t)
+            if m and c not in [h[1] for h in hits]:
+                hits.append((m.start(), c))
+        return [c for _, c in sorted(hits)]
     rx = _I18N_RX.get(lang)
     if not rx:
         return []
@@ -386,7 +404,7 @@ def classify_foreign(item, gaz=None, candidates=False):
     title, lang = item["title"], item.get("lang")
     if not candidates or not str(item.get("url", "")).startswith(("http://", "https://")):
         return None
-    if not _VOCAB_RX.get(lang) or not _VOCAB_RX[lang].search(_fold(title) if lang != "ar" else title):
+    if not _VOCAB_RX.get(lang) or not _VOCAB_RX[lang].search(title if lang in ("ar", "fa", "zh") else _fold(title)):
         return None
     codes = countries_i18n(title, lang)
     cfrom = "headline" if codes else None
