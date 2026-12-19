@@ -185,6 +185,21 @@ async function release(page, mods) {
   await pg2.goto(base); await pg2.waitForSelector("#bar.stale"); ok(/No data found/.test(await pg2.locator("#bar").innerText()), "no-data state is explained, no crash");
   await pg2.close();
 
+  // compare, advanced news filters, corrections
+  await pg.goto("about:blank"); await pg.goto(base + "#/compare/PAK,TUR"); await pg.waitForSelector("#bar.ok, #bar.stale"); await pg.waitForTimeout(800);
+  ok((await pg.locator("#cmpt tr").count()) >= 15 && /Pakistan/.test(await txt("#cmpt")) && /Turkey/.test(await txt("#cmpt")), "compare table shows both countries measure by measure");
+  ok((await pg.locator("#cmphist svg").count()) === 1 && /archived day/.test(await txt("#cmphist")), "compare view draws the archive history");
+  await pg.screenshot({ path: shots + "/desktop-compare.png" });
+  await hash("#/news"); await pg.fill("#newsq", "country:Turkey"); await pg.waitForTimeout(200);
+  const where = await pg.$$eval(".story .meta", m => m.map(x => x.textContent));
+  ok(where.length >= 1 && where.every(w => /Turkey/.test(w)), "news filter country:Turkey (" + where.length + " stories)");
+  await pg.fill("#newsq", "indicator:elections after:2000-01-01"); await pg.waitForTimeout(200);
+  ok((await pg.locator(".story .tag").allTextContents()).every(t => t === "Elections") && /stories shown/.test(await txt("#newscount")), "news filter indicator + date, with result count");
+  await pg.fill("#newsq", ""); await hash("#/corrections"); t = await txt("#corrpage");
+  ok(/Corrections log/.test(t) && /Human review/.test(t) && /(private channel has not been set up|Private)/.test(t), "corrections page explains the process and the log");
+  await hash("#/c/PAK"); await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForTimeout(500);
+  ok(/coverage-balanced estimate/i.test(await txt("#panel")) && /Coverage behind this score/.test(await txt("#panel")), "Explain tab shows coverage and the experimental estimate");
+
   // mobile
   const m = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   await m.route(/^https?:\/\/(?!localhost)/, r => r.abort());
@@ -192,7 +207,7 @@ async function release(page, mods) {
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow (map view)");
   ok(await mp.evaluate(() => document.querySelector("#q").getBoundingClientRect().right <= window.innerWidth), "mobile: search box inside viewport");
   await mp.screenshot({ path: shots + "/mobile-country.png" });
-  for (const h of ["#/rankings", "#/news", "#/data", "#/method"]) { await mp.evaluate(h => { location.hash = h }, h); await mp.waitForTimeout(150); ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow " + h); }
+  for (const h of ["#/rankings", "#/news", "#/data", "#/method", "#/compare", "#/corrections"]) { await mp.evaluate(h => { location.hash = h }, h); await mp.waitForTimeout(150); ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow " + h); }
   await mp.evaluate(() => { location.hash = "#/rankings" }); await mp.waitForTimeout(150); await mp.screenshot({ path: shots + "/mobile-rankings.png" });
 
   ok(errs.length === 0, "no page or console errors" + (errs.length ? ": " + [...new Set(errs)].join(" | ") : ""));

@@ -1,0 +1,82 @@
+"""Build the machine-readable source registry (config/source_registry.json) from config/config.json.
+
+Usage: python scripts/build_source_registry.py [--check]
+The registry records, for every source: URL, coverage, language, type, access method, licence and redistribution
+terms, attribution, rate limits, failure behaviour and how its reliability is (or is not) assessed. Live health
+(last success, failures) is merged in by the pipeline into data/sources.json. --check fails if the registry is stale."""
+import json
+import os
+import sys
+from urllib.parse import urlparse
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RIGHTS = {"Amnesty International", "Human Rights Watch", "Committee to Protect Journalists", "Access Now", "Article 19", "Freedom House",
+          "SPLC", "GNET", "Hindutva Watch", "Citizen Lab", "OONI", "IFEX", "Global Voices Advox", "Front Line Defenders",
+          "Canadian Civil Liberties Association"}
+INVESTIGATIVE = {"Bellingcat", "ProPublica", "Coda Story", "Rest of World", "InSight Crime"}
+HUMANITARIAN = {"ReliefWeb updates"}
+RSS_TERMS = {"licence": "Publisher copyright", "redistribution": "Headline, link, date and source name only; article text is never stored or republished",
+             "attribution": "Source name shown with every headline; headline links to the publisher",
+             "collection": "Public RSS/Atom feed, fetched at most once per hourly run with conditional requests (ETag / Last-Modified)",
+             "rate_limit": "1 request per run (about hourly); honours Retry-After",
+             "failure_behaviour": "Retried with backoff; after 3 consecutive failed runs quarantined for 3 h, doubling to 48 h; shown on the Data page",
+             "reliability": "Not rated. WWAM does not score outlets; corroboration across independent outlets is what raises an event's weight."}
+OTHER = [
+    {"id": "gdelt-gkg", "name": "GDELT Global Knowledge Graph 2.0", "url": "http://data.gdeltproject.org/gdeltv2/", "type": "event metadata",
+     "coverage": "global", "language": "en (English-language GKG)", "access": "15-minute CSV files",
+     "licence": "GDELT open data: unrestricted use with citation", "redistribution": "Headlines and links derived from it are published; themes used internally",
+     "attribution": "The GDELT Project", "collection": "Each 15-minute file processed once", "rate_limit": "Static files; no API calls",
+     "failure_behaviour": "Missing files skipped and retried next run", "reliability": "Machine-extracted; themes and locations are noisy"},
+    {"id": "vdem-owid", "name": "V-Dem indices via Our World in Data", "url": "https://ourworldindata.org/", "type": "expert-coded baseline",
+     "coverage": "about 180 countries, yearly", "language": "n/a", "access": "OWID grapher CSV", "licence": "CC BY 4.0 (OWID); V-Dem data CC BY-SA 4.0",
+     "redistribution": "Derived risk baselines published with attribution", "attribution": "V-Dem Institute; Our World in Data",
+     "collection": "Refreshed every 14 days", "rate_limit": "A few requests per refresh", "failure_behaviour": "Previous baseline kept",
+     "reliability": "Peer-reviewed expert survey; lags events by up to a year"},
+    {"id": "geonames", "name": "GeoNames", "url": "https://www.geonames.org/", "type": "gazetteer", "coverage": "global", "language": "multilingual names",
+     "access": "Dump files (build-geo workflow)", "licence": "CC BY 4.0", "redistribution": "Place names and coordinates published", "attribution": "GeoNames",
+     "collection": "Rebuilt on demand", "rate_limit": "n/a", "failure_behaviour": "Previous gazetteer kept", "reliability": "Community-maintained"},
+    {"id": "natural-earth", "name": "Natural Earth admin-1 and country boundaries", "url": "https://www.naturalearthdata.com/", "type": "boundaries",
+     "coverage": "global", "language": "n/a", "access": "Files (build-geo workflow; datamaps 0.5.9 world topology)", "licence": "Public domain",
+     "redistribution": "Boundaries published", "attribution": "Natural Earth", "collection": "Rebuilt on demand", "rate_limit": "n/a",
+     "failure_behaviour": "Previous files kept", "reliability": "Generalised boundaries; some countries' provinces are out of date (e.g. Kenya: 8 former provinces, not 47 counties)"},
+    {"id": "nasa-gibs", "name": "NASA EOSDIS GIBS imagery", "url": "https://gibs.earthdata.nasa.gov/", "type": "imagery", "coverage": "global, daily",
+     "language": "n/a", "access": "WMS mosaic (cached 6 h) and WMTS tiles in the browser", "licence": "NASA imagery: no copyright, credit requested",
+     "redistribution": "Daily mosaic published", "attribution": "NASA EOSDIS GIBS / Worldview", "collection": "One mosaic per 6 h",
+     "rate_limit": "Tiles fetched by readers' browsers only when zoomed in", "failure_behaviour": "Falls back to Blue Marble, then a generated texture",
+     "reliability": "Cloud cover and swath gaps"},
+    {"id": "bluesky", "name": "Bluesky Jetstream (public firehose)", "url": "https://docs.bsky.app/", "type": "social sample", "coverage": "Bluesky users",
+     "language": "mostly en", "access": "WebSocket, 90-second sample per run", "licence": "Bluesky terms of service",
+     "redistribution": "Aggregate topic counts only; no posts, accounts or identifiers stored", "attribution": "Bluesky",
+     "collection": "90 seconds per run", "rate_limit": "One connection per run", "failure_behaviour": "Section hidden if no sample",
+     "reliability": "One platform, not representative of public opinion; never used in scores"},
+    {"id": "acled", "name": "ACLED (optional)", "url": "https://acleddata.com/", "type": "conflict events", "coverage": "global",
+     "language": "en", "access": "API with credentials (off unless configured)", "licence": "ACLED terms: no redistribution of event data",
+     "redistribution": "Never republished; may only influence scores when credentials are configured", "attribution": "ACLED",
+     "collection": "Off by default", "rate_limit": "Per ACLED terms", "failure_behaviour": "Skipped", "reliability": "Researcher-coded"},
+]
+
+
+def build():
+    cfg = json.load(open(os.path.join(ROOT, "config", "config.json"), encoding="utf-8"))
+    out = []
+    for f in cfg.get("rss", []):
+        n = f["name"]
+        typ = "rights monitor" if n in RIGHTS else "investigative" if n in INVESTIGATIVE else "humanitarian" if n in HUMANITARIAN else "news"
+        geo = f.get("geo") or {}
+        out.append({"id": "rss:" + urlparse(f["url"]).netloc.replace("www.", "") + urlparse(f["url"]).path.rstrip("/"), "name": n, "url": f["url"],
+                    "site": urlparse(f["url"]).netloc.replace("www.", ""), "type": typ, "access": "RSS/Atom",
+                    "coverage": geo.get("iso3", "international") + ("/" + geo["province_code"] if geo.get("province_code") else "") + ("/" + geo["city"] if geo.get("city") else ""),
+                    "language": f.get("lang", "en"), "scored": True, **RSS_TERMS})
+    return {"note": "Generated by scripts/build_source_registry.py from config/config.json. Live health: data/sources.json.",
+            "sources": out + [{**o, "scored": o["id"] in ("gdelt-gkg", "vdem-owid")} for o in OTHER]}
+
+
+if __name__ == "__main__":
+    reg = build()
+    path = os.path.join(ROOT, "config", "source_registry.json")
+    text = json.dumps(reg, indent=1, ensure_ascii=False) + "\n"
+    if "--check" in sys.argv:
+        cur = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        sys.exit(0 if cur == text else "source registry is stale: run python scripts/build_source_registry.py")
+    open(path, "w", encoding="utf-8").write(text)
+    print(len(reg["sources"]), "sources written to", path)

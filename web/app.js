@@ -12,7 +12,10 @@ const lab = s => s < 25 ? "Low" : s < 45 ? "Guarded" : s < 65 ? "Elevated" : s <
 const ago = t => { const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago" };
 const j = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(u); return r.json() });
 const txt = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.text() });
-const pill = (s, small) => `<span class="pill${small ? " sm" : ""}" style="background:${col(s)}">${s} ${lab(s)}</span>`;
+// text on risk colours: dark ink on the light colours, white on the dark ones (WCAG AA contrast)
+const pillBg = s => s < 65 ? col(s) : s < 82 ? "#b8322d" : "#a3195b", pillFg = s => s < 65 ? "#14232b" : "#fff";
+const pill = (s, small) => `<span class="pill${small ? " sm" : ""}" style="background:${pillBg(s)};color:${pillFg(s)}">${s} ${lab(s)}</span>`;
+const num = s => `<b class="sb" style="border-color:${col(s)}">${s}</b>`;
 const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const E = window.__early || { files: {} };
 
@@ -71,13 +74,14 @@ function socialBlock() {
 }
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
-const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections" };
-function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage() }
+const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare" };
+function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage() }
 function route() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
   if (a === "c" && (NAME[b] || D.c[b])) return openCountry(b, r[1] ? decodeURIComponent(r[1]) : null);
   if (a === "p") { const c3 = /^[A-Z]{3}$/.test(r[0] || "") && r.length > 1 ? r[0] : null, id = decodeURIComponent(c3 ? r.slice(1).join("/") : r.join("/")); return openPlace(id, c3) }
   if (a === "e" && ENT[b]) return openEntity(b);
+  if (a === "compare" && r[0]) CMP = [...new Set(decodeURIComponent(r[0]).split(",").filter(c => /^[A-Z]{3}$/.test(c)))].slice(0, 5);
   if (VIEWS[a] && a !== "map") return go(VIEWS[a]);
   go("map"); home(); view0();
 }
@@ -91,9 +95,9 @@ function home() {
   const anyTrend = sc.some(c => chg(c));
   $("#panel").innerHTML = `<div class="bc">World</div><h2>Global overview</h2><div class="lvl">${D.gen ? "Updated " + ago(D.gen) : "No data yet"}</div>
   <div class="tiles"><div class="tile"><b>${sc.length}</b><span>countries scored</span></div><div class="tile"><b>${D.ev.filter(e => e.ts > day).length}</b><span>stories, last 24 h</span></div><div class="tile"><b>${D.pl.length}</b><span>provinces and cities</span></div><div class="tile"><b>${D.ent.length}</b><span>reviewed profiles</span></div></div>
-  ${risers.length ? `<h3>Rising</h3>${risers.map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta chg">${chgTxt(c)}</span></span>${spark(c.trend, col(c.score))}<b style="color:${col(c.score)};font-size:18px">${c.score}</b></a>`).join("")}` : anyTrend ? "" : `<p class="meta">Score changes appear once a week of comparable daily observations exists.</p>`}
-  <h3>Highest risk</h3>${sc.slice(0, 8).map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta">${lab(c.score)}${chg(c) ? " · " + chgTxt(c) : ""}</span></span>${spark(c.trend, col(c.score))}<b style="color:${col(c.score)};font-size:18px">${c.score}</b></a>`).join("") || `<p class="meta">No data yet. Run the update workflow, then reload (see README).</p>`}
-  ${D.pl.length ? `<h3>Local hot spots</h3>${D.pl.slice(0, 5).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><br><span class="meta">${esc(p.country)} · ${esc(KIND[p.kind])}</span></span><span></span><b style="color:${col(p.pressure)};font-size:18px">${p.pressure}</b></a>`).join("")}` : ""}
+  ${risers.length ? `<h3>Rising</h3>${risers.map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta chg">${chgTxt(c)}</span></span>${spark(c.trend, col(c.score))}${num(c.score)}</a>`).join("")}` : anyTrend ? "" : `<p class="meta">Score changes appear once a week of comparable daily observations exists.</p>`}
+  <h3>Highest risk</h3>${sc.slice(0, 8).map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta">${lab(c.score)}${chg(c) ? " · " + chgTxt(c) : ""}</span></span>${spark(c.trend, col(c.score))}${num(c.score)}</a>`).join("") || `<p class="meta">No data yet. Run the update workflow, then reload (see README).</p>`}
+  ${D.pl.length ? `<h3>Local hot spots</h3>${D.pl.slice(0, 5).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><br><span class="meta">${esc(p.country)} · ${esc(KIND[p.kind])}</span></span><span></span>${num(p.pressure)}</a>`).join("")}` : ""}
   ${D.act ? `<h3>Activity, last 30 days</h3>${activityChart()}` : ""}
   ${socialBlock()}
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
@@ -126,9 +130,9 @@ function openCountry(id, tab) {
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id), x = chg(c);
   const allCh = c.changes ? Object.entries({ "7d": "7 days", "30d": "30 days", "84d": "12 weeks", "365d": "1 year" }).map(([k, l]) => `${l}: ${c.changes[k] != null ? sign(c.changes[k]) : c.change_unavailable && c.change_unavailable[k] === "methodology_changed" ? "n/a (method changed)" : "n/a"}`).join(" · ") : "";
   let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country · updated ${D.gen ? ago(D.gen) : "recently"}</div>
-  <div class="score"><b>${c.score}</b><span class="pill" style="background:${col(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
+  <div class="score"><b>${c.score}</b><span class="pill" style="background:${pillBg(c.score)};color:${pillFg(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
   ${allCh ? `<div class="meta chg">Change ${allCh}</div>` : ""}
-  <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · confidence ${esc(c.confidence)} · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a></div>
+  <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · confidence ${esc(c.confidence)} · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
   <div class="tabs" role="tablist">${[["Overview", ""], ["Explain", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk" role="img" aria-label="${COMP[k]} ${c.components[k]} of 100"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
@@ -136,12 +140,12 @@ function openCountry(id, tab) {
   } else if (tab === "Explain") { h += explainHtml(id, c) + covHtml(id) + `<div id="expx"></div>`; expBlock(id, c) }
   else if (tab === "Places") {
     h += `<div class="note">Local pressure counts reports tagged to a place only. There is no expert baseline below country level, so read it next to the country score (${c.score}).</div>` +
-      (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span><b style="color:${col(p.pressure)};font-size:18px">${p.pressure}</b></a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
+      (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span>${num(p.pressure)}</a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
   } else if (tab === "Events") h += evHtml(D.ev.filter(e => e.iso3.includes(id)));
   else h += entList(ents);
   $("#panel").innerHTML = h; $$(".tabs button").forEach(b => b.onclick = () => openCountry(id, b.dataset.t));
 }
-const entList = ents => ents.sort((a, b) => b.activity - a.activity).map(e => `<a class="wl" href="#/e/${esc(e.id)}"><span><b>${esc(e.name)}</b><span class="lvlp">${esc(KIND[e.type] || e.type)}</span><br><span class="meta">${e.type === "person" ? esc(e.public_role) : esc((e.ideology || []).join(", ") || "reviewed profile")}</span></span><span></span><b style="color:${col(e.activity)};font-size:18px">${e.activity}</b></a>`).join("") || `<p class="meta">No reviewed profiles yet. Profiles appear only after human review with cited sources.</p>`;
+const entList = ents => ents.sort((a, b) => b.activity - a.activity).map(e => `<a class="wl" href="#/e/${esc(e.id)}"><span><b>${esc(e.name)}</b><span class="lvlp">${esc(KIND[e.type] || e.type)}</span><br><span class="meta">${e.type === "person" ? esc(e.public_role) : esc((e.ideology || []).join(", ") || "reviewed profile")}</span></span><span></span>${num(e.activity)}</a>`).join("") || `<p class="meta">No reviewed profiles yet. Profiles appear only after human review with cited sources.</p>`;
 const placeHref = (id, c3) => "#/p/" + (c3 ? c3 + "/" : "") + encodeURIComponent(id);
 const fmtPop = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " million" : n >= 1e3 ? Math.round(n / 1e3) + ",000" : String(n);
 async function openPlace(id, c3) {
@@ -164,7 +168,7 @@ async function openPlace(id, c3) {
       : `<div class="score"><div class="meta" style="flex:1"><b>No local score yet.</b><br>${evs.length ? evs.length + " report" + (evs.length > 1 ? "s" : "") + " tagged here; a local score needs 2+ reports from 2+ outlets in 30 days." : "No reports tagged to this place in the last 30 days. That is not evidence that nothing happened."}</div></div>`}
   <div class="note">Local pressure counts reports tagged to this place only; it has no expert baseline. Country context: ${c ? `<a class="up" href="#/c/${esc(c3)}">${esc(country)} scores ${c.score} (${lab(c.score)})</a>` : "not scored"}.</div>
   ${p ? `<div class="chips">${Object.entries(p.by_type).map(([t, n]) => `<span class="tag">${esc(TYPE[t] || t)} ${n}</span>`).join(" ")}</div><h3>Things to watch</h3>${watchHtml(p.watch)}` : ""}
-  ${kids.length ? `<h3>Cities and towns</h3>${kids.map(k => `<a class="wl" href="${placeHref(k.x.id, c3)}"><span><b>${esc(k.x.n)}</b><br><span class="meta">${k.s ? k.s.events + " events" : "population " + fmtPop(k.x.p)}</span></span><span></span>${k.s ? `<b style="color:${col(k.s.pressure)};font-size:18px">${k.s.pressure}</b>` : `<span class="meta">no score</span>`}</a>`).join("")}` : ""}
+  ${kids.length ? `<h3>Cities and towns</h3>${kids.map(k => `<a class="wl" href="${placeHref(k.x.id, c3)}"><span><b>${esc(k.x.n)}</b><br><span class="meta">${k.s ? k.s.events + " events" : "population " + fmtPop(k.x.p)}</span></span><span></span>${k.s ? `${num(k.s.pressure)}` : `<span class="meta">no score</span>`}</a>`).join("")}` : ""}
   <h3>Reports tagged here</h3>${evHtml(evs)}`;
   renderLayers();
 }
@@ -564,7 +568,7 @@ async function loadRelease(first) {
   const out = {}, bad = [];
   if (rel && rel.datasets) {
     // only what the page needs on load; the archive and experimental models are fetched on demand
-    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental/.test(u)).map(async ([u, info]) => {
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }
@@ -713,14 +717,22 @@ function stories() {
   $("#chips").innerHTML = types.map(t => `<button class="${t === nf ? "on" : ""}" data-t="${esc(t)}">${esc(TYPE[t] || t)}</button>`).join("") +
     `<select class="sel" id="nsel" aria-label="Country"><option value="">All countries</option>${ids.map(i => `<option value="${esc(i)}" ${i === nc ? "selected" : ""}>${esc(cname(i))}</option>`).join("")}</select>` +
     `<select class="sel" id="nso" aria-label="Sort"><option value="new" ${nsort === "new" ? "selected" : ""}>Newest</option><option value="top" ${nsort === "top" ? "selected" : ""}>Most reported</option></select>` +
-    `<input class="sel" id="newsq" aria-label="Filter headlines" placeholder="Filter headlines" value="${esc(nq)}">`;
+    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator:, place:, after:, before:, outlets: (minimum independent outlets), source:. <span id="newscount"></span></span>`;
   $$("#chips button").forEach(b => b.onclick = () => { nf = b.dataset.t; stories() });
   $("#nsel").onchange = e => { nc = e.target.value; stories() }; $("#nso").onchange = e => { nsort = e.target.value; stories() };
   $("#newsq").oninput = e => { nq = e.target.value; list(); };
   list();
   function list() {
-    const q = nq.toLowerCase();
-    let l = D.ev.filter(e => (nf === "All" || e.type === nf) && (!nc || e.iso3.includes(nc)) && (!q || e.title.toLowerCase().includes(q)));
+    // filter syntax: free text plus country:Canada indicator:press place:Ontario after:2026-12-01 before:2026-12-31 outlets:2
+    const f = { text: [] };
+    for (const tok of nq.match(/\w+:"[^"]+"|\S+/g) || []) { const m = tok.match(/^(country|indicator|type|place|province|city|after|before|outlets|source):(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].replace(/^"|"$/g, "").toLowerCase(); else f.text.push(tok.toLowerCase()) }
+    const ctry = f.country && (Object.keys(NAME).find(id => id.toLowerCase() === f.country || NAME[id].toLowerCase() === f.country) || Object.keys(NAME).find(id => NAME[id].toLowerCase().startsWith(f.country)));
+    const pl = f.place || f.province || f.city, after = f.after ? Date.parse(f.after) / 1000 : 0, before = f.before ? Date.parse(f.before) / 1000 + 86400 : Infinity;
+    let l = D.ev.filter(e => (nf === "All" || e.type === nf) && (!nc || e.iso3.includes(nc)) && f.text.every(t => e.title.toLowerCase().includes(t))
+      && (!ctry || e.iso3.includes(ctry)) && (!(f.indicator || f.type) || (TYPE[e.type] || e.type).toLowerCase().startsWith(f.indicator || f.type) || e.type.startsWith(f.indicator || f.type))
+      && (!pl || (e.places || []).some(p => ((PL[p] && PL[p].name) || (ALLP[p] && ALLP[p].n) || "").toLowerCase().startsWith(pl))) && e.ts >= after && e.ts < before
+      && (!f.outlets || e.n_src >= +f.outlets) && (!f.source || (e.source || "").toLowerCase().includes(f.source)));
+    if (f.country && !ctry) l = [];
     if (nsort === "top") l = l.slice().sort((a, b) => (b.n_src * 3 + b.sev) - (a.n_src * 3 + a.sev) || b.ts - a.ts);
     let day = "", h = "";
     l.forEach(e => {
@@ -729,6 +741,7 @@ function stories() {
       h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> <span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
     });
     $("#stories").innerHTML = h || `<p class="meta">No stories match.</p>`;
+    const nc2 = $("#newscount"); if (nc2) nc2.textContent = l.length + " of " + D.ev.length + " stories shown.";
   }
 }
 
@@ -737,7 +750,7 @@ function dataPage() {
   const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
     ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
     ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
-    ["data/meta.json", "Run statistics and source health"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"],
+    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"],
     ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
   $("#dl").innerHTML = files.map(f => `<a href="${esc(f[0])}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("");
   const rel = REL.cur, src = D.meta ? D.meta.sources : [];
@@ -771,3 +784,48 @@ function corrPage() {
   <li>Target times: acknowledgement within 7 days, decision within 30.</li></ul>
   <h3>Corrections log</h3>${list.length ? `<table><tr><th>Date</th><th>What</th><th>Change</th></tr>${list.map(c => `<tr><td>${esc(c.date)}</td><td>${esc(c.scope || "")}</td><td>${esc(c.summary || "")}${c.link ? ` <a class="up" href="${safe(c.link)}" target="_blank" rel="noopener noreferrer">details</a>` : ""}</td></tr>`).join("")}</table>` : `<p class="meta">No corrections have been issued yet. Every change to the code and published profiles is also visible in the project's public history.</p>`}`;
 }
+
+/* ---------- compare: two to five countries side by side, with the daily archive ---------- */
+let CMP = [], ARCH = null;
+const PAL = [["#2a7f9e", ""], ["#d9534f", "6 3"], ["#c9b43f", "2 3"], ["#7a5cc4", "8 3 2 3"], ["#3fa66b", "1 2"]];   // colour plus dash: never colour alone
+async function loadArchive() {
+  if (ARCH) return ARCH;
+  const idx = await j("data/archive.json").catch(() => null);
+  const days = {};
+  if (idx) for (const m of idx.months.slice(-3)) { const f = await j(m.url).catch(() => null); if (f) Object.assign(days, f.days) }
+  return ARCH = { idx, days };
+}
+function cmpPage() {
+  const ids = Object.keys(D.c).sort((a, b) => cname(a).localeCompare(cname(b)));
+  if (!CMP.length) CMP = scored().sort((a, b) => b.score - a.score).slice(0, 2).map(c => c.id);
+  $("#cmplist").innerHTML = ids.map(i => `<option value="${esc(cname(i))}">`).join("");
+  $("#cmpsel").innerHTML = CMP.map((c, k) => `<button type="button" data-c="${esc(c)}" aria-label="Remove ${esc(cname(c))}"><span style="display:inline-block;width:14px;border-top:3px ${PAL[k][1] ? "dashed" : "solid"} ${PAL[k][0]};vertical-align:middle;margin-right:6px"></span>${esc(cname(c))} ✕</button>`).join("");
+  $$("#cmpsel button").forEach(b => b.onclick = () => { CMP = CMP.filter(x => x !== b.dataset.c); setCmpHash() });
+  $("#cmpadd").onchange = e => { const v = e.target.value.trim().toLowerCase(), id = ids.find(i => cname(i).toLowerCase() === v); e.target.value = ""; if (id && !CMP.includes(id) && CMP.length < 5) { CMP.push(id); setCmpHash() } };
+  const rows = [["Overall score", c => c.score], ["Level", c => lab(c.score)], ["Expert baseline", c => c.has_baseline ? c.baseline : "none (neutral prior)"], ["Event adjustment", c => "+" + c.adjustment],
+    ...Object.keys(COMP).map(k => [COMP[k], c => c.components[k]]), ["Change, 7 days", c => c.changes && c.changes["7d"] != null ? sign(c.changes["7d"]) : "n/a"],
+    ["Change, 30 days", c => c.changes && c.changes["30d"] != null ? sign(c.changes["30d"]) : "n/a"], ["Change, 12 weeks", c => c.changes && c.changes["84d"] != null ? sign(c.changes["84d"]) : "n/a"],
+    ["Events, 30 days", c => c.events30], ["Independent outlets, 30 days", c => c.sources30], ["Coverage confidence", (c, id) => (D.cov && D.cov.countries[id] || {}).confidence || "n/a"],
+    ["Headlines collected", (c, id) => (D.cov && D.cov.countries[id] || {}).headlines ?? "n/a"], ["Largest single-outlet share", (c, id) => { const v = D.cov && D.cov.countries[id]; return v ? Math.round(v.top_outlet_share * 100) + "%" : "n/a" }]];
+  const cs = CMP.map(id => [id, D.c[id]]).filter(x => x[1]);
+  $("#cmpt").innerHTML = cs.length ? `<caption class="sr">Comparison of ${cs.map(x => esc(cname(x[0]))).join(", ")}</caption><tr><th scope="col">Measure</th>${cs.map(([id]) => `<th scope="col"><a href="#/c/${esc(id)}">${esc(cname(id))}</a></th>`).join("")}</tr>` + rows.map(([l, f]) => `<tr><th scope="row">${l}</th>${cs.map(([id, c]) => `<td>${esc(f(c, id))}</td>`).join("")}</tr>`).join("") : `<tr><td class="meta">Add countries to compare.</td></tr>`;
+  const warn = [], conf = cs.map(([id]) => (D.cov && D.cov.countries[id] || {}).confidence || "none");
+  if (cs.some(([, c]) => !c.has_baseline)) warn.push("At least one country has no expert baseline, so its score rests on recent reports alone.");
+  if (new Set(conf).size > 1 && conf.some(x => x === "low" || x === "none")) warn.push("Coverage differs a lot between these countries: differences in event adjustment may reflect how much reporting reaches WWAM rather than events.");
+  if (cs.some(([, c]) => !chg(c))) warn.push("Trend comparisons need at least 7 days of comparable observations.");
+  $("#cmpwarn").innerHTML = warn.length ? `<div class="note"><b>Read with care.</b> ${warn.map(esc).join(" ")}</div>` : "";
+  $("#cmpcsv").onclick = () => { const csv = [["measure", ...cs.map(([id]) => id)].join(","), ...rows.map(([l, f]) => [l, ...cs.map(([id, c]) => f(c, id))].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))].join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "wwam-compare-" + cs.map(x => x[0]).join("-") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) };
+  loadArchive().then(({ idx, days }) => {
+    const ds = Object.keys(days).sort(), el = $("#cmphist"); if (!el) return;
+    if (!ds.length) { el.textContent = "No archived days yet."; return }
+    const W = 620, Hh = 180, pad = 30, x = i => pad + (ds.length < 2 ? (W - 2 * pad) / 2 : i * (W - 2 * pad) / (ds.length - 1)), y = v => Hh - 20 - v * (Hh - 40) / 100;
+    const lines = cs.map(([id], k) => { const pts = ds.map((d, i) => { const r = days[d].countries[id]; return r ? `${x(i).toFixed(1)},${y(r[0]).toFixed(1)}` : null });
+      const seg = [], cur = []; pts.forEach(p => { if (p) cur.push(p); else if (cur.length) { seg.push(cur.splice(0)) } }); if (cur.length) seg.push(cur);
+      return seg.map(sg => sg.length > 1 ? `<polyline fill="none" stroke="${PAL[k][0]}" stroke-width="2.2" stroke-dasharray="${PAL[k][1]}" points="${sg.join(" ")}"/>` : `<circle cx="${sg[0].split(",")[0]}" cy="${sg[0].split(",")[1]}" r="3.5" fill="${PAL[k][0]}"><title>${esc(cname(id))}</title></circle>`).join("") }).join("");
+    const grid = [0, 25, 50, 75, 100].map(v => `<line x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="4" y="${y(v) + 3}" font-size="9" fill="currentColor" opacity=".6">${v}</text>`).join("");
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Daily scores for ${cs.map(x => esc(cname(x[0]))).join(", ")} from ${ds[0]} to ${ds[ds.length - 1]}">${grid}${lines}<text x="${pad}" y="${Hh - 4}" font-size="9" fill="currentColor" opacity=".6">${ds[0]}</text><text x="${W - pad}" y="${Hh - 4}" font-size="9" fill="currentColor" opacity=".6" text-anchor="end">${ds[ds.length - 1]}</text></svg>
+      <p class="meta">${ds.length} archived day${ds.length === 1 ? "" : "s"} since ${esc(idx && idx.first)}. Days without a snapshot are gaps, never filled in. Scores made with different methodology versions are not comparable across the change. <a class="up" href="data/archive.json">Download the archive</a></p>`;
+  });
+}
+function setCmpHash() { const h = "#/compare/" + CMP.join(","); if (location.hash !== h) location.hash = h; else cmpPage() }

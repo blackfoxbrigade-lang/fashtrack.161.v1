@@ -807,6 +807,194 @@
       "geo": {
         "iso3": "NGA"
       }
+    },
+    {
+      "name": "Himal Southasian",
+      "url": "https://www.himalmag.com/feed/"
+    },
+    {
+      "name": "Amu TV",
+      "url": "https://amu.tv/feed/",
+      "geo": {
+        "iso3": "AFG"
+      }
+    },
+    {
+      "name": "KabulNow",
+      "url": "https://kabulnow.com/feed/",
+      "geo": {
+        "iso3": "AFG"
+      }
+    },
+    {
+      "name": "The Irrawaddy",
+      "url": "https://www.irrawaddy.com/feed",
+      "geo": {
+        "iso3": "MMR"
+      }
+    },
+    {
+      "name": "Myanmar Now",
+      "url": "https://myanmar-now.org/en/feed/",
+      "geo": {
+        "iso3": "MMR"
+      }
+    },
+    {
+      "name": "Free Malaysia Today",
+      "url": "https://www.freemalaysiatoday.com/feed/",
+      "geo": {
+        "iso3": "MYS"
+      }
+    },
+    {
+      "name": "VnExpress International",
+      "url": "https://e.vnexpress.net/rss/news.rss",
+      "geo": {
+        "iso3": "VNM"
+      }
+    },
+    {
+      "name": "CamboJA News",
+      "url": "https://cambojanews.com/feed/",
+      "geo": {
+        "iso3": "KHM"
+      }
+    },
+    {
+      "name": "The Times of Central Asia",
+      "url": "https://timesca.com/feed/"
+    },
+    {
+      "name": "Notes from Poland",
+      "url": "https://notesfrompoland.com/feed/",
+      "geo": {
+        "iso3": "POL"
+      }
+    },
+    {
+      "name": "OC Media",
+      "url": "https://oc-media.org/feed/"
+    },
+    {
+      "name": "Civil Georgia",
+      "url": "https://civil.ge/feed",
+      "geo": {
+        "iso3": "GEO"
+      }
+    },
+    {
+      "name": "Euromaidan Press",
+      "url": "https://euromaidanpress.com/feed/",
+      "geo": {
+        "iso3": "UKR"
+      }
+    },
+    {
+      "name": "Middle East Eye",
+      "url": "https://www.middleeasteye.net/rss"
+    },
+    {
+      "name": "IranWire",
+      "url": "https://iranwire.com/en/feed/",
+      "geo": {
+        "iso3": "IRN"
+      }
+    },
+    {
+      "name": "RNZ Pacific",
+      "url": "https://www.rnz.co.nz/rss/pacific.xml"
+    },
+    {
+      "name": "Post-Courier",
+      "url": "https://www.postcourier.com.pg/feed/",
+      "geo": {
+        "iso3": "PNG"
+      }
+    },
+    {
+      "name": "Asia Pacific Report",
+      "url": "https://asiapacificreport.nz/feed/"
+    },
+    {
+      "name": "Radio Dabanga",
+      "url": "https://www.dabangasudan.org/en/feed",
+      "geo": {
+        "iso3": "SDN"
+      }
+    },
+    {
+      "name": "MyJoyOnline",
+      "url": "https://www.myjoyonline.com/feed/",
+      "geo": {
+        "iso3": "GHA"
+      }
+    },
+    {
+      "name": "AllAfrica",
+      "url": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf"
+    },
+    {
+      "name": "Tico Times",
+      "url": "https://ticotimes.net/feed",
+      "geo": {
+        "iso3": "CRI"
+      }
+    },
+    {
+      "name": "The Haitian Times",
+      "url": "https://haitiantimes.com/feed/",
+      "geo": {
+        "iso3": "HTI"
+      }
+    },
+    {
+      "name": "InSight Crime",
+      "url": "https://insightcrime.org/feed/"
+    },
+    {
+      "name": "Caracas Chronicles",
+      "url": "https://www.caracaschronicles.com/feed/",
+      "geo": {
+        "iso3": "VEN"
+      }
+    },
+    {
+      "name": "Havana Times",
+      "url": "https://havanatimes.org/feed/",
+      "geo": {
+        "iso3": "CUB"
+      }
+    },
+    {
+      "name": "Colombia Reports",
+      "url": "https://colombiareports.com/feed/",
+      "geo": {
+        "iso3": "COL"
+      }
+    },
+    {
+      "name": "Jamaica Gleaner",
+      "url": "https://jamaica-gleaner.com/feed/rss.xml",
+      "geo": {
+        "iso3": "JAM"
+      }
+    },
+    {
+      "name": "Citizen Lab",
+      "url": "https://citizenlab.ca/feed/"
+    },
+    {
+      "name": "OONI",
+      "url": "https://ooni.org/blog/index.xml"
+    },
+    {
+      "name": "Global Voices Advox",
+      "url": "https://advox.globalvoices.org/feed/"
+    },
+    {
+      "name": "ReliefWeb updates",
+      "url": "https://reliefweb.int/updates/rss.xml"
     }
   ],
   "gdelt": {

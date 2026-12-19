@@ -15,7 +15,7 @@
 @font-face{font-family:"Public Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/public-sans-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Newsreader";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/newsreader-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Newsreader";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/newsreader-latin-700-normal.woff2) format("woff2")}
-:root{--bg:#eef2f4;--panel:#fff;--ink:#14232b;--mute:#566872;--line:#cfdadf;--chip:#e2eaee;--acc:#2a7f9e;
+:root{--bg:#eef2f4;--panel:#fff;--ink:#14232b;--mute:#566872;--line:#cfdadf;--chip:#e2eaee;--acc:#1f6b86;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081218;--panel:#0f1d25;--ink:#e6edf0;--mute:#8fa5af;--line:#233d49;--chip:#193039;--acc:#5db6d6;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#081218;--panel:#0f1d25;--ink:#e6edf0;--mute:#8fa5af;--line:#233d49;--chip:#193039;--acc:#5db6d6;color-scheme:dark}
@@ -63,7 +63,7 @@ body[data-mode="table"] #legend,body[data-mode="table"] #zc,body[data-mode="tabl
 .tview{position:absolute;inset:0;overflow:auto;background:var(--panel);color:var(--ink);padding:58px 16px 14px}.tview table{width:100%;border-collapse:collapse;font-size:14px}.tview th,.tview td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.tview a{color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bar button{font:inherit;font-size:12px;margin-left:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:1px 8px;cursor:pointer}.bar.delayed{background:#f3e3b3;color:#4a3a05}
-.chg{font-variant-numeric:tabular-nums}
+.chg{font-variant-numeric:tabular-nums}.sb{font-size:18px;border-left:4px solid;padding-left:7px;color:var(--ink);font-variant-numeric:tabular-nums}
 #toast{left:50%;top:14px;transform:translateX(-50%);display:none;max-width:80%}
 #panel{background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow:auto}
 h2{font:700 27px/1.1 Newsreader,Georgia,serif;margin:0 0 3px}
@@ -127,11 +127,11 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <a class="brand" href="#/map" style="text-decoration:none;color:inherit"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#0c2a3a" stroke="#5db6d6" stroke-width="1.5"/><path d="M4 17h26M17 3c-6 5-6 23 0 28M17 3c6 5 6 23 0 28M7 9c6 3 14 3 20 0M7 25c6-3 14-3 20 0" fill="none" stroke="#5db6d6" stroke-width="1" opacity=".7"/><circle cx="23" cy="12" r="3.2" fill="#d9534f"/></svg>
 <div><h1>World Wide Authoritarianism Monitor</h1><div class="tag1">Daily tracking of threats to democratic governance</div></div></a>
 <div class="sw"><input id="q" placeholder="Search countries, cities, groups, headlines" aria-label="Search" autocomplete="off" role="combobox" aria-controls="res" aria-expanded="false" aria-autocomplete="list"><div id="res" role="listbox"></div></div>
-<nav aria-label="Main"><a href="#/map" data-v="map">Map</a><a href="#/rankings" data-v="rank">Rankings</a><a href="#/news" data-v="news">News</a><a href="#/data" data-v="data">Data</a><a href="#/method" data-v="method">Method</a></nav>
+<nav aria-label="Main"><a href="#/map" data-v="map">Map</a><a href="#/rankings" data-v="rank">Rankings</a><a href="#/news" data-v="news">News</a><a href="#/compare" data-v="compare">Compare</a><a href="#/data" data-v="data">Data</a><a href="#/method" data-v="method">Method</a></nav>
 </header>
 <div class="bar loading" id="bar" role="status">Loading data</div>
 <main>
-<section id="map" class="view"><div id="globe"><div id="gl" tabindex="0" aria-label="Map. Arrow keys move, plus and minus zoom, 0 resets the view."></div>
+<section id="map" class="view"><div id="globe"><div id="gl" tabindex="0" role="region" aria-roledescription="map" aria-label="Map. Arrow keys move, plus and minus zoom, 0 resets the view."></div>
 <button id="lbtn" class="ov" aria-expanded="false">Layers</button>
 <div id="lay" class="ov"><label><input type="checkbox" id="co" checked>Risk overlay</label><label><input type="checkbox" id="cp" checked>States, provinces and cities</label><label class="m3"><input type="checkbox" id="ct" checked>Sharp satellite tiles when zoomed in</label><label class="m3"><input type="checkbox" id="cn" checked>Day and night</label><label><input type="checkbox" id="cb" checked>Country borders</label><label><input type="checkbox" id="cl" checked>Labels</label><label class="m3"><input type="checkbox" id="cr" checked>Auto-rotate</label><label><input type="checkbox" id="clite">Lightweight mode (no satellite imagery or day and night)</label><small id="imgnote"></small></div>
 <div id="vm" class="ov" role="group" aria-label="Map view"><button type="button" data-m="3d" aria-pressed="false">3D</button><button type="button" data-m="2d" aria-pressed="false">2D</button><button type="button" data-m="table" aria-pressed="false">Table</button></div><div id="zc" class="ov" role="group" aria-label="Zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zhome" aria-label="Reset view">&#8962;</button><button type="button" id="zfs" aria-label="Full screen">&#x26F6;</button></div><div id="mapnote" class="ov" role="status" hidden></div><div id="toast" class="ov"></div>
@@ -147,6 +147,9 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <h3>Limits</h3><ul><li>Headline classification is fully automated (rules plus a local AI model) and imperfect. On real headlines it was tested on, roughly 4 to 6 in 10 kept stories are relevant and about half of relevant stories are missed; the test sets are small, so these figures are uncertain. Details: <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/EVALUATION.md" target="_blank" rel="noopener noreferrer">evaluation</a>.</li><li>English-language sources dominate, so some countries are undercounted.</li><li>Coverage volume reflects media attention as well as events.</li><li>Scores are prompts for investigation, not verdicts.</li></ul>
 <h3>Corrections and right of reply</h3><p id="corr"></p><p><a class="up" href="#/corrections">How corrections work, and the corrections log</a></p>
 <h3>Privacy</h3><p>This site sets no cookies and runs no analytics. Social media data is collected as aggregate topic counts only.</p></div></section>
+<section id="compare" class="view" hidden><div class="page"><h2>Compare countries</h2><p class="meta">Choose two to five countries. The table shows each part of the score side by side, with the coverage behind it; the chart shows the daily archive since 18 December 2026.</p>
+<div class="chips" id="cmpsel"></div><div class="chips"><label class="sr" for="cmpadd">Add a country</label><input class="sel" id="cmpadd" list="cmplist" placeholder="Add a country" autocomplete="off"><datalist id="cmplist"></datalist><button type="button" class="sel" id="cmpcsv">Download CSV</button></div>
+<div id="cmpwarn"></div><div style="overflow-x:auto"><table id="cmpt"></table></div><h3>Score history</h3><div id="cmphist" class="meta">Loading the archive…</div></div></section>
 <section id="corrections" class="view" hidden><div class="page" id="corrpage"><h2>Corrections</h2></div></section>
 </main>
 <script src="early.js"></script>

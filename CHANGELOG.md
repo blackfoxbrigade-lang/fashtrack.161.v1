@@ -47,8 +47,26 @@ reached in the time budget carry over to the next run instead of being dropped; 
 country and outlet so the budget is not spent on one country; optional INT8 quantization; per-run metrics in
 `meta.json` (considered, evaluated, cache hits, accepted, carried over, throughput). Benchmark workflow `bench-nli`.
 
-**Tests.** 57 unit tests (22 new for trends, releases and the archive), 77 offline browser checks, and a new resilience
-suite of 45 checks: WebGL missing, globe exception, lost context, missing library, failed imagery, slow data, missing
+**Geography.** Province and state names that belong to one country now identify it ("Texas governor", "Kerala
+government", "Bavaria bans"); names shared by countries are left unresolved ("Punjab"). Explicitly qualified places
+resolve correctly ("London, Ontario", "Cambridge, Ontario", "Victoria, B.C.", "Washington, D.C.", "Washington state").
+Georgia the US state is no longer dropped. Organisations named after a country ("Palestine Action") no longer place
+a story in that country. Each story records how its country and place were found (`country_from`, `place_from`).
+
+**Sources.** 32 new feeds verified by an automated probe (35 of 51 candidates delivered fresh items): Pakistan,
+Afghanistan (2), Myanmar (2), Malaysia, Vietnam, Cambodia, Central Asia, Poland, the Caucasus, Georgia, Ukraine, Iran,
+Sudan, Ghana, Costa Rica, Haiti, Venezuela, Cuba, Colombia, Jamaica, Papua New Guinea, the Pacific, South Asia, the
+Middle East, pan-African headlines, ReliefWeb, Citizen Lab, OONI and Global Voices Advox. 153 feeds in total.
+A machine-readable source registry (`config/source_registry.json`, live health in `data/sources.json`) records each
+source's coverage, language, access method, licence, redistribution terms, attribution, rate limits and failure behaviour.
+
+**Front end.** Compare view (two to five countries, measure by measure, with coverage, warnings when a comparison is
+weak, the daily archive as a chart and CSV download). News filters: `country:`, `indicator:`, `place:`, `after:`,
+`before:`, `outlets:`, `source:`. Accessibility: automated WCAG 2.2 A/AA checks (axe-core) on every view and map mode
+now pass; text on risk colours meets contrast, scores in lists no longer rely on colour, darker link colour.
+
+**Tests.** 71 unit tests (36 new: trends, releases, archive, coverage, models, AI-pass scheduling, geography), 75 offline
+browser checks, an accessibility suite (11 views and modes) and a new resilience suite of 45 checks: WebGL missing, globe exception, lost context, missing library, failed imagery, slow data, missing
 optional files, mixed generations, corrupted data, offline restart, cache ownership and low memory.
 
 ## 1.0.0 — 18 Dec 2026

@@ -34,7 +34,7 @@ jobs:
           python scripts/evaluate.py tests/headlines_real_holdout.txt --gate 0.45   # blind set: honest floor, do not tune on it
           python scripts/evaluate.py tests/headlines_real_blind2.txt --gate 0.15    # blind set #2: regression floor only
       - name: Validate reviewed profiles (sources, reviewer, no private fields)
-        run: python scripts/validate_entities.py config/entities.json
+        run: python scripts/validate_entities.py config/entities.json && python scripts/build_source_registry.py --check
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -48,10 +48,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "20"}
       - run: pip install -r requirements.txt
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm install --no-save playwright axe-core && npx playwright install --with-deps chromium
       - run: python scripts/make_fixture_site.py /tmp/site
       - run: mkdir -p /tmp/shots && node tests/e2e/run.js /tmp/site /tmp/shots
       - run: node tests/e2e/resilience.js /tmp/site /tmp/shots
+      - run: node tests/e2e/a11y.js /tmp/site
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: screenshots, path: /tmp/shots}

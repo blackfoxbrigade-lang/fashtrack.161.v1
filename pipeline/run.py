@@ -312,6 +312,14 @@ def run(args):
               "reference_headlines": exp["reference_headlines"], "pooled_rate": exp["pooled_rate"],
               "countries": {c: {k: {kk: vv for kk, vv in v.items() if kk in ("points", "state", "z", "factor", "low", "high")} for k, v in m.items()}
                             for c, m in exp["countries"].items()}})
+    # source registry with live health (last success, consecutive failures, items this run)
+    reg = load_json(os.path.join(os.path.dirname(args.config), "source_registry.json"), {"sources": []})
+    hm = {h["name"]: h for h in health}
+    fhd = load_json(os.path.join(args.state, "feed_health.json"), {})
+    save_json(os.path.join(out, "sources.json"), {"generated": gen, "sources": [{**r, "live": {
+        "ok": hm.get(r["name"], {}).get("ok"), "items_this_run": hm.get(r["name"], {}).get("count"),
+        "last_success": datetime.fromtimestamp(fhd[r["name"]]["last_ok"], UTC).isoformat(timespec="minutes") if fhd.get(r["name"], {}).get("last_ok") else None,
+        "consecutive_failures": fhd.get(r["name"], {}).get("fails", 0)}} for r in reg["sources"]]})
     # public corrections log (config/corrections.json, maintained by hand through pull requests)
     corr = load_json(args.corrections, [])
     save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})
