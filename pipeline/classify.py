@@ -371,7 +371,7 @@ VOCAB = {  # stems that make a headline worth the model's time (prefilter only; 
     "fa": r"بازداشت|دستگیر|زندان|حکم|اعدام|دادگاه|قاضی|روزنامه‌نگار|روزنامه نگار|خبرنگار|رسانه|اعتراض|معترض|تظاهرات|مخالف|انتخابات|رأی|پلیس|سرکوب|سانسور|حقوق|اقلیت|مهاجر|پناهجو|اخراج|فعال|شکنجه|کودتا|ممنوع",
     "zh": r"逮捕|拘留|拘押|判刑|入狱|监狱|法院|审判|法官|记者|媒体|新闻自由|抗议|示威|游行|反对派|选举|投票|警察|镇压|审查|封锁|政变|军政府|人权|维权|少数民族|难民|驱逐|活动人士|酷刑|失踪|禁止",
 }
-_VOCAB_RX = {k: re.compile(v) for k, v in VOCAB.items()}
+_VOCAB_RX = {k: re.compile(v if k in ("ar", "fa", "zh") else _fold(v)) for k, v in VOCAB.items()}   # patterns folded like the text (й -> и)
 # ordinary crime, corruption and fighting between states, per language (the English CRIME and CONFLICT filters);
 # such headlines are skipped unless they also name a clearly political subject
 NEG_I18N = {"ru": r"убий|мошеннич|растрат|хищени|взятк|коррупц|наркот|дрон|беспилотник|ракет|судн|обстрел",
@@ -386,8 +386,8 @@ POLNEG_I18N = {"ru": r"журналист|оппозиц|активист|ино
           "pt": r"jornalist|opositor|oposicao|ativist|protesto|dissident|politic",
           "de": r"journalist|opposition|aktivist|protest|dissident|politisch",
           "tr": r"gazeteci|muhalefet|aktivist|protesto|siyasi|kayyum"}
-_NEG_RX = {k: re.compile(v) for k, v in NEG_I18N.items()}
-_POLNEG_RX = {k: re.compile(v) for k, v in POLNEG_I18N.items()}
+_NEG_RX = {k: re.compile(_fold(v)) for k, v in NEG_I18N.items()}
+_POLNEG_RX = {k: re.compile(_fold(v)) for k, v in POLNEG_I18N.items()}
 
 
 # Russian inflects names by case ("в Белоруссии", "России"): match each name's stem plus a short ending

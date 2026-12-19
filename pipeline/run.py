@@ -163,9 +163,9 @@ def run(args):
         for e in st.events:
             probe = {"title": e["title"], "url": e["url"], "ts": e["ts"], "source": e["source"], "lang": e.get("lang"),
                      **({"geo": e["geo"]} if e.get("geo") else {})}
-            if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v2") and not classify.classify_foreign(probe, gaz, True):
-                e["type"], e["filtered_v2"] = "drop", True
-        foreign += [e for e in st.events if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v2")][:100]
+            if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v3") and not classify.classify_foreign(probe, gaz, True):
+                e["type"], e["filtered_v3"] = "drop", True
+        foreign += [e for e in st.events if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v3")][:100]
         if foreign and nli_cfg.get("multilingual_model"):
             ml = nli.load_scorer({**nli_cfg, "model": nli_cfg["multilingual_model"], "veto": nli_cfg.get("ml_veto", False)})
             if ml:
@@ -174,7 +174,7 @@ def run(args):
                 ml_kept = 0
                 for e, sc_ in judged_ml:
                     verdict = nli.decide(None, sc_, {**nli_cfg, "add": nli_cfg.get("ml_add", 0.97)})
-                    e["filtered_v2"] = True
+                    e["filtered_v3"] = True
                     e["nli"] = round(max(v for k, v in sc_.items() if k != "none"), 3)
                     e["type"] = verdict or "drop"
                     ml_kept += bool(verdict)

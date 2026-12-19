@@ -32,6 +32,13 @@ geography measurement (`scripts/geo_eval.py`, `geo_agreement`), legislative moni
 `#/legislation`), non-English pipeline (`pipeline/languages.py`, `docs/LANGUAGES.md`), descriptive indicators and
 recovery (`pipeline/indicators.py`, `docs/INDICATORS.md`).
 
+## Added in 1.2.1
+
+Map overlays and legends, local watchlist, Russian/Turkish/Persian/Chinese feeds, per-language crime and inter-state
+filters for non-English stories (a model veto was measured ineffective and is off), ISO-8859-1 feed decoding.
+Watch next: the share of non-English candidates kept per run (`meta.json` → `counts.nli.multilingual`) and the
+per-language gate in `data/languages.json`.
+
 ## Decisions needing the owner
 
 * Approve or ignore organisation drafts in the review queue (`#/review`); nothing is published without approval.
