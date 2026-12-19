@@ -1,5 +1,7 @@
 # Validation and release qualification report: WWAM 1.1.0
 
+Live check after the final deploy (manual dispatch, 17:10 UTC): all checks passed in real Chromium with WebGL.
+
 Date: 19 December 2026. Deployed to production (owner-approved continuous deployment). Every figure below was produced
 by a test or measurement that can be re-run; nothing is estimated unless it says so.
 
@@ -29,8 +31,8 @@ benchmarks (not executed); manual screen-reader testing (requires a person).
 
 | Measure | 1.0.0 (brief, 19 Dec 03:30) | 1.1.0 (19 Dec 16:51) |
 |---|---|---|
-| Data ready | 546 ms | 354 to 593 ms (two runs) |
-| Page load event | 3,081 ms | 1,712 to 2,202 ms |
+| Data ready | 546 ms | 354 to 593 ms (three runs) |
+| Page load event | 3,081 ms | 1,712 to 3,305 ms (three runs) |
 | Libraries | 474 KB from jsDelivr | 519 KB self-hosted (3D view only; not downloaded in 2D or table mode) |
 | Fonts | Google Fonts | 53 KB self-hosted |
 | Third-party hosts contacted | jsDelivr, Google Fonts, NASA | NASA imagery tiles only (none on first load) |
