@@ -19,6 +19,10 @@ original publisher. It runs entirely on free infrastructure: GitHub Actions and 
 
 *Screenshots are taken automatically after each deploy by `live-check`, in Chromium with the real 3D libraries.*
 
+**What changed in 1.1:** see [CHANGELOG.md](CHANGELOG.md), the [engineering audit](docs/ENGINEERING_AUDIT.md),
+[validation report](docs/VALIDATION_REPORT.md), [coverage-bias analysis](docs/COVERAGE_BIAS.md) and
+[roadmap](docs/OPTIMIZATION_ROADMAP.md).
+
 **Reviewing this project?** Start with the [technical analysis and optimization brief (PDF, 15 pages)](docs/WWAM_Technical_Brief.pdf):
 what it does today, measured accuracy and performance, known weaknesses, a prioritized roadmap and specific questions for reviewers. It describes release 1.0.0 (18–19 Dec 2026); see CHANGELOG.md for 1.1. Its "real headline" test sets were labelled by an AI model (Claude), not by people.
 

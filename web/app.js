@@ -32,7 +32,7 @@ const sign = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v);
 const chgTxt = c => { const x = chg(c); return x ? sign(x.v) + " in " + x.l : "" };
 const histTxt = c => { const h = c.history || {}; if (!h.first) return "Trend builds as the monitor runs"; const d7 = new Date(Date.parse(h.first) + 7 * 864e5).toISOString().slice(0, 10); return `Observed since ${h.first} (${h.observations} day${h.observations === 1 ? "" : "s"}). The first comparison, over 7 days, is possible from ${d7}.` };
 const spark = (v, c, label) => {
-  if (!v || !v.some(x => x != null)) return "";
+  if (!v || v.filter(x => x != null).length < 2) return "";        // one observation is not a trend
   const n = v.length, step = 118 / Math.max(1, n - 1), y = x => (30 - x * .28).toFixed(1);
   let segs = [], cur = [];
   v.forEach((x, k) => { if (x == null) { if (cur.length) segs.push(cur); cur = [] } else cur.push(`${(1 + k * step).toFixed(1)},${y(x)}`) });

@@ -1,0 +1,69 @@
+# Validation and release qualification report: WWAM 1.1.0
+
+Date: 19 December 2026. Deployed to production (owner-approved continuous deployment). Every figure below was produced
+by a test or measurement that can be re-run; nothing is estimated unless it says so.
+
+## Overall status: PASS WITH LIMITATIONS
+
+The reliability repairs pass. Scientific validity remains limited by small, AI-labelled evaluation sets and a short
+history; see KNOWN_LIMITATIONS.md. 1.1.0 is not V2.0.0.
+
+## Test results (local run on the fixture site, and in CI on every push)
+
+| Suite | Result |
+|---|---|
+| Unit and integration tests (`python -m unittest discover -s tests`) | 71 run, 71 passed, 0 skipped (the geography test skips only when the full gazetteer is absent; it is present) |
+| Lint (`ruff check .`) | clean |
+| Offline browser checks (`tests/e2e/run.js`) | 78 passed, 0 failed |
+| Resilience suite (`tests/e2e/resilience.js`) | 45 passed, 0 failed: WebGL available and unavailable, globe exception, lost context, missing library, failed imagery, view persistence, low memory, reduced motion, missing optional files, slow and very slow data, mixed generation, corrupted data, offline restart, cache ownership, error responses not cached, offline copy deletion |
+| Accessibility (`tests/e2e/a11y.js`, axe-core WCAG 2.2 A/AA) | 11 views and modes, no violations; manual checks open (ACCESSIBILITY.md) |
+| Classifier regression gates (synthetic sets) | unchanged: tuning 1.00, holdout recall 0.73 at precision 1.00 |
+| Geography regression cases | 22 of 22 |
+| Live check on the deployed site (real Chromium, real WebGL, after deploy) | all passed: 3D, zoom to state and city, 2D, table, no page errors, no third-party requests |
+| Source registry consistency (`build_source_registry.py --check`) | in CI |
+
+Skipped or not executed: cross-browser tests (Firefox, Safari: not executed); sentence-embedding, SetFit and ONNX
+benchmarks (not executed); manual screen-reader testing (requires a person).
+
+## Before and after (live site, real Chromium on a GitHub runner)
+
+| Measure | 1.0.0 (brief, 19 Dec 03:30) | 1.1.0 (19 Dec 16:51) |
+|---|---|---|
+| Data ready | 546 ms | 354 to 593 ms (two runs) |
+| Page load event | 3,081 ms | 1,712 to 2,202 ms |
+| Libraries | 474 KB from jsDelivr | 519 KB self-hosted (3D view only; not downloaded in 2D or table mode) |
+| Fonts | Google Fonts | 53 KB self-hosted |
+| Third-party hosts contacted | jsDelivr, Google Fonts, NASA | NASA imagery tiles only (none on first load) |
+| Works without WebGL | no (blank page) | yes (2D map or table) |
+| Data | 59 KB | 112 KB (adds score explanations, coverage, corrections) |
+
+Runner-to-runner variation is large; these are single measurements, not averages.
+
+## Methodological checks
+
+| Check | Result | Status |
+|---|---|---|
+| Trend windows | 7/30/84/365-day changes only when history covers them; methodology changes block comparison | PASS |
+| Coverage bias | Measured per country from 19 Dec; simulations favour model C; production unchanged except syndication | INSUFFICIENT EVIDENCE for a model switch |
+| Syndication | Near-identical copies no longer counted as independent outlets (methodology 1.2) | PASS |
+| Classifier accuracy (real headlines, AI-assigned labels) | Precision 0.44 to 0.67, recall 0.37 to 0.57, wide intervals | INSUFFICIENT EVIDENCE |
+| AI pass | float32 fixes the throughput swings; INT8 rejected (recall 0) | PASS WITH LIMITATIONS |
+| Geographic accuracy on real headlines | not measured | INSUFFICIENT EVIDENCE |
+| Restricted data | ACLED never republished; headlines and links only; social data aggregate | PASS |
+| Profiles of people | none published; human review still required | HUMAN REVIEW REQUIRED (for any future profile) |
+
+## Operating cost
+
+$0. GitHub Actions minutes are free for public repositories; the benchmark and diagnose workflows run only when their
+files change. No new service, account or API key.
+
+## Compatibility
+
+All URLs and routes kept. Data files keep their fields; additions are documented in API.md. One semantic change:
+`countries.json` `delta` is now the 84-day change and `null` until it exists (it was the change since the first
+observation). `trend` now has 13 entries that can be `null`.
+
+## Production readiness
+
+Ready for continued public operation as a monitoring and research aid with its stated limits. Not ready to be cited as
+a validated index of authoritarianism: that needs the evidence listed in OPTIMIZATION_ROADMAP.md (R1, R3, R4, R5).
