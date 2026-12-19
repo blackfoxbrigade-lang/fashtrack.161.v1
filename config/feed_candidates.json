@@ -1,305 +1,128 @@
 [
  {
-  "name": "Dawn",
-  "url": "https://www.dawn.com/feeds/home",
-  "geo": {
-   "iso3": "PAK"
-  }
+  "name": "Le Monde International",
+  "url": "https://www.lemonde.fr/international/rss_full.xml",
+  "lang": "fr"
  },
  {
-  "name": "The Daily Star Bangladesh",
-  "url": "https://www.thedailystar.net/frontpage/rss.xml",
-  "geo": {
-   "iso3": "BGD"
-  }
+  "name": "RFI Afrique",
+  "url": "https://www.rfi.fr/fr/afrique/rss",
+  "lang": "fr"
  },
  {
-  "name": "Kathmandu Post",
-  "url": "https://kathmandupost.com/rss",
-  "geo": {
-   "iso3": "NPL"
-  }
+  "name": "Radio-Canada International",
+  "url": "https://ici.radio-canada.ca/rss/96",
+  "lang": "fr"
  },
  {
-  "name": "EconomyNext",
-  "url": "https://economynext.com/feed/",
-  "geo": {
-   "iso3": "LKA"
-  }
- },
- {
-  "name": "Himal Southasian",
-  "url": "https://www.himalmag.com/feed/"
- },
- {
-  "name": "Amu TV",
-  "url": "https://amu.tv/feed/",
-  "geo": {
-   "iso3": "AFG"
-  }
- },
- {
-  "name": "KabulNow",
-  "url": "https://kabulnow.com/feed/",
-  "geo": {
-   "iso3": "AFG"
-  }
- },
- {
-  "name": "The Irrawaddy",
-  "url": "https://www.irrawaddy.com/feed",
-  "geo": {
-   "iso3": "MMR"
-  }
- },
- {
-  "name": "Myanmar Now",
-  "url": "https://myanmar-now.org/en/feed/",
-  "geo": {
-   "iso3": "MMR"
-  }
- },
- {
-  "name": "Free Malaysia Today",
-  "url": "https://www.freemalaysiatoday.com/feed/",
-  "geo": {
-   "iso3": "MYS"
-  }
- },
- {
-  "name": "VnExpress International",
-  "url": "https://e.vnexpress.net/rss/news.rss",
-  "geo": {
-   "iso3": "VNM"
-  }
- },
- {
-  "name": "CamboJA News",
-  "url": "https://cambojanews.com/feed/",
-  "geo": {
-   "iso3": "KHM"
-  }
- },
- {
-  "name": "Eurasianet",
-  "url": "https://eurasianet.org/rss"
- },
- {
-  "name": "The Times of Central Asia",
-  "url": "https://timesca.com/feed/"
- },
- {
-  "name": "Kyiv Independent",
-  "url": "https://kyivindependent.com/rss/",
-  "geo": {
-   "iso3": "UKR"
-  }
- },
- {
-  "name": "Notes from Poland",
-  "url": "https://notesfrompoland.com/feed/",
-  "geo": {
-   "iso3": "POL"
-  }
- },
- {
-  "name": "Hungarian Spectrum",
-  "url": "https://hungarianspectrum.org/feed/",
-  "geo": {
-   "iso3": "HUN"
-  }
- },
- {
-  "name": "OC Media",
-  "url": "https://oc-media.org/feed/"
- },
- {
-  "name": "Civil Georgia",
-  "url": "https://civil.ge/feed",
-  "geo": {
-   "iso3": "GEO"
-  }
- },
- {
-  "name": "Euromaidan Press",
-  "url": "https://euromaidanpress.com/feed/",
-  "geo": {
-   "iso3": "UKR"
-  }
- },
- {
-  "name": "Middle East Eye",
-  "url": "https://www.middleeasteye.net/rss"
- },
- {
-  "name": "IranWire",
-  "url": "https://iranwire.com/en/feed/",
-  "geo": {
-   "iso3": "IRN"
-  }
- },
- {
-  "name": "Arab News",
-  "url": "https://www.arabnews.com/rss.xml"
- },
- {
-  "name": "+972 Magazine",
-  "url": "https://www.972mag.com/feed/"
- },
- {
-  "name": "Enab Baladi",
-  "url": "https://english.enabbaladi.net/feed/",
-  "geo": {
-   "iso3": "SYR"
-  }
- },
- {
-  "name": "RNZ Pacific",
-  "url": "https://www.rnz.co.nz/rss/pacific.xml"
- },
- {
-  "name": "Post-Courier",
-  "url": "https://www.postcourier.com.pg/feed/",
-  "geo": {
-   "iso3": "PNG"
-  }
- },
- {
-  "name": "Asia Pacific Report",
-  "url": "https://asiapacificreport.nz/feed/"
- },
- {
-  "name": "Addis Standard",
-  "url": "https://addisstandard.com/feed/",
-  "geo": {
-   "iso3": "ETH"
-  }
- },
- {
-  "name": "Sudan Tribune",
-  "url": "https://sudantribune.com/feed/",
-  "geo": {
-   "iso3": "SDN"
-  }
- },
- {
-  "name": "Radio Dabanga",
-  "url": "https://www.dabangasudan.org/en/feed",
-  "geo": {
-   "iso3": "SDN"
-  }
- },
- {
-  "name": "The Guardian Nigeria",
-  "url": "https://guardian.ng/feed/",
-  "geo": {
-   "iso3": "NGA"
-  }
- },
- {
-  "name": "MyJoyOnline",
-  "url": "https://www.myjoyonline.com/feed/",
-  "geo": {
-   "iso3": "GHA"
-  }
- },
- {
-  "name": "Mail & Guardian",
-  "url": "https://mg.co.za/feed/",
-  "geo": {
-   "iso3": "ZAF"
-  }
- },
- {
-  "name": "AllAfrica",
-  "url": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf"
- },
- {
-  "name": "Mexico News Daily",
-  "url": "https://mexiconewsdaily.com/feed/",
-  "geo": {
-   "iso3": "MEX"
-  }
- },
- {
-  "name": "Tico Times",
-  "url": "https://ticotimes.net/feed",
-  "geo": {
-   "iso3": "CRI"
-  }
- },
- {
-  "name": "The Haitian Times",
-  "url": "https://haitiantimes.com/feed/",
-  "geo": {
-   "iso3": "HTI"
-  }
- },
- {
-  "name": "InSight Crime",
-  "url": "https://insightcrime.org/feed/"
- },
- {
-  "name": "Caracas Chronicles",
-  "url": "https://www.caracaschronicles.com/feed/",
-  "geo": {
-   "iso3": "VEN"
-  }
- },
- {
-  "name": "Havana Times",
-  "url": "https://havanatimes.org/feed/",
-  "geo": {
-   "iso3": "CUB"
-  }
- },
- {
-  "name": "Colombia Reports",
-  "url": "https://colombiareports.com/feed/",
-  "geo": {
-   "iso3": "COL"
-  }
- },
- {
-  "name": "Jamaica Gleaner",
-  "url": "https://jamaica-gleaner.com/feed/rss.xml",
-  "geo": {
-   "iso3": "JAM"
-  }
- },
- {
-  "name": "Canadian Civil Liberties Association",
-  "url": "https://ccla.org/feed/",
+  "name": "Le Devoir Politique",
+  "url": "https://www.ledevoir.com/rss/section/politique.xml",
+  "lang": "fr",
   "geo": {
    "iso3": "CAN"
   }
  },
  {
-  "name": "Citizen Lab",
-  "url": "https://citizenlab.ca/feed/"
+  "name": "Jeune Afrique",
+  "url": "https://www.jeuneafrique.com/feed/",
+  "lang": "fr"
  },
  {
-  "name": "OONI",
-  "url": "https://ooni.org/blog/index.xml"
+  "name": "France 24 Afrique",
+  "url": "https://www.france24.com/fr/afrique/rss",
+  "lang": "fr"
  },
  {
-  "name": "IFEX",
-  "url": "https://ifex.org/feed/"
+  "name": "BBC Mundo",
+  "url": "https://feeds.bbci.co.uk/mundo/rss.xml",
+  "lang": "es"
  },
  {
-  "name": "Global Voices Advox",
-  "url": "https://advox.globalvoices.org/feed/"
+  "name": "El Pa\u00eds Am\u00e9rica",
+  "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/america/portada",
+  "lang": "es"
  },
  {
-  "name": "ReliefWeb updates",
-  "url": "https://reliefweb.int/updates/rss.xml"
+  "name": "Animal Pol\u00edtico",
+  "url": "https://www.animalpolitico.com/feed/",
+  "lang": "es",
+  "geo": {
+   "iso3": "MEX"
+  }
  },
  {
-  "name": "Front Line Defenders",
-  "url": "https://www.frontlinedefenders.org/en/rss.xml"
+  "name": "El Faro",
+  "url": "https://elfaro.net/es/rss",
+  "lang": "es",
+  "geo": {
+   "iso3": "SLV"
+  }
  },
  {
-  "name": "The Moscow Times Opinion",
-  "url": "https://www.themoscowtimes.com/rss/opinion"
+  "name": "Efecto Cocuyo",
+  "url": "https://efectococuyo.com/feed/",
+  "lang": "es",
+  "geo": {
+   "iso3": "VEN"
+  }
+ },
+ {
+  "name": "Confidencial",
+  "url": "https://confidencial.digital/feed/",
+  "lang": "es",
+  "geo": {
+   "iso3": "NIC"
+  }
+ },
+ {
+  "name": "La Silla Vac\u00eda",
+  "url": "https://www.lasillavacia.com/feed/",
+  "lang": "es",
+  "geo": {
+   "iso3": "COL"
+  }
+ },
+ {
+  "name": "BBC News Brasil",
+  "url": "https://feeds.bbci.co.uk/portuguese/rss.xml",
+  "lang": "pt"
+ },
+ {
+  "name": "Ag\u00eancia P\u00fablica",
+  "url": "https://apublica.org/feed/",
+  "lang": "pt",
+  "geo": {
+   "iso3": "BRA"
+  }
+ },
+ {
+  "name": "Folha Mundo",
+  "url": "https://feeds.folha.uol.com.br/mundo/rss091.xml",
+  "lang": "pt"
+ },
+ {
+  "name": "DW Deutsch",
+  "url": "https://rss.dw.com/xml/rss-de-all",
+  "lang": "de"
+ },
+ {
+  "name": "tagesschau Ausland",
+  "url": "https://www.tagesschau.de/ausland/index~rss2.xml",
+  "lang": "de"
+ },
+ {
+  "name": "BBC Arabic",
+  "url": "https://feeds.bbci.co.uk/arabic/rss.xml",
+  "lang": "ar"
+ },
+ {
+  "name": "France 24 Arabic",
+  "url": "https://www.france24.com/ar/rss",
+  "lang": "ar"
+ },
+ {
+  "name": "DW Arabic",
+  "url": "https://rss.dw.com/xml/rss-ar-all",
+  "lang": "ar"
  }
 ]

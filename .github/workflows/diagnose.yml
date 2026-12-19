@@ -22,6 +22,14 @@ jobs:
         run: git fetch --depth 1 origin data && mkdir -p state && git show origin/data:gazetteer.json > state/gazetteer.json || true
       - name: Probe candidate feeds and save real headlines
         run: BLIND_OFFSET_HOURS=${{ github.event.inputs.blind_offset_hours || 30 }} python scripts/probe_feeds.py config/feed_candidates.json /tmp/samples
+      - name: Legislation sources (LEGISinfo, openparliament.ca)
+        run: |
+          mkdir -p /tmp/samples/legis
+          for u in "https://www.parl.ca/legisinfo/en/bills/json" "https://www.parl.ca/legisinfo/en/bills/json?parlsession=45-1" "https://www.parl.ca/legisinfo/en/bills/xml?parlsession=45-1" "https://www.parl.ca/legisinfo/en/bills/rss" "https://api.openparliament.ca/bills/?format=json&limit=5"; do
+            f=/tmp/samples/legis/$(echo "$u" | md5sum | cut -c1-8)
+            curl -sS -L -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -o "$f" -w "$u status=%{http_code} type=%{content_type} size=%{size_download}\n" "$u" || true
+            echo "$u" > "$f.url"; head -c 1200 "$f"; echo; echo ----
+          done
       - name: Push samples to the `samples` branch
         run: |
           cd /tmp/samples && git init -q -b samples && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
