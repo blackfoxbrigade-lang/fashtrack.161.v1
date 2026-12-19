@@ -33,6 +33,20 @@ only shown once configured.
 **Privacy and speed.** No third-party requests except NASA imagery tiles: globe.gl, fonts and borders are self-hosted and
 d3/datamaps are gone. CSP is now `script-src 'self'`.
 
+**Coverage measurement.** `data/coverage.json`: per country, headlines collected (before relevance is decided),
+outlets, single-outlet share, concentration, domestic-outlet share, relevant stories and a coverage-confidence label.
+Six candidate normalisation models with deterministic simulations (`docs/COVERAGE_BIAS.md`); the source-balanced
+model C runs in shadow mode (`data/experimental.json`, Explain tab). Production scoring unchanged except below.
+
+**Syndication is not corroboration (methodology 1.2).** A near-identical copy of a headline already in a story cluster
+counts as a syndicated copy, not as another independent outlet. Events now publish `n_articles` and `n_syndicated`
+beside `n_src` (independent outlets).
+
+**AI pass.** Result cache keyed by normalised headline, model, hypotheses, precision and input length; candidates not
+reached in the time budget carry over to the next run instead of being dropped; candidates are interleaved by
+country and outlet so the budget is not spent on one country; optional INT8 quantization; per-run metrics in
+`meta.json` (considered, evaluated, cache hits, accepted, carried over, throughput). Benchmark workflow `bench-nli`.
+
 **Tests.** 57 unit tests (22 new for trends, releases and the archive), 77 offline browser checks, and a new resilience
 suite of 45 checks: WebGL missing, globe exception, lost context, missing library, failed imagery, slow data, missing
 optional files, mixed generations, corrupted data, offline restart, cache ownership and low memory.

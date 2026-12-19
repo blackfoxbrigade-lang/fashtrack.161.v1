@@ -4,7 +4,9 @@ Runs an open model (default MoritzLaurer/deberta-v3-base-zeroshot-v2.0, MIT) on 
 no cost. Each headline is scored against one plain-English hypothesis per category. Optional: if `transformers`
 is not installed the pipeline runs on rules alone.
 """
+import hashlib
 import os
+import time
 
 from .util import log
 
@@ -17,24 +19,35 @@ HYPOTHESES = {
     "context": "This headline is about a far-right, fascist, neo-Nazi or authoritarian political movement or party.",
 }
 DEFAULT_MODEL = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"
+HYP_VERSION = hashlib.sha256(repr(sorted(HYPOTHESES.items())).encode()).hexdigest()[:8]
 
 
 class Scorer:
     """Direct batched inference (the transformers zero-shot pipeline ran 20-50x slower on GitHub's runners)."""
 
-    def __init__(self, model=None, batch=48, max_len=96):
+    def __init__(self, model=None, batch=48, max_len=96, quantize=False):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer  # optional dependency
         torch.set_num_threads(max(1, os.cpu_count() or 1))
+        try:
+            torch.set_num_interop_threads(1)          # one pool of intra-op threads; avoids oversubscribing the runner
+        except RuntimeError:
+            pass
         self.torch = torch
         self.model = model or os.environ.get("WWAM_NLI_MODEL") or DEFAULT_MODEL
         self.tok = AutoTokenizer.from_pretrained(self.model)
         self.net = AutoModelForSequenceClassification.from_pretrained(self.model).eval()
+        self.quantized = False
+        if quantize:
+            # dynamic INT8 for the Linear layers: smaller and usually faster on CPU; accuracy effect measured by bench_nli.py
+            self.net = torch.ao.quantization.quantize_dynamic(self.net, {torch.nn.Linear}, dtype=torch.qint8)
+            self.quantized = True
+        self.version = f"{self.model}|{HYP_VERSION}|{'int8' if self.quantized else 'fp32'}|{max_len}"
         labels = {v.lower(): int(k) for k, v in self.net.config.id2label.items()}
         self.ent = next(i for l, i in labels.items() if l.startswith("entail"))
         self.batch, self.max_len = batch, max_len
         self.keys = list(HYPOTHESES)
-        log("nli: torch", torch.__version__, "threads", torch.get_num_threads())
+        log("nli: torch", torch.__version__, "threads", torch.get_num_threads(), "int8" if self.quantized else "fp32")
 
     def score(self, titles, budget_s=None):
         """One {category: entailment probability} dict per title, in order. With budget_s, stops once the time is up
@@ -68,13 +81,63 @@ def load_scorer(cfg):
     if not cfg.get("enabled"):
         return None
     try:
-        s = Scorer(cfg.get("model"))
+        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")))
         log("nli model loaded:", s.model)
         return s
     except Exception as e:
         log("nli unavailable, rules only:", e)
         LAST_ERROR[0] = str(e)[:160]
         return None
+
+
+def cache_key(title, version):
+    """Normalised headline + model, hypotheses, precision and input length: never the URL alone."""
+    t = " ".join(title.lower().split())
+    return hashlib.sha1(f"{version}|{t}".encode()).hexdigest()[:20]
+
+
+def fair_order(events):
+    """Interleave candidates by country, then by outlet, newest first within each, so a time budget never spends itself
+    on one country or one publisher."""
+    from collections import defaultdict, deque
+    by = defaultdict(lambda: defaultdict(deque))
+    for e in sorted(events, key=lambda e: -e["ts"]):
+        by[e["iso3"][0]][(e.get("domains") or ["?"])[0]].append(e)
+    queues = {c: deque(sorted(outs.values(), key=lambda q: -q[0]["ts"])) for c, outs in by.items()}
+    order, countries = [], deque(sorted(queues, key=lambda c: -queues[c][0][0]["ts"]))
+    while countries:
+        c = countries.popleft()
+        q = queues[c]
+        outlet = q.popleft()
+        order.append(outlet.popleft())
+        if outlet:
+            q.append(outlet)
+        if q:
+            countries.append(c)
+    return order
+
+
+def run_pass(scorer, todo, cfg, cache, now):
+    """Judge candidates within the time budget, using and filling the result cache. Returns (judged pairs, stats);
+    candidates not reached are returned in stats["left"] so the caller can carry them to the next run."""
+    t0, stats = time.time(), {"considered": len(todo), "cache_hits": 0, "evaluated": 0, "accepted": 0}
+    todo = fair_order(todo)
+    from .classify import strip_site_suffix
+    keys = [cache_key(strip_site_suffix(e["title"]), getattr(scorer, "version", "unversioned")) for e in todo]
+    hit = [cache.get(k) for k in keys]
+    stats["cache_hits"] = sum(1 for h in hit if h)
+    need = [i for i, h in enumerate(hit) if not h]
+    scores = scorer.score([strip_site_suffix(todo[i]["title"]) for i in need], budget_s=cfg.get("time_budget_s", 240))
+    for i, sc in zip(need, scores):
+        hit[i] = {"s": sc, "t": now}
+        cache[keys[i]] = hit[i]
+    stats["evaluated"] = len(scores)
+    secs = time.time() - t0
+    stats["seconds"] = round(secs, 1)
+    stats["throughput_per_s"] = round(len(scores) / secs, 2) if secs > 0 and scores else 0.0
+    judged = [(e, h["s"]) for e, h in zip(todo, hit) if h]
+    stats["left"] = [e for e, h in zip(todo, hit) if not h]
+    return judged, stats
 
 
 def decide(rule_type, scores, cfg):

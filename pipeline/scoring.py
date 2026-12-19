@@ -8,7 +8,7 @@ from datetime import date, timedelta
 # Bump when the scoring formula itself changes. Together with the scoring parameters and the baseline year it forms
 # the methodology fingerprint stored with every daily observation, so a methodology change is never reported as a
 # change in political conditions.
-METHODOLOGY_VERSION = "1.1"
+METHODOLOGY_VERSION = "1.2"     # 1.2: syndicated copies no longer count as independent outlets
 
 IND = ["violence", "press", "courts", "elections", "minorities"]
 W = {"violence": .25, "press": .20, "courts": .20, "elections": .20, "minorities": .15}

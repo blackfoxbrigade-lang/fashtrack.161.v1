@@ -8,7 +8,7 @@ import shutil
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import archive, classify, entities, exports, geo, nli, release, scoring, sources
+from . import archive, classify, coverage, entities, exports, geo, models, nli, release, scoring, sources
 from . import baseline as bl
 from .countries import NAMES, find_countries
 from .store import Store
@@ -108,46 +108,54 @@ def run(args):
     if nli_cfg.get("enabled") and net and scorer is None:
         # enabled but failed to load: report it as a failed source so a silent fallback to rules is visible
         health.append({"name": "Local AI pass (zero-shot model)", "kind": "nli", "ok": False, "count": 0, "error": nli.LAST_ERROR[0] or "unavailable"})
-    new_events, judged = [], []
+    new_events, judged, fresh_items = [], [], []
     t_cls = time.time()
     for it in raw:
         iid = it.get("id") or hashlib.sha1(it["url"].encode()).hexdigest()[:16]
         it["id"] = iid
         if not st.is_new(iid, it["ts"], now):
             continue
+        fresh_items.append(it)
         ev = classify.classify(it, allow_weak=llm_on, gaz=gaz, candidates=scorer is not None)
         if ev:
             new_events.append(ev)
         judged.append((it, ev))
     log(f"classified {len(raw)} raw items in {time.time() - t_cls:.0f}s")
+    # coverage denominators: every newly collected headline, counted once, before relevance is decided
+    cov_path = os.path.join(args.state, "coverage.json")
+    cov_buckets = coverage.prune(coverage.count(load_json(cov_path, {}), fresh_items, gaz, now), now)
+    save_json(cov_path, cov_buckets)
     llm_n = classify.llm_refine(new_events, cfg.get("llm", {}), st.review) if net else 0
     nli_n = nli_kept = 0
+    nli_stats = {}
     if scorer:
         add_only = nli_cfg.get("confirm", 0) <= 0 and nli_cfg.get("retype", 1.01) > 1
         todo = [e for e in new_events if e["type"] not in ("drop", "unreviewed") and not e.get("llm") and e["origin"] != "acled"
                 and (e["type"] == "candidate" or not add_only)]      # add-only: rule hits never need the model
+        # candidates the last run had no time for come first in the queue (at most 36 hours old)
+        bl_path = os.path.join(args.state, "nli_backlog.json")
+        backlog = [e for e in load_json(bl_path, []) if e["ts"] >= now - 36 * 3600]
+        todo = backlog + todo
+        new_events.extend(backlog)
         cap = nli_cfg.get("max_per_run", 500)
-        if len(todo) > cap:
-            # bounded run time however much news arrives: GDELT-themed and newest candidates first; the rest are dropped
-            todo.sort(key=lambda e: (not e.get("themes"), -e["ts"]))
-            for e in todo[cap:]:
-                e["type"] = "drop"
-            log(f"nli: {len(todo)} candidates, judging the first {cap}")
-            todo = todo[:cap]
-        t_nli = time.time()
-        todo.sort(key=lambda e: (not e.get("themes"), -e["ts"]))      # priority order for the time budget
-        scores = scorer.score([classify.strip_site_suffix(e["title"]) for e in todo], budget_s=nli_cfg.get("time_budget_s", 240))
-        for e in todo[len(scores):]:
-            e["type"] = "drop"                                         # out of time: unjudged candidates are not kept
-        if len(scores) < len(todo):
-            log(f"nli: time budget reached after {len(scores)} of {len(todo)} candidates")
-        for e, sc in zip(todo, scores):
+        cache_path = os.path.join(args.state, "nli_cache.json")
+        cache = {k: v for k, v in load_json(cache_path, {}).items() if v.get("t", 0) >= now - 14 * 86400}
+        judged_nli, nli_stats = nli.run_pass(scorer, todo[:max(cap, len(backlog))] if len(todo) > cap else todo, nli_cfg, cache, now)
+        left = nli_stats.pop("left") + (todo[max(cap, len(backlog)):] if len(todo) > cap else [])
+        for e in left:
+            e["type"] = "drop"                                         # not judged this run: carried over, not kept yet
+        save_json(bl_path, [{**e, "type": "candidate"} for e in left][-1500:])
+        if len(cache) > 30000:
+            cache = dict(sorted(cache.items(), key=lambda kv: kv[1]["t"])[-30000:])
+        save_json(cache_path, cache)
+        for e, sc in judged_nli:
             verdict = nli.decide(e.get("rule"), sc, nli_cfg)
             e["nli"] = round(max(sc.values()), 3)
             e["type"] = verdict or "drop"
             nli_kept += bool(verdict)
-        nli_n = len(scores)
-        log(f"nli: judged {nli_n} headlines in {time.time() - t_nli:.0f}s, kept {nli_kept}")
+        nli_n = len(judged_nli)
+        nli_stats.update({"accepted": nli_kept, "carried_over": len(left), "from_backlog": len(backlog), "version": getattr(scorer, "version", None)})
+        log(f"nli: {nli_stats}")
     for e in new_events:
         if e["type"] == "candidate":
             e["type"] = "drop"
@@ -218,7 +226,8 @@ def run(args):
 
     pub = [e for e in st.events if e.get("publish", True) and e["type"] not in ("drop", "unreviewed") and e["ts"] >= now - 14 * 86400][:600]
     events_out = [{"id": e["id"], "ts": e["ts"], "iso3": e["iso3"], "places": e.get("places", []), "type": e["type"], "sev": e["sev"],
-                   "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]), "ideo": e.get("ideo", [])} for e in pub]
+                   "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
+                   "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", [])} for e in pub]
 
     out = args.out
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})
@@ -274,11 +283,34 @@ def run(args):
         "generated": gen, "version": 2, "seconds": round(time.time() - t0, 1),
         "counts": {"raw_items": len(raw), "new_events": added, "events_in_state": len(st.events), "countries_scored": len(scores),
                    "places_scored": len(places), "entities": len(ent_out), "published_events": len(events_out),
-                   "llm_refined": llm_n, "nli_judged": nli_n, "nli_kept": nli_kept,
+                   "llm_refined": llm_n, "nli_judged": nli_n, "nli_kept": nli_kept, "nli": nli_stats,
                    "nli_model": getattr(scorer, "model", None)},
         "baseline": {"year": (st.baseline or {}).get("year"), "countries": len(base), "indicators": (st.baseline or {}).get("ok", {})},
         "gazetteer": len(gaz), "entities_rejected": [{"id": i, "errors": e} for i, e in ent_bad],
         "sources": health})
+    cov = coverage.summarise(cov_buckets, st.events, now, sc["window_days"], health)
+    save_json(os.path.join(out, "coverage.json"), {"generated": gen, "note": "Aggregate counts of headlines WWAM collected per country, "
+              "counted before relevance is decided. Coverage confidence describes how much reporting reaches WWAM, not risk.", **cov})
+    # experimental coverage-bias models, side by side with production (model A); never used in published scores
+    ph_path = os.path.join(args.state, "pressure_history.json")
+    ph = load_json(ph_path, {})
+    from .store import story_keys
+    story_keys([e for e in st.events if e["type"] in scoring.IND])
+    exp_in = models.from_state(st.events, cov["countries"], now, sc["window_days"], sc["half_life_days"], scoring.ev_weight,
+                               {c: [x[1] for x in v if x[0] < today.isoformat()] for c, v in ph.items()})
+    exp = models.run_all(exp_in, {"K": sc["pressure_k"], "cap": sc["adjust_max_points"]})
+    for c in exp["countries"]:
+        raw_today = sum(models.model_a(exp_in[c], {**models.DEFAULTS, "K": sc["pressure_k"], "cap": sc["adjust_max_points"]})["raw"].values())
+        h = [x for x in ph.get(c, []) if x[0] != today.isoformat()] + [[today.isoformat(), round(raw_today, 3)]]
+        ph[c] = h[-120:]
+    save_json(ph_path, ph)
+    save_json(os.path.join(out, "experimental.json"), {"generated": gen, "experimental": True,
+              "note": "Experimental event-pressure models (docs/COVERAGE_BIAS.md). Not used in any published score. Points are comparable "
+                      "to the production event adjustment. Model E is kept for transparency only: it fills in pressure for countries "
+                      "with no reports and was rejected.",
+              "reference_headlines": exp["reference_headlines"], "pooled_rate": exp["pooled_rate"],
+              "countries": {c: {k: {kk: vv for kk, vv in v.items() if kk in ("points", "state", "z", "factor", "low", "high")} for k, v in m.items()}
+                            for c, m in exp["countries"].items()}})
     # public corrections log (config/corrections.json, maintained by hand through pull requests)
     corr = load_json(args.corrections, [])
     save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})

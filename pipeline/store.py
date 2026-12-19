@@ -15,6 +15,45 @@ def jaccard(a, b):
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
+def norm_title(title):
+    """Headline reduced for copy detection: lower case, publisher suffix and punctuation removed."""
+    t = re.split(r"\s[-|–—]\s(?=[^-|–—]{2,60}$)", title.strip())[0]
+    return " ".join(re.findall(r"[a-z0-9]+", t.lower()))
+
+
+def trigrams(t):
+    t = f"  {t} "
+    return {t[i:i + 3] for i in range(len(t) - 2)}
+
+
+def is_copy(a, b):
+    """Same headline text (a wire or syndicated copy), allowing tiny edits."""
+    return a == b or jaccard(trigrams(a), trigrams(b)) >= 0.85
+
+
+def story_keys(events, days=3, threshold=0.35):
+    """Group events that report the same incident even when they were not merged (different type, wording or day):
+    same first country, within `days`, token Jaccard >= threshold. Sets e["cluster"] to the earliest event's id.
+    Used by the experimental source-balanced model; production clustering (Store.add) is stricter."""
+    by = {}
+    for e in sorted(events, key=lambda x: x["ts"]):
+        by.setdefault(e["iso3"][0], []).append(e)
+    for evs in by.values():
+        heads = []                     # (ts, tokens, cluster id)
+        for e in evs:
+            tk = tokens(e["title"])
+            cid = None
+            for ts, t2, c in reversed(heads):
+                if e["ts"] - ts > days * 86400:
+                    break
+                if jaccard(tk, t2) >= threshold:
+                    cid = c
+                    break
+            e["cluster"] = cid or e["id"]
+            heads.append((e["ts"], tk, e["cluster"]))
+    return events
+
+
 class Store:
     def __init__(self, d):
         self.d = d
@@ -38,9 +77,16 @@ class Store:
         tk = tokens(ev["title"])
         for old in self._idx.get((ev["iso3"][0], ev["type"]), []):
             if abs(old["ts"] - ev["ts"]) < 3 * 86400 and jaccard(tk, tokens(old["title"])) >= 0.5:
+                # a copy of a headline already in the cluster is syndication, not independent corroboration
+                nt = norm_title(ev["title"])
+                seen_t = old.setdefault("titles_n", [norm_title(old["title"])])
+                copy = any(is_copy(nt, t) for t in seen_t)
+                old["articles"] = old.get("articles", 1) + 1
                 for dmn in ev["domains"]:
-                    if dmn not in old["domains"]:
-                        old["domains"].append(dmn)
+                    if dmn not in old["domains"] and dmn not in old.get("syndicated", []):
+                        (old.setdefault("syndicated", []) if copy else old["domains"]).append(dmn)
+                if not copy and len(seen_t) < 6:
+                    seen_t.append(nt)
                 old["sev"] = max(old["sev"], ev["sev"])
                 for pl in ev.get("places", []):
                     if pl not in old.setdefault("places", []):

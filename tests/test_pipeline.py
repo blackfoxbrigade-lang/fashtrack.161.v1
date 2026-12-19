@@ -110,8 +110,12 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             st = Store(d)
             self.assertTrue(st.add(ev("Hungary arrests journalist covering protest", domains=("a.com",))))
+            # a near-identical copy on another site is syndication: merged, but not an independent outlet
             self.assertFalse(st.add(ev("Hungary arrests journalist covering the protest", domains=("b.com",))))
-            self.assertEqual(sorted(st.events[0]["domains"]), ["a.com", "b.com"])
+            self.assertEqual(st.events[0]["domains"], ["a.com"]); self.assertEqual(st.events[0]["syndicated"], ["b.com"])
+            # an independently written report of the same incident is corroboration
+            self.assertFalse(st.add(ev("Hungary arrests journalist covering protest, union says", domains=("c.com",))))
+            self.assertEqual(sorted(st.events[0]["domains"]), ["a.com", "c.com"]); self.assertEqual(st.events[0]["articles"], 3)
 
     def test_baseline_parse(self):
         csv_text = "Entity,Code,Year,Index\nHungary,HUN,2023,0.4\nHungary,HUN,2024,0.35\nWorld,OWID_WRL,2024,0.3\nKosovo,OWID_KOS,2024,0.6\n"
@@ -129,7 +133,9 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             fx = os.path.join(d, "fx.json")
             now = int(__import__("time").time())
-            items = [{"title": f"Journalists arrested in Turkey over protest coverage {i}", "url": f"https://news{i}.example/a", "ts": now - 3600, "source": f"news{i}.example"} for i in range(3)]
+            tw = ["Journalists arrested in Turkey over protest coverage", "Turkey police arrest journalists covering protests, union says",
+                  "Rights groups condemn arrest of journalists in Turkey after protest coverage"]
+            items = [{"title": tw[i], "url": f"https://news{i}.example/a", "ts": now - 3600, "source": f"news{i}.example"} for i in range(3)]
             items.append({"title": "Election postponed in Zimbabwe", "url": "https://z.example/1", "ts": now - 7200, "source": "z.example"})
             json.dump(items, open(fx, "w"), indent=0)
             out, stt = os.path.join(d, "out"), os.path.join(d, "state")

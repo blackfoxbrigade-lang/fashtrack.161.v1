@@ -107,6 +107,12 @@ function explainHtml(id, c) {
   if (x) h += `<div class="meta">Methodology ${esc(x.methodology_version)} · calculated ${esc(x.calculated)} · <a class="up" href="data/countries.json">machine-readable breakdown</a></div>`;
   return h;
 }
+let EXP = null;
+async function expBlock(id, c) {
+  if (!EXP) EXP = await j("data/experimental.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => ({}));
+  const m = EXP.countries && EXP.countries[id], el = $("#expx"); if (!m || !el) return;
+  el.innerHTML = `<h3>Experimental: coverage-balanced estimate</h3><div class="kv"><span>Production event adjustment</span><b>+${m.A.points}</b><span>Source-balanced (duplicates and syndicated copies counted once)</span><b>+${m.C.points}</b><span>Change against this country's own history</span><b>${m.D.state === "insufficient_history" ? "needs 28 days of history" : esc(m.D.state) + (m.D.z != null ? " (z " + m.D.z + ")" : "")}</b></div><div class="meta">Shown for transparency while the models are compared on live data. Not used in the score. <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/COVERAGE_BIAS.md" target="_blank" rel="noopener noreferrer">Why</a></div>`;
+}
 function covHtml(id) {
   const v = D.cov && D.cov.countries && D.cov.countries[id];
   if (!v) return "";
@@ -127,7 +133,7 @@ function openCountry(id, tab) {
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk" role="img" aria-label="${COMP[k]} ${c.components[k]} of 100"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
     h += `<h3>Things to watch</h3>${watchHtml(c.watch)}`;
-  } else if (tab === "Explain") h += explainHtml(id, c) + covHtml(id);
+  } else if (tab === "Explain") { h += explainHtml(id, c) + covHtml(id) + `<div id="expx"></div>`; expBlock(id, c) }
   else if (tab === "Places") {
     h += `<div class="note">Local pressure counts reports tagged to a place only. There is no expert baseline below country level, so read it next to the country score (${c.score}).</div>` +
       (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span><b style="color:${col(p.pressure)};font-size:18px">${p.pressure}</b></a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
@@ -557,7 +563,8 @@ async function loadRelease(first) {
   const rel = relT && parse(relT);
   const out = {}, bad = [];
   if (rel && rel.datasets) {
-    await Promise.all(Object.entries(rel.datasets).map(async ([u, info]) => {
+    // only what the page needs on load; the archive and experimental models are fetched on demand
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }

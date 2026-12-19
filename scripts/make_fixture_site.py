@@ -27,7 +27,9 @@ ENTITY = [{"id": "example-defence-league", "name": "Example Defence League", "ty
 
 def main(site):
     now = int(time.time())
-    items = [{"title": t, "url": f"https://news{i}.example/{k}-{i}", "ts": now - 3600 * (k + 1) * (i + 1) // 2, "source": f"news{i}.example"}
+    # each outlet words the story differently (identical headlines would be syndicated copies, not corroboration)
+    vary = ["{t}", "Report: {t}, eyewitnesses describe the scene", "Update on {t} as rights groups react"]
+    items = [{"title": vary[i % 3].format(t=t), "url": f"https://news{i}.example/{k}-{i}", "ts": now - 3600 * (k + 1) * (i + 1) // 2, "source": f"news{i}.example"}
              for k, (t, n) in enumerate(HEADLINES) for i in range(n)]
     shutil.rmtree(site, ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, "web"), site)
