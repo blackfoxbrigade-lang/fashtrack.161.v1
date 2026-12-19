@@ -75,8 +75,8 @@ function socialBlock() {
 }
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
-const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare" };
-function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage() }
+const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation" };
+function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage(); if (v === "legislation") lgPage() }
 function route() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
   if (a === "c" && (NAME[b] || D.c[b])) return openCountry(b, r[1] ? decodeURIComponent(r[1]) : null);
@@ -573,7 +573,7 @@ async function loadRelease(first) {
   const out = {}, bad = [];
   if (rel && rel.datasets) {
     // only what the page needs on load; the archive and experimental models are fetched on demand
-    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources/.test(u)).map(async ([u, info]) => {
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }
@@ -755,7 +755,7 @@ function dataPage() {
   const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
     ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
     ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
-    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"],
+    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"],
     ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
   $("#dl").innerHTML = files.map(f => `<a href="${esc(f[0])}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("");
   const rel = REL.cur, src = D.meta ? D.meta.sources : [];
@@ -834,3 +834,23 @@ function cmpPage() {
   });
 }
 function setCmpHash() { const h = "#/compare/" + CMP.join(","); if (location.hash !== h) location.hash = h; else cmpPage() }
+
+/* ---------- legislation monitor (descriptive, never scored) ---------- */
+let LG = null, lgc = "", lgs = "", lgq = "";
+async function lgPage() {
+  if (!LG) LG = await j("data/legislation.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => ({ bills: [], jurisdictions: [] }));
+  const cats = LG.categories || {}, stages = LG.stages || {};
+  $("#lgstat").innerHTML = (LG.jurisdictions || []).map(jx => `${esc(jx.name)}: ${jx.bills} tracked bills · source <a class="up" href="https://www.parl.ca/legisinfo/" target="_blank" rel="noopener noreferrer">${esc(jx.source)}</a>${jx.ok ? "" : ` · <span class="err">last update failed; showing the previous copy</span>`}`).join("<br>") + (LG.fetched ? ` · checked ${esc(LG.fetched.replace("T", " "))} UTC` : "") || "No legislation data yet.";
+  $("#lgcat").innerHTML = `<option value="">All subjects</option>` + Object.entries(cats).map(([k, v]) => `<option value="${esc(k)}" ${k === lgc ? "selected" : ""}>${esc(v)}</option>`).join("");
+  $("#lgstage").innerHTML = `<option value="">All stages</option>` + Object.entries(stages).map(([k, v]) => `<option value="${esc(k)}" ${k === lgs ? "selected" : ""}>${esc(v)}</option>`).join("");
+  $("#lgq").value = lgq;
+  $("#lgcat").onchange = e => { lgc = e.target.value; lgPage() }; $("#lgstage").onchange = e => { lgs = e.target.value; lgPage() }; $("#lgq").oninput = e => { lgq = e.target.value; draw2() };
+  draw2();
+  function draw2() {
+    const q = lgq.toLowerCase(), rows = (LG.bills || []).filter(b => (!lgc || b.categories.includes(lgc)) && (!lgs || b.stage === lgs) && (!q || (b.number + " " + b.title + " " + b.long_title).toLowerCase().includes(q)));
+    const cnt = {}; (LG.bills || []).forEach(b => cnt[b.stage] = (cnt[b.stage] || 0) + 1);
+    $("#lgsum").innerHTML = Object.entries(stages).filter(([k]) => cnt[k]).map(([k, v]) => `<span class="tag">${esc(v.split(" (")[0])}: ${cnt[k]}</span>`).join(" ");
+    $("#lgt").innerHTML = `<caption class="sr">Tracked bills</caption><tr><th scope="col">Bill</th><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Subjects</th><th scope="col">Introduced</th><th scope="col">Latest step</th></tr>` +
+      (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(b.type || "")}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span></td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
+  }
+}

@@ -1094,5 +1094,15 @@
     "max_per_run": 500,
     "threads": "auto",
     "quantize": false
+  },
+  "legislation": {
+    "enabled": true,
+    "jurisdictions": [
+      "CA-federal"
+    ],
+    "every_hours": 6,
+    "CA-federal": {
+      "url": "https://www.parl.ca/legisinfo/en/bills/json"
+    }
   }
 }

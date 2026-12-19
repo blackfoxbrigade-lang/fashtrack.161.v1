@@ -35,6 +35,16 @@ def main(site):
     shutil.copytree(os.path.join(ROOT, "web"), site)
     with tempfile.TemporaryDirectory() as d:
         json.dump(items, open(os.path.join(d, "items.json"), "w"))
+        # a fictional bill, so the legislation page can be tested offline
+        os.makedirs(os.path.join(d, "state"), exist_ok=True)
+        from pipeline import legislation
+        json.dump({"fetched": now, "jurisdictions": [{"id": "CA-federal", "name": "Canada (federal Parliament)", "source": "LEGISinfo, Parliament of Canada", "ok": True, "bills": 1}],
+                   "bills": [{"jurisdiction": "CA-federal", "id": "CA-45-1-C-999", "number": "C-999", "session": "45-1", "title": "Example Emergency Powers Act (fictional test bill)",
+                              "long_title": "An Act respecting example emergency powers", "type": "House Government Bill", "status": "At consideration in committee in the House of Commons",
+                              "stage": "committee", "categories": ["emergency_powers"], "dates": {"introduced": "2026-12-01"}, "latest": "2026-12-10", "sponsor": None,
+                              "sponsor_role": None, "url": "https://www.parl.ca/legisinfo/en/bills"}],
+                   "categories": {k: v[0] for k, v in legislation.CATEGORIES.items()}, "stages": {"committee": "In committee or report stage", "enacted": "Royal Assent"},
+                   "note": "fixture"}, open(os.path.join(d, "state", "legislation.json"), "w"))
         json.dump(ENTITY, open(os.path.join(d, "entities.json"), "w"))
         return run.main(["--fixture", os.path.join(d, "items.json"), "--entities", os.path.join(d, "entities.json"),
                          "--out", os.path.join(site, "data"), "--state", os.path.join(d, "state"),

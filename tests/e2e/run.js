@@ -195,7 +195,9 @@ async function release(page, mods) {
   ok(where.length >= 1 && where.every(w => /Turkey/.test(w)), "news filter country:Turkey (" + where.length + " stories)");
   await pg.fill("#newsq", "indicator:elections after:2000-01-01"); await pg.waitForTimeout(200);
   ok((await pg.locator(".story .tag").allTextContents()).every(t => t === "Elections") && /stories shown/.test(await txt("#newscount")), "news filter indicator + date, with result count");
-  await pg.fill("#newsq", ""); await hash("#/corrections"); t = await txt("#corrpage");
+  await pg.fill("#newsq", ""); await hash("#/legislation"); await pg.waitForTimeout(500);
+  ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
+  await hash("#/corrections"); t = await txt("#corrpage");
   ok(/Corrections log/.test(t) && /Human review/.test(t) && /(private channel has not been set up|Private)/.test(t), "corrections page explains the process and the log");
   await hash("#/c/PAK"); await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForTimeout(500);
   ok(/coverage-balanced estimate/i.test(await txt("#panel")) && /Coverage behind this score/.test(await txt("#panel")), "Explain tab shows coverage and the experimental estimate");
@@ -207,7 +209,7 @@ async function release(page, mods) {
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow (map view)");
   ok(await mp.evaluate(() => document.querySelector("#q").getBoundingClientRect().right <= window.innerWidth), "mobile: search box inside viewport");
   await mp.screenshot({ path: shots + "/mobile-country.png" });
-  for (const h of ["#/rankings", "#/news", "#/data", "#/method", "#/compare", "#/corrections"]) { await mp.evaluate(h => { location.hash = h }, h); await mp.waitForTimeout(150); ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow " + h); }
+  for (const h of ["#/rankings", "#/news", "#/data", "#/method", "#/compare", "#/corrections", "#/legislation"]) { await mp.evaluate(h => { location.hash = h }, h); await mp.waitForTimeout(150); ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow " + h); }
   await mp.evaluate(() => { location.hash = "#/rankings" }); await mp.waitForTimeout(150); await mp.screenshot({ path: shots + "/mobile-rankings.png" });
 
   ok(errs.length === 0, "no page or console errors" + (errs.length ? ": " + [...new Set(errs)].join(" | ") : ""));

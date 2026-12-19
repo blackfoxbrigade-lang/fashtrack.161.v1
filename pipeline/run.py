@@ -9,7 +9,7 @@ import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
-from . import archive, classify, coverage, entities, exports, geo, indicators, models, nli, release, scoring, sources
+from . import archive, classify, coverage, entities, exports, geo, indicators, legislation, models, nli, release, scoring, sources
 from . import baseline as bl
 from .countries import NAMES, find_countries
 from .store import Store
@@ -334,6 +334,17 @@ def run(args):
         "ok": hm.get(r["name"], {}).get("ok"), "items_this_run": hm.get(r["name"], {}).get("count"),
         "last_success": datetime.fromtimestamp(fhd[r["name"]]["last_ok"], UTC).isoformat(timespec="minutes") if fhd.get(r["name"], {}).get("last_ok") else None,
         "consecutive_failures": fhd.get(r["name"], {}).get("fails", 0)}} for r in reg["sources"]]})
+    # legislative monitor (descriptive; never scored): refreshed every few hours, last good copy kept in state
+    lg_cfg = cfg.get("legislation", {})
+    lg_path = os.path.join(args.state, "legislation.json")
+    lg = load_json(lg_path, None)
+    if lg_cfg.get("enabled") and net and (not lg or now - lg.get("fetched", 0) >= lg_cfg.get("every_hours", 6) * 3600):
+        lg = {**legislation.collect(lg_cfg, lg, None), "fetched": now}      # 1 MB every 6 h; no conditional cache needed
+        save_json(lg_path, lg)
+        log(f"legislation: {sum(j['bills'] for j in lg['jurisdictions'])} tracked bills from {len(lg['jurisdictions'])} jurisdiction(s)")
+    if lg:
+        save_json(os.path.join(out, "legislation.json"), {"generated": gen, **{k: v for k, v in lg.items() if k != "fetched"},
+                                                          "fetched": datetime.fromtimestamp(lg.get("fetched", now), UTC).isoformat(timespec="minutes")})
     # public corrections log (config/corrections.json, maintained by hand through pull requests)
     corr = load_json(args.corrections, [])
     save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})
