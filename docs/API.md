@@ -93,6 +93,26 @@ Public corrections log, from `config/corrections.json`: `{date, scope, summary, 
 | `places` | Gazetteer ids: `c:<geonameid>` city, `a:<ISO3>.<admin1 code>` province/state |
 | `n_src` | Distinct outlets that reported this story (near-duplicates merged) |
 | `ideo` | Ideology words in the headline (descriptive only; never affects scores) |
+| `evidence` | Reporting status (1.3.0): `corroborated` (two or more independent outlets), `syndicated_only` (one report reproduced by others; copies are not corroboration) or `single_report` (unconfirmed). Describes reporting, not truth |
+| `basis` | What classified it: `rules`, `model` (rules then the English zero-shot model) or `multilingual model` |
+| `domains`, `syndicated_domains` | Independent outlets and syndicated copies (up to 12 each) |
+| `updated` | Time of the latest merged report (Unix seconds) |
+| `place_names` | Names of `places`, same order |
+| `scoring` | `counts` (true/false), `reason` when false, `severity`, `corroboration_factor`, `recency_factor` and `weight` (= their product; the share of a capped, non-linear adjustment is approximate) |
+| `legacy_outlet_count` | Present when the event was merged before 1.2 and its outlet count may include syndicated copies |
+
+Every event has a permanent page at `#/ev/YYYY-MM/<id>`. After an event leaves the 14-day window its last published
+record stays in `data/archive/events/YYYY-MM/<first character of id>.json` (same fields, plus `last_published` and
+`methodology_version`; headline, link and metadata only, never article text).
+
+## `data/briefing.json`, `data/archive/briefings/YYYY-MM.json`, `feeds/briefing.xml`
+
+The daily briefing (1.3.0), built only from structured records: `summary` (sentences made of counts),
+`developments` (up to 12 events of the last 24 hours, corroborated first), `score_changes` (against the previous
+day's archived snapshot, with the archive's recorded reasons; empty with a `comparison_note` when the methodology
+changed), `recovery`, `legislation` (steps since yesterday), `corrections` (last 7 days), `reporting_gaps`
+(high-risk countries with little reporting), `sources` (feed health) and `observation`. One per day; later runs the
+same day replace it. Permanent page: `#/briefing/YYYY-MM-DD`.
 
 ## `data/places.json`
 

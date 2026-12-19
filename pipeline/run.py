@@ -9,7 +9,24 @@ import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
-from . import archive, classify, coverage, entities, exports, geo, indicators, languages, legislation, models, nli, release, scoring, sources
+from . import (
+    archive,
+    briefing,
+    classify,
+    coverage,
+    entities,
+    evidence,
+    exports,
+    geo,
+    indicators,
+    languages,
+    legislation,
+    models,
+    nli,
+    release,
+    scoring,
+    sources,
+)
 from . import baseline as bl
 from .countries import NAMES, find_countries
 from .store import Store
@@ -286,7 +303,9 @@ def run(args):
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
                    "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", []),
                    "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None),
-                   "tags": e.get("tags", []), "recovery": e.get("recovery"), **({"lang": e["lang"]} if e.get("lang") else {})} for e in pub]
+                   "tags": e.get("tags", []), "recovery": e.get("recovery"), **({"lang": e["lang"]} if e.get("lang") else {}),
+                   "place_names": [gaz.by_id[p].get("n") or gaz.by_id[p].get("name") or p for p in e.get("places", []) if p in gaz.by_id][:6],
+                   **evidence.fields(e, now, sc, legacy_ids)} for e in pub]
 
     out = args.out
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})
@@ -323,7 +342,7 @@ def run(args):
                       ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence"]
                       + exports.DIMENSIONS + ["generated"])
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
-                      ["id", "date_utc", "iso3", "places", "type", "severity", "source", "n_sources", "title", "url"])
+                      ["id", "date_utc", "iso3", "places", "type", "severity", "source", "n_sources", "evidence", "counts_in_score", "title", "url"])
     exports.write_csv(os.path.join(out, "places.csv"), exports.places_rows(places),
                       ["id", "name", "kind", "iso3", "lat", "lng", "local_pressure", "events_30d", "sources_30d"])
     with open(os.path.join(os.path.dirname(out.rstrip("/")) or ".", "feed.xml"), "w", encoding="utf-8") as f:
@@ -429,6 +448,18 @@ def run(args):
         shutil.copyfile(os.path.join(arch_dir, mo["month"] + ".json"), os.path.join(out, "archive", mo["month"] + ".json"))
     save_json(os.path.join(out, "archive.json"), {"generated": gen, **idx,
               "note": "Daily snapshots of what WWAM published. Nothing is back-filled or recalculated; days without a snapshot are gaps."})
+    # permanent event records (headline, link and evidence metadata only) and the daily briefing, both by month
+    ev_months = evidence.archive_events(os.path.join(arch_dir, "events"), events_out, gen, versions)
+    brief = briefing.build(today, gen, rel["release_id"], scores, events_out, prev_snap, versions, now,
+                           load_json(os.path.join(out, "legislation.json"), {}), corr, health, cov, st.history)
+    briefing.save(os.path.join(arch_dir, "briefings"), brief)
+    save_json(os.path.join(out, "briefing.json"), brief)
+    for rel_path in [f"events/{x}" for x in ev_months] + [f"briefings/{mo}.json" for mo in briefing.months(os.path.join(arch_dir, "briefings"))]:
+        os.makedirs(os.path.dirname(os.path.join(out, "archive", rel_path)), exist_ok=True)
+        shutil.copyfile(os.path.join(arch_dir, rel_path), os.path.join(out, "archive", rel_path))
+    os.makedirs(fdir, exist_ok=True)
+    with open(os.path.join(fdir, "briefing.xml"), "w", encoding="utf-8") as f:
+        f.write(briefing.atom(os.path.join(arch_dir, "briefings"), os.environ.get("SITE_URL", "")))
     rel = release.build(out, gen, versions, window)
     log(f"release {rel['release_id']}: {len(rel['datasets'])} datasets, {rel['validation']['status']}, archive {idx['observed_days']} days")
     st.save()

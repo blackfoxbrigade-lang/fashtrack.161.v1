@@ -82,6 +82,7 @@ class Store:
                 seen_t = old.setdefault("titles_n", [norm_title(old["title"])])
                 copy = any(is_copy(nt, t) for t in seen_t)
                 old["articles"] = old.get("articles", 1) + 1
+                old["updated"] = max(old.get("updated", old["ts"]), ev["ts"])
                 for dmn in ev["domains"]:
                     if dmn not in old["domains"] and dmn not in old.get("syndicated", []):
                         (old.setdefault("syndicated", []) if copy else old["domains"]).append(dmn)

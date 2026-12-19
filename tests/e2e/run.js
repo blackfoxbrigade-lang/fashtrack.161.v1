@@ -200,7 +200,32 @@ async function release(page, mods) {
   ok(where.length >= 1 && where.every(w => /Turkey/.test(w)), "news filter country:Turkey (" + where.length + " stories)");
   await pg.fill("#newsq", "indicator:elections after:2000-01-01"); await pg.waitForTimeout(200);
   ok((await pg.locator(".story .tag").allTextContents()).every(t => t === "Elections") && /stories shown/.test(await txt("#newscount")), "news filter indicator + date, with result count");
-  await pg.fill("#newsq", ""); await hash("#/legislation"); await pg.waitForTimeout(500);
+  await pg.fill("#newsq", "evidence:corroborated"); await pg.waitForTimeout(200);
+  const nCor = await pg.locator(".story").count(), evsTxt = await pg.locator(".story .evs").allTextContents();
+  ok(nCor >= 1 && evsTxt.every(t => /Independently corroborated/.test(t)), "news filter evidence:corroborated (" + nCor + " stories)");
+  // evidence explorer: permanent event URL, contribution, limitations, citation
+  await pg.locator(".story a.up", { hasText: "evidence" }).first().click(); await pg.waitForTimeout(400);
+  let et = await txt("#panel");
+  ok(/#\/ev\/\d{4}-\d{2}\/[\w-]+$/.test(pg.url()) && /Reporting/.test(et) && /Independent outlets/.test(et) && /Contribution to the score/.test(et) && /Weight/.test(et) && /no person has reviewed this event/.test(et), "event page shows reporting, score contribution and limitations at a permanent URL");
+  await pg.click(".cite summary"); ok(/@misc\{wwam_ev_/.test(await txt(".cite")) && /APA/.test(await txt(".cite")), "event page offers citations (APA ... BibTeX)");
+  await pg.route(/data\/archive\/events\/2026-01\/a\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ month: "2026-01", events: { arch0001: { id: "arch0001", ts: 1767225600, iso3: ["TUR"], type: "courts", sev: 2, title: "Archived fixture headline", url: "https://example.org/a", source: "example.org", n_src: 1, evidence: "single_report", last_published: "2026-01-14T00:00:00+00:00" } } }) }));
+  await hash("#/ev/2026-01/arch0001"); await pg.waitForTimeout(400); et = await txt("#panel");
+  ok(/Archived record/.test(et) && /Archived fixture headline/.test(et) && /Single report/.test(et), "archived events open from the monthly event archive");
+  await hash("#/ev/2026-01/nosuchevent"); await pg.waitForTimeout(400); ok(/Event not found/.test(await txt("#panel")), "unknown event id says not found");
+  // daily briefing
+  await hash("#/briefing"); await pg.waitForTimeout(500); const bt = await txt("#briefing");
+  ok(await pg.locator("#briefing").isVisible() && /New developments, last 24 hours/.test(bt) && /Reporting gaps/.test(bt) && /No sentence is written by a model/.test(bt) && (await pg.locator("#brbody .ev").count()) >= 1, "daily briefing page renders from structured records");
+  // since your last visit (stored only in this browser)
+  await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => localStorage.setItem("wwam.visit", JSON.stringify({ at: Math.floor(Date.now() / 1000) - 7 * 86400, s: Object.fromEntries(Object.entries(j.countries).map(([k, v]) => [k, v.score - 4])) }))));
+  { const p2 = await ctx.newPage(); await p2.goto(base + "#/map"); await p2.waitForSelector("#bar.ok, #bar.stale"); await p2.waitForTimeout(300);   // a new visit (the open tab saves its own snapshot when hidden)
+    const t2 = await p2.locator("#panel").innerText();
+    ok(/Since your last visit/.test(t2) && /changed score/.test(t2), "home shows what changed since the last visit");
+    await p2.click("#sinceok"); await p2.waitForTimeout(200); ok(!/Since your last visit/.test(await p2.locator("#panel").innerText()), "mark as read hides the since-last-visit section");
+    await p2.close() }
+  await hash("#/data"); await pg.waitForTimeout(200); ok(/Stored in your browser/.test(await txt("#data")), "data page explains local storage");
+  await pg.uncheck("#histon"); ok(await pg.evaluate(() => localStorage.getItem("wwam.visit") === null && localStorage.getItem("wwam.nohist") === "1"), "turning visit history off deletes it");
+  await pg.check("#histon");
+  await hash("#/news"); await pg.fill("#newsq", ""); await hash("#/legislation"); await pg.waitForTimeout(500);
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);

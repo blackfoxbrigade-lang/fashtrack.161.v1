@@ -1,0 +1,119 @@
+"""Deterministic daily briefing built only from structured records (no generated prose, no model).
+
+Every sentence is a count or a list item taken from published data: new developments (headline links), score
+changes against the previous day's archived snapshot with the archive's plain-language reasons, recovery stories,
+legislative steps, corrections, reporting gaps and source health. One briefing per day (later runs the same day
+replace it), kept by month in state/archive/briefings/ and published at data/archive/briefings/ and feeds/briefing.xml."""
+import json
+import os
+from datetime import UTC, date, datetime, timedelta
+from xml.sax.saxutils import escape
+
+from .archive import COLS
+from .countries import NAMES
+from .scoring import IND
+
+DAY = 86400
+LABEL = {"violence": "political violence", "press": "press freedom", "courts": "judicial independence", "elections": "elections",
+         "minorities": "minority rights"}
+
+
+def _ev(e):
+    return {k: e[k] for k in ("id", "title", "url", "source", "iso3", "type", "evidence", "n_src", "ts") if k in e}
+
+
+def build(today, generated, release_id, scores, events, prev_snap, versions, now, legislation, corrections, health, cov, history):
+    recent = [e for e in events if e["ts"] >= now - DAY]
+    dev = [e for e in recent if e["type"] in IND and not e.get("recovery")]
+    dev.sort(key=lambda e: (e.get("evidence") != "corroborated", -e["sev"], -e.get("n_src", 1), -e["ts"]))
+    rec = [e for e in recent if e.get("recovery")]
+    changes, note = [], None
+    if prev_snap and prev_snap.get("methodology_fingerprint") == versions.get("methodology_fingerprint"):
+        i_s, i_a = COLS.index("score"), COLS.index("adjustment")
+        for c, s in scores.items():
+            old = (prev_snap.get("countries") or {}).get(c)
+            if old and abs(s["score"] - old[i_s]) >= 2:
+                changes.append({"iso3": c, "name": NAMES.get(c, c), "from": old[i_s], "to": s["score"], "change": s["score"] - old[i_s],
+                                "adjustment_change": round(s["adjustment"] - old[i_a], 1), "reasons": (s.get("explain") or {}).get("reasons", [])[:3]})
+        changes.sort(key=lambda x: -abs(x["change"]))
+    elif prev_snap:
+        note = "The methodology or baseline changed since the previous snapshot, so day-to-day score changes are not compared."
+    else:
+        note = "No earlier archived snapshot to compare with yet."
+    y = (today - timedelta(days=1)).isoformat()
+    bills = [{k: b.get(k) for k in ("id", "number", "title", "stage", "status", "latest", "url", "categories", "jurisdiction")}
+             for b in (legislation.get("bills") or []) if (b.get("latest") or "") >= y]
+    week = (today - timedelta(days=7)).isoformat()
+    corr = [c for c in corrections if (c.get("date") or "") >= week]
+    covc = (cov or {}).get("countries", {})
+    gaps = sorted(([c, s["score"]] for c, s in scores.items() if s.get("has_baseline") and s["score"] >= 60
+                   and (covc.get(c, {}).get("confidence") or "none") in ("none", "low")), key=lambda x: -x[1])[:8]
+    src = {"total": len(health), "delivered": sum(1 for h in health if h.get("ok") and not h.get("not_modified")),
+           "unchanged": sum(1 for h in health if h.get("not_modified")), "failed": sum(1 for h in health if not h.get("ok") and not h.get("quarantined")),
+           "paused": sum(1 for h in health if h.get("quarantined"))}
+    days = max((len(h) for h in history.values()), default=0)
+    first = min((h[0][0] for h in history.values() if h), default=None)
+    n_c = len({c for e in dev for c in e["iso3"]})
+    corro = sum(1 for e in dev if e.get("evidence") == "corroborated")
+    summary = [f"{len(dev)} new {'development' if len(dev) == 1 else 'developments'} on the five indicators in the last 24 hours"
+               + (f" across {n_c} {'country' if n_c == 1 else 'countries'}; {corro} reported by two or more independent outlets." if dev else "."),
+               (f"{len(changes)} {'country' if len(changes) == 1 else 'countries'} moved by 2 points or more since the previous day." if changes else
+                note or "No country moved by 2 points or more since the previous day."),
+               f"{len(rec)} democratic recovery {'story' if len(rec) == 1 else 'stories'} (shown separately; never offset against deterioration).",
+               f"{len(bills)} legislative {'step' if len(bills) == 1 else 'steps'} recorded since yesterday in monitored legislatures "
+               "(descriptive, not scored).",
+               f"Sources: {src['delivered']} delivered new items, {src['unchanged']} unchanged, {src['failed']} failed, {src['paused']} paused."]
+    if gaps:
+        summary.append(f"{len(gaps)} high-risk {'country has' if len(gaps) == 1 else 'countries have'} little reporting reaching WWAM; "
+                       "few reports there are not evidence of calm.")
+    return {"date": today.isoformat(), "generated": generated, "release_id": release_id, "methodology_version": versions.get("methodology_version"),
+            "observation": {"first_day": first, "longest_history_days": days},
+            "summary": summary, "developments": [_ev(e) for e in dev[:12]], "score_changes": changes[:10], "comparison_note": note,
+            "recovery": [_ev(e) for e in rec[:6]], "legislation": bills[:10], "corrections": corr[:10],
+            "reporting_gaps": [{"iso3": c, "name": NAMES.get(c, c), "score": s, "coverage": covc.get(c, {}).get("confidence") or "none"} for c, s in gaps],
+            "sources": src,
+            "note": "Generated automatically from structured records; no sentence is written by a model. Headlines link to their publishers."}
+
+
+def save(d, brief):
+    os.makedirs(d, exist_ok=True)
+    mo = brief["date"][:7]
+    p = os.path.join(d, mo + ".json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            m = json.load(f)
+    except (OSError, ValueError):
+        m = {"month": mo, "days": {}}
+    m["days"][brief["date"]] = brief
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(m, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, p)
+
+
+def months(d):
+    return sorted(fn[:7] for fn in os.listdir(d) if fn.endswith(".json") and len(fn) == 12) if os.path.isdir(d) else []
+
+
+def atom(d, site_url, n=14):
+    days = []
+    for mo in reversed(months(d)):
+        with open(os.path.join(d, mo + ".json"), encoding="utf-8") as f:
+            days += sorted(json.load(f)["days"].values(), key=lambda b: b["date"], reverse=True)
+        if len(days) >= n:
+            break
+    days = days[:n]
+    base = site_url.rstrip("/") + "/" if site_url else ""
+    upd = days[0]["generated"] if days else datetime.now(UTC).isoformat(timespec="seconds")
+    out = ['<?xml version="1.0" encoding="utf-8"?>', '<feed xmlns="http://www.w3.org/2005/Atom">',
+           "<title>WWAM daily briefing</title>", f'<link href="{escape(base)}#/briefing"/>', f'<link rel="self" href="{escape(base)}feeds/briefing.xml"/>',
+           "<id>wwam:briefing</id>", f"<updated>{escape(upd)}</updated>", "<author><name>World Wide Authoritarianism Monitor</name></author>"]
+    for b in days:
+        nice = date.fromisoformat(b["date"]).strftime("%-d %B %Y")
+        html = "<p>" + "</p><p>".join(escape(s) for s in b["summary"]) + "</p><ul>" + "".join(
+            f'<li><a href="{escape(e["url"])}">{escape(e["title"])}</a> ({escape(e["source"])})</li>' for e in b["developments"]) + "</ul>"
+        out += ["<entry>", f"<title>WWAM daily briefing, {escape(nice)}</title>", f'<link href="{escape(base)}#/briefing/{b["date"]}"/>',
+                f"<id>wwam:briefing:{b['date']}</id>", f"<updated>{escape(b['generated'])}</updated>",
+                f'<content type="html">{escape(html)}</content>', "</entry>"]
+    out.append("</feed>")
+    return "\n".join(out) + "\n"

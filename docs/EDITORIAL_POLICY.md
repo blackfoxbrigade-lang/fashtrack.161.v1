@@ -1,5 +1,12 @@
 # Editorial policy
 
+**Evidence status of events (1.3.0).** Every published event carries a deterministic reporting status:
+*independently corroborated* (two or more independent outlets), *one report, reproduced by others* (syndicated copies
+are never corroboration) or *single report (unconfirmed)*. The status describes reporting, not truth, and is shown
+beside every headline and on each event's evidence page. All events are machine-classified and no person reviews them;
+the evidence page says so. Disputes, retractions and corrections are not detected automatically: they enter through
+the GitHub corrections process and the public corrections log.
+
 ## Principles
 1. **Actions, not labels.** Scores come from documented actions by governments, groups and officials. Ideology is a descriptive tag and never changes a score.
 2. **One rubric.** The same indicators and weights apply to every government and movement, left, right or otherwise.

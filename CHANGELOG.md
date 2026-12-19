@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.0 — 19 Dec 2026
+
+Evidence layer and monitoring tools (WWAM master directive, sections 4.1, 4.5, 11.4–11.6 and 12, first parts).
+
+* **Evidence explorer with permanent event URLs** (`#/ev/YYYY-MM/<id>`): for each event, first report and last
+  update, independent outlets and syndicated copies, articles collected, how the country and places were assigned,
+  what classified it (rules, English model or multilingual model), severity, whether it counts toward a score and
+  why not, and its weight (severity × corroboration × recency) with an approximate share of the indicator's event
+  points. States plainly that no person reviewed it. Download as JSON, print, or cite.
+* **Evidence status** on every published event: independently corroborated, one report reproduced by others, or
+  single report (unconfirmed). Shown on the news page with an `evidence:` filter, in `events.json` and `events.csv`.
+* **Monthly event archive**: the last published record of every event (headline, link and evidence metadata only) is
+  kept after it leaves the 14-day window, split by id so an event page loads one small file. Storage forecast in
+  docs/HISTORICAL_ARCHIVE.md (about 23 MB a year uncompressed).
+* **Daily briefing** (`#/briefing`, `#/briefing/YYYY-MM-DD`, `data/briefing.json`, Atom `feeds/briefing.xml`), built
+  only from structured records: new developments (corroborated first), score changes with their recorded reasons
+  (never across a methodology change), recovery, legislative steps, corrections, reporting gaps and source health.
+  No sentence is written by a model.
+* **Since your last visit**: the home panel lists new stories, corrections and score changes since the previous
+  visit (watchlist countries first), from a snapshot kept only in the browser; mark as read, switch off, export or
+  import settings, or clear everything on the Data page.
+* **Citations** (APA, MLA, Chicago, BibTeX, plain text) on country explanations, events and briefings, with release
+  id, methodology version and retrieval date.
+* Accessibility suite now covers 15 views (briefing and event pages added); inline buttons enlarged to meet the
+  WCAG 2.2 target size.
+
 ## 1.2.2 — 19 Dec 2026
 
 Methodological repairs requested by the external review (WWAM master directive, section 3).

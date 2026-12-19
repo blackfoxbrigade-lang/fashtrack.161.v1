@@ -1,0 +1,102 @@
+import json
+import os
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from datetime import date
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pipeline import archive, briefing, evidence, scoring  # noqa: E402
+
+NOW = 1797724800  # 2026-12-19T00:00:00Z
+SC = {"window_days": 30, "half_life_days": 10, "languages_enabled": ["en"]}
+
+
+def ev(i, **k):
+    return {"id": f"e{i}", "ts": NOW - 3600 * i, "iso3": ["TUN"], "type": "press", "sev": 2, "title": f"Headline {i}", "url": f"https://x.example/{i}",
+            "source": "x.example", "domains": ["x.example"], **k}
+
+
+class EvidenceTest(unittest.TestCase):
+    def test_status_describes_reporting(self):
+        self.assertEqual(evidence.status(ev(1)), "single_report")
+        self.assertEqual(evidence.status(ev(1, syndicated=["copy.example"])), "syndicated_only")      # copies are not corroboration
+        self.assertEqual(evidence.status(ev(1, domains=["a.example", "b.example"])), "corroborated")
+
+    def test_scoring_contribution_and_reasons(self):
+        f = evidence.fields(ev(1, domains=["a.example", "b.example"]), NOW, SC)
+        self.assertTrue(f["scoring"]["counts"])
+        self.assertAlmostEqual(f["scoring"]["weight"], round(scoring.ev_weight(ev(1, domains=["a", "b"]), NOW, 10), 3))
+        self.assertEqual(f["scoring"]["corroboration_factor"], 1.0)
+        for e, why in ((ev(2, type="context"), "context"), (ev(3, recovery="implemented"), "recovery"), (ev(4, lang="fr"), "language"),
+                       (ev(5, ts=NOW - 40 * 86400), "window")):
+            g = evidence.fields(e, NOW, SC)
+            self.assertFalse(g["scoring"]["counts"])
+            self.assertEqual(g["scoring"]["weight"], 0)
+            self.assertIn(why, g["scoring"]["reason"])
+        self.assertTrue(evidence.fields(ev(6), NOW, SC, {"e6"})["legacy_outlet_count"])
+        self.assertEqual(evidence.fields(ev(7, lang="fr"), NOW, SC)["basis"], "multilingual model")
+
+    def test_event_archive_upserts_and_keeps_no_article_text(self):
+        with tempfile.TemporaryDirectory() as d:
+            e = {**ev(1), "n_src": 1, "evidence": "single_report", "summary": "article text must not be archived"}
+            months = evidence.archive_events(d, [e], "2026-12-19T00:00:00+00:00", {"methodology_version": "1.3"})
+            self.assertEqual(months, ["2026-12/e.json"])
+            evidence.archive_events(d, [{**e, "n_src": 3, "evidence": "corroborated"}], "2026-12-19T01:00:00+00:00", {"methodology_version": "1.3"})
+            with open(os.path.join(d, "2026-12", "e.json"), encoding="utf-8") as f:
+                rec = json.load(f)["events"]["e1"]
+            self.assertEqual((rec["n_src"], rec["evidence"], rec["last_published"]), (3, "corroborated", "2026-12-19T01:00:00+00:00"))
+            self.assertNotIn("summary", rec)
+
+
+class BriefingTest(unittest.TestCase):
+    def setUp(self):
+        self.scores = {"TUN": {"score": 64, "adjustment": 6.0, "has_baseline": True, "explain": {"reasons": ["Two new corroborated reports."]}},
+                       "PRK": {"score": 90, "adjustment": 0, "has_baseline": True}}
+        cols = archive.COLS
+        row = lambda score, adj: [score if c == "score" else adj if c == "adjustment" else 0 for c in cols]  # noqa: E731
+        self.prev = {"date": "2026-12-18", "methodology_fingerprint": "fp", "countries": {"TUN": row(60, 2.0), "PRK": row(90, 0)}}
+        self.events = [{**ev(1), "n_src": 1, "evidence": "single_report"}, {**ev(2, domains=["a", "b"]), "n_src": 2, "evidence": "corroborated"},
+                       {**ev(3, recovery="implemented"), "n_src": 1, "evidence": "single_report"}, {**ev(40), "n_src": 1, "evidence": "single_report"}]
+
+    def build(self, fp="fp"):
+        return briefing.build(date(2026, 12, 19), "2026-12-19T00:00:00+00:00", "rel1", self.scores, self.events, self.prev,
+                              {"methodology_fingerprint": fp, "methodology_version": "1.3"}, NOW,
+                              {"bills": [{"id": "b1", "number": "C-1", "title": "Act", "latest": "2026-12-18", "url": "https://parl.example/c1"},
+                                         {"id": "b2", "number": "C-2", "title": "Old act", "latest": "2026-11-01", "url": "https://parl.example/c2"}]},
+                              [{"date": "2026-12-17", "summary": "Fixed a place"}], [{"ok": True}, {"ok": False}],
+                              {"countries": {"PRK": {"confidence": "none"}}}, {"TUN": [["2026-12-18", 60], ["2026-12-19", 64]]})
+
+    def test_deterministic_content(self):
+        b = self.build()
+        self.assertEqual([x["id"] for x in b["developments"]], ["e2", "e1"])        # corroborated first; recovery and old stories excluded
+        self.assertEqual([x["id"] for x in b["recovery"]], ["e3"])
+        self.assertEqual(b["score_changes"][0]["iso3"], "TUN")
+        self.assertEqual((b["score_changes"][0]["change"], b["score_changes"][0]["reasons"]), (4, ["Two new corroborated reports."]))
+        self.assertEqual([x["id"] for x in b["legislation"]], ["b1"])
+        self.assertEqual(b["reporting_gaps"][0]["iso3"], "PRK")
+        self.assertTrue(b["summary"][0].startswith("2 new developments"))
+        self.assertEqual(b, self.build())                                            # same inputs, same briefing
+
+    def test_no_comparison_across_methodology_change(self):
+        b = self.build(fp="other")
+        self.assertEqual(b["score_changes"], [])
+        self.assertIn("methodology", b["comparison_note"])
+
+    def test_archive_and_atom(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = self.build()
+            b["developments"][0]["title"] = "Court jails <editor> & reporter"
+            briefing.save(d, b)
+            briefing.save(d, b)                                                       # same day replaces
+            self.assertEqual(briefing.months(d), ["2026-12"])
+            xml = briefing.atom(d, "https://example.org/wwam/")
+            root = ET.fromstring(xml)
+            ns = {"a": "http://www.w3.org/2005/Atom"}
+            self.assertEqual(len(root.findall("a:entry", ns)), 1)
+            self.assertIn("&lt;editor&gt;", root.find("a:entry/a:content", ns).text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,13 +15,13 @@ const srv = http.createServer((q, r) => {
   await new Promise(r => srv.listen(0, r)); const base = "http://localhost:" + srv.address().port + "/";
   const br = await chromium.launch(), axe = fs.readFileSync(axePath, "utf8");
   let serious = 0; const report = [];
-  for (const [label, hash, setup, theme] of [["map (3D)", "#/map", null, "light"], ["map (2D)", "#/map", "2d", "light"], ["map (table)", "#/map", "table", "light"],
+  for (let [label, hash, setup, theme] of [["map (3D)", "#/map", null, "light"], ["map (2D)", "#/map", "2d", "light"], ["map (table)", "#/map", "table", "light"],
     ["country", "#/c/PAK", null, "light"], ["rankings", "#/rankings", null, "light"], ["news", "#/news", null, "light"], ["compare", "#/compare/PAK,TUR", null, "light"],
-    ["data", "#/data", null, "light"], ["legislation", "#/legislation", null, "light"], ["review queue", "#/review", null, "light"], ["method", "#/method", null, "light"], ["corrections", "#/corrections", null, "light"], ["rankings (dark)", "#/rankings", null, "dark"]]) {
+    ["data", "#/data", null, "light"], ["legislation", "#/legislation", null, "light"], ["review queue", "#/review", null, "light"], ["method", "#/method", null, "light"], ["corrections", "#/corrections", null, "light"], ["briefing", "#/briefing", null, "light"], ["event evidence", "#/ev/__FIRST__", null, "light"], ["rankings (dark)", "#/rankings", null, "dark"]]) {
     const ctx = await br.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block", colorScheme: theme, bypassCSP: true });   // only so axe can be injected
     await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
     if (setup) await ctx.addInitScript(m => localStorage.setItem("wwam.prefs", JSON.stringify({ mode: m })), setup);
-    const pg = await ctx.newPage(); await pg.goto(base + hash); await pg.waitForSelector("#bar.ok, #bar.stale, #bar.delayed"); await pg.waitForTimeout(900);
+    const pg = await ctx.newPage(); if (hash.includes("__FIRST__")) hash = hash.replace("__FIRST__", JSON.parse(fs.readFileSync(path.join(site, "data/events.json"), "utf8")).events[0].id); await pg.goto(base + hash); await pg.waitForSelector("#bar.ok, #bar.stale, #bar.delayed"); await pg.waitForTimeout(900);
     await pg.addScriptTag({ content: axe });
     const res = await pg.evaluate(() => axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] }));
     for (const v of res.violations) {

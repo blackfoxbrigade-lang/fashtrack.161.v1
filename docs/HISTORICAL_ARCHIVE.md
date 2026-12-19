@@ -42,6 +42,12 @@ roughly a quarter of that when served with gzip.
 | 5 years | 20 MB | 5 MB |
 | 10 years | 40 MB | 10 MB |
 
+**Event records and briefings (1.3.0).** About 120 published events a day at about 530 bytes each (measured on live
+data, 19 Dec 2026) make the event archive about 1.9 MB a month, 23 MB a year and 230 MB in ten years uncompressed
+(roughly a quarter as served with gzip). Each month is split into up to 36 files by the first character of the event
+id, so an event page loads about 60 KB. Briefings add 3–10 KB a day (under 4 MB a year). If the event archive passes
+300 MB, months older than two years move to yearly gzip release assets, keeping the same record format.
+
 The `data` branch is one force-pushed commit, so the repository does not grow with history; only the current files count.
 GitHub Pages allows 1 GB per site. If the archive ever approaches 100 MB, older years move to yearly gzip files
 (`archive/2027.json.gz`) published as release assets.

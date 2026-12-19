@@ -33,7 +33,8 @@ DIMENSIONS = ["baseline_quality", "reporting_coverage", "source_diversity", "cla
 
 def events_rows(events):
     return [{"id": e["id"], "date_utc": _iso(e["ts"]), "iso3": ";".join(e["iso3"]), "places": ";".join(e.get("places", [])),
-             "type": e["type"], "severity": e["sev"], "source": e["source"], "n_sources": e["n_src"], "title": e["title"], "url": e["url"]}
+             "type": e["type"], "severity": e["sev"], "source": e["source"], "n_sources": e["n_src"], "evidence": e.get("evidence", ""),
+             "counts_in_score": (e.get("scoring") or {}).get("counts", ""), "title": e["title"], "url": e["url"]}
             for e in events]
 
 

@@ -121,13 +121,16 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 .dl a:hover{background:var(--chip)}
 .sel{font:inherit;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
 .pill.sm{font-size:12px;padding:1px 8px}
-@media print{header,.bar,nav,#globe{display:none}#panel,.page{overflow:visible;height:auto}}
+@media print{header,.bar,nav,#globe,.share,.noprint,button{display:none!important}#map{display:block}#panel,.page{overflow:visible;height:auto;border:0}body{background:#fff;color:#000}a{color:#000}}
+.cite pre{white-space:pre-wrap;word-break:break-word;background:var(--chip,rgba(127,127,127,.12));padding:6px 8px;border-radius:6px;font-size:12px;margin:4px 0 8px}.cite summary{cursor:pointer;min-height:28px;padding:4px 0;display:list-item}
+.share[style*="position:static"]{float:none;border:1px solid var(--line);border-radius:6px;min-height:30px;min-width:44px;padding:5px 10px;margin:3px 6px 3px 0;box-sizing:border-box}
+.evs{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid var(--line)}
 </style></head><body>
 <header>
 <a class="brand" href="#/map" style="text-decoration:none;color:inherit"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#0c2a3a" stroke="#5db6d6" stroke-width="1.5"/><path d="M4 17h26M17 3c-6 5-6 23 0 28M17 3c6 5 6 23 0 28M7 9c6 3 14 3 20 0M7 25c6-3 14-3 20 0" fill="none" stroke="#5db6d6" stroke-width="1" opacity=".7"/><circle cx="23" cy="12" r="3.2" fill="#d9534f"/></svg>
 <div><h1>World Wide Authoritarianism Monitor</h1><div class="tag1">Daily tracking of threats to democratic governance</div></div></a>
 <div class="sw"><input id="q" placeholder="Search countries, cities, groups, headlines" aria-label="Search" autocomplete="off" role="combobox" aria-controls="res" aria-expanded="false" aria-autocomplete="list"><div id="res" role="listbox"></div></div>
-<nav aria-label="Main"><a href="#/map" data-v="map">Map</a><a href="#/rankings" data-v="rank">Rankings</a><a href="#/news" data-v="news">News</a><a href="#/compare" data-v="compare">Compare</a><a href="#/legislation" data-v="legislation">Laws</a><a href="#/data" data-v="data">Data</a><a href="#/method" data-v="method">Method</a></nav>
+<nav aria-label="Main"><a href="#/map" data-v="map">Map</a><a href="#/briefing" data-v="briefing">Briefing</a><a href="#/rankings" data-v="rank">Rankings</a><a href="#/news" data-v="news">News</a><a href="#/compare" data-v="compare">Compare</a><a href="#/legislation" data-v="legislation">Laws</a><a href="#/data" data-v="data">Data</a><a href="#/method" data-v="method">Method</a></nav>
 </header>
 <div class="bar loading" id="bar" role="status">Loading data</div>
 <main>
@@ -138,6 +141,7 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <div id="zoomlvl" class="ov" aria-live="polite"></div><div id="legend" class="ov"></div><div id="clock" class="ov"></div></div><aside id="panel" aria-live="polite"></aside></section>
 <section id="rank" class="view" hidden><div class="page"><h2>Rankings</h2><div class="chips" id="rtabs"></div><div class="meta" id="rmeta"></div><div class="chips" id="rc"></div><div style="overflow-x:auto"><table id="rt"></table></div></div></section>
 <section id="news" class="view" hidden><div class="page"><h2>Daily news</h2><div class="meta" id="newsmeta"></div><div id="newsact" class="newsact"></div><div class="chips" id="chips"></div><div id="stories"></div></div></section>
+<section id="briefing" class="view" hidden><div class="page"><h2>Daily briefing</h2><p class="meta">Built automatically each day from structured records only: counts, headlines with links to their publishers, score changes with their recorded reasons, recovery stories, legislative steps, corrections, reporting gaps and source health. No sentence is written by a model. <a class="up" href="feeds/briefing.xml">Follow (Atom)</a></p><div id="brnav" class="chips"></div><div id="brbody"><p class="meta">Loading…</p></div></div></section>
 <section id="data" class="view" hidden><div class="page"><h2>Open data</h2><p>Everything on this site is published as open data, updated with each run. Free to reuse with credit (CC BY-SA 4.0).</p><div class="dl" id="dl"></div><h3>Pipeline status</h3><div id="health" class="meta">Loading</div><h3>Credits</h3><p class="meta">V-Dem (via Our World in Data) baselines, CC BY-SA. GeoNames places, CC BY. Imagery courtesy of NASA EOSDIS GIBS / Worldview. News links belong to their publishers.</p></div></section>
 <section id="method" class="view" hidden><div class="page"><h2>Method and policies</h2>
 <p>Each country receives a score from 0 to 100 built from observable actions, not labels. Higher means greater risk. Ideology is a descriptive tag and never raises a score on its own; one rubric applies to every government and movement.</p>
