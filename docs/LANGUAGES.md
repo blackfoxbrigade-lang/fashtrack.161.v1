@@ -11,10 +11,10 @@
   vocabulary in its language (a prefilter only) goes to a multilingual zero-shot model
   (`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`, MIT, CPU) with its own time budget (150 s, 250
   headlines per run) and threshold (0.97). Because the English filters for ordinary crime, accidents and wars between states do not apply
-  to other languages, the multilingual model also scores a veto statement ("ordinary crime, corruption, an accident,
-  sport, business, or fighting between countries") and a story is dropped when the veto is at least as likely as the
-  best political category. Added after the first live run kept stories such as a US murder sentence and drone strikes
-  on ships; stories kept before the veto are judged again. Kept stories show their language and "machine-classified" on the news page.
+  to other languages, each language has its own crime, corruption and inter-state fighting stems; such headlines are
+  skipped unless they also name a clearly political subject (journalist, opposition, activist, "foreign agent", ...).
+  A model-based veto statement was tried first and measured ineffective on the live run (39 of 44 still kept), so it is
+  off. Stories kept before these filters are filtered and judged again. Kept stories show their language and "machine-classified" on the news page.
 * **Scoring gate (automated, no human labels):** a language's stories change scores only once, over 30 days, at least
   40 kept stories exist and at least 50 % of them have an English-language story on the same country and indicator
   within 3 days (`pipeline/languages.py`, published in `data/languages.json`). This is a proxy for precision: false

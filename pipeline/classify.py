@@ -372,6 +372,22 @@ VOCAB = {  # stems that make a headline worth the model's time (prefilter only; 
     "zh": r"逮捕|拘留|拘押|判刑|入狱|监狱|法院|审判|法官|记者|媒体|新闻自由|抗议|示威|游行|反对派|选举|投票|警察|镇压|审查|封锁|政变|军政府|人权|维权|少数民族|难民|驱逐|活动人士|酷刑|失踪|禁止",
 }
 _VOCAB_RX = {k: re.compile(v) for k, v in VOCAB.items()}
+# ordinary crime, corruption and fighting between states, per language (the English CRIME and CONFLICT filters);
+# such headlines are skipped unless they also name a clearly political subject
+NEG_I18N = {"ru": r"убий|мошеннич|растрат|хищени|взятк|коррупц|наркот|дрон|беспилотник|ракет|судн|обстрел",
+       "fr": r"meurtre|assassinat|fraude|escroquer|corruption|detournement|drogue|drone|missile|navire|bombard",
+       "es": r"asesinato|homicidio|fraude|estafa|corrupcion|malversacion|droga|narco|dron|misil|buque|bombarde",
+       "pt": r"assassinato|homicidio|fraude|golpe financeiro|corrupcao|desvio|droga|trafico|drone|missil|navio|incendio|bombeiro",
+       "de": r"mord|totschlag|betrug|korruption|veruntreu|drogen|drohne|rakete|schiff|beschuss",
+       "tr": r"cinayet|oldurme|dolandiricilik|yolsuzluk|rusvet|uyusturucu|insansiz hava|fuze|gemi|bombard"}
+POLNEG_I18N = {"ru": r"журналист|оппозиц|активист|иноагент|нежелательн|экстремист|протест|госизмен|правозащит|политзаключ|фбк|навальн",
+          "fr": r"journalist|opposant|opposition|militant|activist|manifest|dissident|politique",
+          "es": r"periodist|opositor|oposicion|activist|protesta|disident|politic",
+          "pt": r"jornalist|opositor|oposicao|ativist|protesto|dissident|politic",
+          "de": r"journalist|opposition|aktivist|protest|dissident|politisch",
+          "tr": r"gazeteci|muhalefet|aktivist|protesto|siyasi|kayyum"}
+_NEG_RX = {k: re.compile(v) for k, v in NEG_I18N.items()}
+_POLNEG_RX = {k: re.compile(v) for k, v in POLNEG_I18N.items()}
 
 
 # Russian inflects names by case ("в Белоруссии", "России"): match each name's stem plus a short ending
@@ -405,6 +421,9 @@ def classify_foreign(item, gaz=None, candidates=False):
     if not candidates or not str(item.get("url", "")).startswith(("http://", "https://")):
         return None
     if not _VOCAB_RX.get(lang) or not _VOCAB_RX[lang].search(title if lang in ("ar", "fa", "zh") else _fold(title)):
+        return None
+    ft = title if lang in ("ar", "fa", "zh") else _fold(title)
+    if lang in _NEG_RX and _NEG_RX[lang].search(ft) and not _POLNEG_RX[lang].search(ft):
         return None
     codes = countries_i18n(title, lang)
     cfrom = "headline" if codes else None

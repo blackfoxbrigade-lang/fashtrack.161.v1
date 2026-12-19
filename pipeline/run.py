@@ -159,17 +159,22 @@ def run(args):
         log(f"nli: {nli_stats}")
         # non-English candidates: a separate multilingual model, its own time budget and threshold
         foreign = [e for e in new_events if e.get("lang") and e["type"] == "candidate"]
-        # stories kept before the veto existed are judged again (at most 100 per run)
-        foreign += [e for e in st.events if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("vetoed")][:100]
+        # stories kept before the language filters existed: drop those the filters now exclude, judge the rest again
+        for e in st.events:
+            probe = {"title": e["title"], "url": e["url"], "ts": e["ts"], "source": e["source"], "lang": e.get("lang"),
+                     **({"geo": e["geo"]} if e.get("geo") else {})}
+            if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v2") and not classify.classify_foreign(probe, gaz, True):
+                e["type"], e["filtered_v2"] = "drop", True
+        foreign += [e for e in st.events if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v2")][:100]
         if foreign and nli_cfg.get("multilingual_model"):
-            ml = nli.load_scorer({**nli_cfg, "model": nli_cfg["multilingual_model"], "veto": True})
+            ml = nli.load_scorer({**nli_cfg, "model": nli_cfg["multilingual_model"], "veto": nli_cfg.get("ml_veto", False)})
             if ml:
                 cap_ml = nli_cfg.get("ml_max_per_run", 250)
                 judged_ml, ml_stats = nli.run_pass(ml, foreign[:cap_ml], {"time_budget_s": nli_cfg.get("ml_time_budget_s", 150)}, cache, now)
                 ml_kept = 0
                 for e, sc_ in judged_ml:
                     verdict = nli.decide(None, sc_, {**nli_cfg, "add": nli_cfg.get("ml_add", 0.97)})
-                    e["vetoed"] = True
+                    e["filtered_v2"] = True
                     e["nli"] = round(max(v for k, v in sc_.items() if k != "none"), 3)
                     e["type"] = verdict or "drop"
                     ml_kept += bool(verdict)
