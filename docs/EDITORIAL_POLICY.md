@@ -27,3 +27,19 @@ This project does not give legal advice. Defamation, privacy (e.g. GDPR, PIPEDA)
 
 ## Automation
 Automated classification is imperfect and its measured accuracy is published (METHODOLOGY.md). Automated output is labelled as such; nothing automated names a person.
+
+
+## One-click approval of organisation profiles (since 1.1)
+
+1. Every run, the pipeline lists organisations whose names recur in recent headlines (3+ reports from 2+ outlets in
+   14 days) and drafts a profile with facts only: name, country, type guess and the headlines that mention it. No
+   ideology tag, summary or claim is written automatically. People are never drafted. The queue is at `#/review`.
+2. The repository owner reads the sources and, if the organisation belongs on the monitor, clicks "Review and approve
+   on GitHub". That opens a prefilled issue labelled `profile-approval` whose JSON can be edited (summary, aliases,
+   descriptive ideology tags, claims with their own sources) before submitting.
+3. The `approve-profile` workflow acts only on issues opened by the owner. It reads the JSON as data, validates it
+   against the strict schema (no private fields, cited sources, no people), records the owner as reviewer with the date
+   and a link to the issue, commits it to `config/entities.json`, redeploys, and closes the issue with a note. Invalid
+   drafts get a comment explaining what to fix.
+4. Profiles of people (office holders, candidates, public figures) still need a pull request stating the public role.
+5. To retire or dispute a profile, edit its `status` in `config/entities.json`; corrections follow the policy above.

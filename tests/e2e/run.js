@@ -197,6 +197,8 @@ async function release(page, mods) {
   ok((await pg.locator(".story .tag").allTextContents()).every(t => t === "Elections") && /stories shown/.test(await txt("#newscount")), "news filter indicator + date, with result count");
   await pg.fill("#newsq", ""); await hash("#/legislation"); await pg.waitForTimeout(500);
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
+  await hash("#/review"); await pg.waitForTimeout(400);
+  ok(/Nothing here is published/.test(await txt("#review")) && ((await pg.locator("#revlist .story").count()) === 0 || (await pg.locator('#revlist a[href*="labels=profile-approval"]').count()) >= 1), "review queue explains approval and links to the prefilled issue");
   await hash("#/corrections"); t = await txt("#corrpage");
   ok(/Corrections log/.test(t) && /Human review/.test(t) && /(private channel has not been set up|Private)/.test(t), "corrections page explains the process and the log");
   await hash("#/c/PAK"); await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForTimeout(500);

@@ -45,3 +45,37 @@ class LegislationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApprovalTest(unittest.TestCase):
+    """The approval script must refuse people, malformed input and invalid sources, and never touch the file then."""
+
+    def run_script(self, body):
+        import subprocess
+        import tempfile
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "config")); os.makedirs(os.path.join(d, "scripts"))
+            import shutil
+            shutil.copytree(os.path.join(root, "pipeline"), os.path.join(d, "pipeline"))
+            shutil.copy(os.path.join(root, "scripts", "apply_profile_approval.py"), os.path.join(d, "scripts"))
+            with open(os.path.join(d, "config", "entities.json"), "w") as f:
+                f.write("[]")
+            r = subprocess.run([sys.executable, os.path.join(d, "scripts", "apply_profile_approval.py")], capture_output=True, text=True,
+                               env={**os.environ, "ISSUE_BODY": body, "ISSUE_USER": "owner", "ISSUE_URL": "https://github.com/o/r/issues/1"})
+            with open(os.path.join(d, "config", "entities.json")) as f:
+                return r.returncode, json.load(f)
+
+    def test_valid_organisation_is_added_with_reviewer(self):
+        draft = {"id": "example-front-hun", "name": "Example Front", "type": "group", "iso3": "HUN", "sources": ["https://example.org/a"]}
+        code, ents = self.run_script("ok\n```json\n" + json.dumps(draft) + "\n```")
+        self.assertEqual(code, 0)
+        self.assertEqual((ents[0]["reviewed_by"], ents[0]["review_ref"]), ("owner", "https://github.com/o/r/issues/1"))
+
+    def test_people_and_bad_input_are_refused(self):
+        person = {"id": "some-person-hun", "name": "Some Person", "type": "person", "iso3": "HUN", "sources": ["https://example.org/a"]}
+        for body in ["```json\n" + json.dumps(person) + "\n```", "no json here", "```json\n{broken\n```",
+                     "```json\n" + json.dumps({"id": "x-hun", "name": "X", "type": "group", "iso3": "HUN", "sources": ["javascript:alert(1)"]}) + "\n```",
+                     "```json\n" + json.dumps({"id": "y-hun", "name": "Y", "type": "group", "iso3": "HUN", "sources": ["https://e.org"], "home_address": "1 Main Street"}) + "\n```"]:
+            code, ents = self.run_script(body)
+            self.assertEqual((code, ents), (2, []), body[:40])

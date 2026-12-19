@@ -75,8 +75,8 @@ function socialBlock() {
 }
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
-const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation" };
-function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage(); if (v === "legislation") lgPage() }
+const VIEWS = { map: "map", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", review: "review" };
+function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage(); if (v === "legislation") lgPage(); if (v === "review") revPage() }
 function route() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
   if (a === "c" && (NAME[b] || D.c[b])) return openCountry(b, r[1] ? decodeURIComponent(r[1]) : null);
@@ -755,7 +755,7 @@ function dataPage() {
   const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
     ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
     ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
-    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"],
+    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (snapshots in data/archive/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"], ["#/review", "Profile review queue: organisation drafts awaiting the owner's approval"],
     ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
   $("#dl").innerHTML = files.map(f => `<a href="${esc(f[0])}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("");
   const rel = REL.cur, src = D.meta ? D.meta.sources : [];
@@ -853,4 +853,17 @@ async function lgPage() {
     $("#lgt").innerHTML = `<caption class="sr">Tracked bills</caption><tr><th scope="col">Bill</th><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Subjects</th><th scope="col">Introduced</th><th scope="col">Latest step</th></tr>` +
       (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(b.type || "")}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span></td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
   }
+}
+
+/* ---------- profile review queue: drafts are published only after the owner's approval on GitHub ---------- */
+async function revPage() {
+  const r = await j("data/review_candidates.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => ({ candidates: [] }));
+  const repo = (D.site && D.site.repo_url) || "";
+  $("#revlist").innerHTML = (r.candidates || []).map(c => {
+    const body = `I have checked the sources below and confirm this is an organisation (not a private person) and that the profile is supported by them.\n\nChecklist:\n- [x] Sources are reliable and describe the organisation's public conduct\n- [x] No private details\n- [x] Ideology tags (if any) are descriptive and supported by the sources\n\nEdit the JSON if needed (summary, aliases, ideology tags, claims with sources), then submit. A workflow validates it and publishes it.\n\n\`\`\`json\n${JSON.stringify(c.draft, null, 2)}\n\`\`\`\n\nHeadlines:\n${c.headlines.map(h => "- " + h.title + " (" + h.url + ")").join("\n")}`;
+    const href = /^https:\/\/github\.com\//.test(repo) ? `${repo}/issues/new?labels=profile-approval&title=${encodeURIComponent("Approve profile: " + c.name + " (" + c.iso3 + ")")}&body=${encodeURIComponent(body)}` : "";
+    return `<div class="story"><span class="tag">${esc(c.draft.type)}</span> <span class="meta">${esc(c.country)} · ${c.n_events} reports from ${c.n_domains} outlets in 14 days</span><h4>${esc(c.name)}</h4>
+      <ul>${c.headlines.map(h => `<li class="hl"><a href="${safe(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a> <span class="meta">${esc(h.source)}</span></li>`).join("")}</ul>
+      ${href ? `<a class="up" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Review and approve on GitHub (owner only)</a>` : ""}</div>`;
+  }).join("") || `<p class="meta">No organisations are waiting for review. Candidates appear when a name recurs in 3+ reports from 2+ outlets within 14 days.</p>`;
 }

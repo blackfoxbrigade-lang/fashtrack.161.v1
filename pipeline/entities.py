@@ -19,7 +19,7 @@ KINDS = {"group", "party", "agency", "person"}
 ROLE_KINDS = {"office_holder", "candidate", "public_figure"}
 STATUS = {"active", "disputed", "retired"}
 ALLOWED = {"id", "name", "type", "iso3", "aliases", "ideology", "summary", "public_role", "role_kind", "claims", "sources",
-           "reviewed_by", "reviewed_on", "status", "response"}
+           "reviewed_by", "reviewed_on", "status", "response", "review_ref"}
 CLAIM_KEYS = {"date", "text", "category", "source"}
 RESPONSE_KEYS = {"text", "source"}
 IDEOLOGY_TAGS = set(IDEO) | {"ethnonationalist", "single-party nationalist", "authoritarian conservative", "millenarian", "theocratic", "military", "other"}
@@ -64,6 +64,8 @@ def validate(e):
         err.append("at least one cited http(s) source is required")
     if not e.get("reviewed_by") or not _is_date(e.get("reviewed_on")):
         err.append("reviewed_by and reviewed_on (YYYY-MM-DD) are required")
+    if "review_ref" in e and not _is_url(e["review_ref"]):
+        err.append("review_ref must be the URL of the approval")
     if e.get("status", "active") not in STATUS:
         err.append("invalid status")
     if e.get("type") == "person":
@@ -167,3 +169,24 @@ def suggest_candidates(events, known_names, now, min_events=3, min_domains=2, da
     out = [{"name": n, "iso3": c, "n_events": len(d["events"]), "n_domains": len(d["domains"]), "sample_urls": list(d["events"].values())[:3]}
            for (n, c), d in seen.items() if len(d["events"]) >= min_events and len(d["domains"]) >= min_domains]
     return sorted(out, key=lambda x: -x["n_events"])[:50]
+
+
+def _slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60]
+
+
+def draft_profiles(cands, events):
+    """Organisation drafts for the owner's one-click approval (data/review_candidates.json). Facts only: the name as
+    it appears in headlines, its country, and the headlines that mention it. No ideology tag, summary or claim is
+    written automatically; the reviewer adds those if the sources support them. People are never drafted."""
+    by_url = {e["url"]: e for e in events}
+    out = []
+    for c in cands:
+        n = c["name"]
+        agency = re.search(r"\b(?:Ministry|Agency|Police|Army|Forces|Guard|Commission|Service|Directorate|Bureau|Command)\b", n)
+        typ = "party" if re.search(r"\bParty\b", n) else "agency" if agency else "group"
+        heads = [{"title": by_url[u]["title"], "url": u, "source": by_url[u].get("source", "")} for u in c["sample_urls"] if u in by_url]
+        out.append({**c, "country": NAMES.get(c["iso3"], c["iso3"]), "headlines": heads,
+                    "draft": {"id": _slug(n) + "-" + c["iso3"].lower(), "name": n, "type": typ, "iso3": c["iso3"], "aliases": [], "ideology": [],
+                              "summary": "", "claims": [], "sources": c["sample_urls"], "status": "active"}})
+    return out

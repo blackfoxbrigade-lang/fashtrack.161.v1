@@ -345,6 +345,10 @@ def run(args):
     if lg:
         save_json(os.path.join(out, "legislation.json"), {"generated": gen, **{k: v for k, v in lg.items() if k != "fetched"},
                                                           "fetched": datetime.fromtimestamp(lg.get("fetched", now), UTC).isoformat(timespec="minutes")})
+    # profile drafts for one-click approval by the repository owner (organisations only; nothing is published unapproved)
+    save_json(os.path.join(out, "review_candidates.json"), {"generated": gen, "note": "Organisations that recur in recent headlines. "
+              "Drafts only: a profile is published only after the repository owner approves it (docs/EDITORIAL_POLICY.md).",
+              "candidates": entities.draft_profiles(cands, st.events)})
     # public corrections log (config/corrections.json, maintained by hand through pull requests)
     corr = load_json(args.corrections, [])
     save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})
