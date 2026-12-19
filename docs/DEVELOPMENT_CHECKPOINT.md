@@ -1,6 +1,6 @@
 # Development checkpoint
 
-Last updated: 19 December 2026, end of the 1.1.0 work session.
+Last updated: 19 December 2026, end of the 1.2.0 work session (live, all checks passing).
 
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`.
 * **Last completed phases:** 0 (baseline), 1 (reliability repairs), 2 (archive, evaluation infrastructure), 3 (coverage
@@ -25,7 +25,15 @@ Last updated: 19 December 2026, end of the 1.1.0 work session.
 5. History page with a timeline slider once 30 archived days exist.
 6. GDELT translingual GKG for coverage counts in non-English media (counts only until performance can be measured).
 
+## Added in 1.2
+
+Profile approval workflow (`approve-profile.yml`, `scripts/apply_profile_approval.py`, `#/review`), automated
+geography measurement (`scripts/geo_eval.py`, `geo_agreement`), legislative monitor (`pipeline/legislation.py`,
+`#/legislation`), non-English pipeline (`pipeline/languages.py`, `docs/LANGUAGES.md`), descriptive indicators and
+recovery (`pipeline/indicators.py`, `docs/INDICATORS.md`).
+
 ## Decisions needing the owner
 
-* Private corrections channel (address or form URL).
+* Approve or ignore organisation drafts in the review queue (`#/review`); nothing is published without approval.
+* Corrections stay on GitHub Issues (owner decision, 19 Dec 2026).
 * Whether to adopt model C once the 14-day comparison is in (the evidence and recommendation will be in COVERAGE_BIAS.md).

@@ -24,6 +24,16 @@ ENGINEERING REVIEW REQUIRED, HUMAN REVIEW REQUIRED, INSUFFICIENT EVIDENCE, BLOCK
 | Self-hosted libraries and fonts; no third-party requests | PASS |
 | Actions pinned to commits; timeouts and concurrency on every workflow | PASS |
 
+## Done in 1.2
+
+| Item | Status |
+|---|---|
+| One-click owner approval of organisation profiles (people still by pull request) | PASS (approval safeguards tested) |
+| Automated geography measurement: GDELT agreement each run, generated-headline stress test as CI gate | PASS WITH LIMITATIONS (proxy, not ground truth) |
+| Legislative monitor pilot: Canada federal, LEGISinfo, stage-aware, descriptive | PASS |
+| Non-English collection and classification (fr, es, pt, de, ar) with an automated scoring gate | PASS WITH LIMITATIONS (no language scored yet) |
+| Expanded descriptive indicators and recovery signals; recovery not counted as deterioration (methodology 1.3) | PASS WITH LIMITATIONS (pattern accuracy unmeasured) |
+
 ## Next, in priority order
 
 | # | Item | Why | Depends on |
@@ -32,11 +42,11 @@ ENGINEERING REVIEW REQUIRED, HUMAN REVIEW REQUIRED, INSUFFICIENT EVIDENCE, BLOCK
 | R2 | Enable INT8 if `bench-nli` shows decision agreement ≥ 0.99 and no loss on labelled sets | 1.5–3x more candidates judged per run | Benchmark results |
 | R3 | Deterioration/recovery signal from model D as a separate, labelled indicator | Distinguish sudden change from level | 28 days of history (mid-January 2027) |
 | R4 | External comparison: rank correlation with Freedom House and RSF indices (not used as inputs) | Validity check that does not reuse V-Dem | Licences allow comparison; yearly data |
-| R5 | Non-English sources: GDELT translingual GKG for coverage counts first; score a language only after measured performance | English dominance | A measurement method that needs no human labels (open problem) |
-| R6 | Legislative monitor pilot (Canada, LEGISinfo), descriptive only, stage-aware, never scored automatically | Directive v1.7 | LEGISinfo machine-readable access verified from Actions |
+| R5 | More languages (Russian, Turkish, Persian, Chinese, Hindi) through the same gate; GDELT translingual GKG for coverage counts | English dominance | Verified feeds; the gate opening for the first five languages |
+| R6 | Legislative monitor: Ontario and other provinces, coming-into-force dates, more countries | Directive v1.7 | Machine-readable sources per legislature |
 | R7 | Boundary dataset versioning; Kenya counties | Out-of-date provinces | New admin-1 source with a compatible licence |
 | R8 | History page with timeline slider (archive is already published) | Research use | 30+ archived days |
-| R9 | Expanded indicators (judicial independence, assembly, digital repression, ...) as experimental descriptive tags with written criteria; no new weights without sensitivity tests | Directive v1.6 | Classifier evidence per indicator |
+| R9 | Map overlays for the descriptive indicators and recovery; any weighting only after sensitivity tests | Directive v1.6 / v1.8 | Enough tagged history |
 | R10 | Alternative to the idle heartbeat runner (keep it until a replacement proves as reliable) | Runner use | Measured cron reliability |
 | R11 | Manual accessibility pass (screen readers, 320 px reflow) | WCAG AA claims | A person with assistive technology |
 | R12 | Social sampling over rotating intervals | One 90-second sample per hour is not representative | Lowest priority; never used in scores |

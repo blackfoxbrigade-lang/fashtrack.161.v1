@@ -1,4 +1,10 @@
-# Validation and release qualification report: WWAM 1.1.0
+# Validation and release qualification report: WWAM 1.1.0 and 1.2.0
+
+**1.2.0 (19 Dec 2026, 18:15 UTC):** 81 unit tests, 81 offline browser checks, 45 resilience checks and 13 accessibility
+views pass; geography gate passes (wrong answers 0–4 % by template); production run: English AI pass 62 headlines in
+17 s (float32, 2 threads, 47 cache hits), multilingual pass 46 headlines in 20 s (7 kept, not scored until the gate
+opens), legislation 42 tracked bills; live check in real Chromium: all passed, page load 0.5 s on that runner, no
+third-party requests. Status: PASS WITH LIMITATIONS.
 
 Live check after the final deploy (manual dispatch, 17:10 UTC): all checks passed in real Chromium with WebGL.
 
