@@ -10,6 +10,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
   await pg.goto(url, { waitUntil: "networkidle", timeout: 90000 });
   await pg.waitForSelector("#bar.ok, #bar.stale, #bar.delayed", { timeout: 60000 });
   console.log("bar:", await pg.locator("#bar").innerText());
+  // the map renderer starts after the data (the app no longer waits for the globe), so wait for it before checking
+  await pg.waitForFunction(() => window.__wwam && window.__wwam.state().MODE, null, { timeout: 60000 }).catch(() => { });
+  const mode0 = await pg.evaluate(() => window.__wwam && window.__wwam.state().MODE);
+  if (mode0 === "3d") await pg.waitForSelector("#gl canvas", { timeout: 30000 }).catch(() => { });
+  console.log("renderer:", mode0, (await pg.locator("#mapnote").textContent()) || "");
   ok(await pg.locator("#gl canvas").count() > 0, "globe WebGL canvas created");
   ok(await pg.locator("#lbtn").isVisible() && await pg.locator("#legend").isVisible(), "map controls visible");
   const t0 = Date.now(); await pg.evaluate(() => 1); console.log("main-thread response ms:", Date.now() - t0);
