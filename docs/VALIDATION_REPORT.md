@@ -1,4 +1,11 @@
-# Validation and release qualification report: WWAM 1.1.0 and 1.2.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.3.0
+
+**1.3.0 (19 Dec 2026, 23:45 UTC):** 90 unit tests, 95 offline browser checks, 45 resilience checks and 15 accessibility
+views (briefing and event pages added) pass with no serious or critical violations; geography gate passes; docs
+consistency check passes; CI and deployment succeeded. New measurements: on live data the event-level corroboration
+counts 2 of 6 French and 0 of 6 Russian stories as corroborated (the old rule would have counted all 6 Russian ones),
+accidental rate 0 %; 60 of 494 live events carry wholly or partly pre-1.2 outlet counts; event archive about 1.9 MB a month.
+Language gate calibration and model scenarios: LANGUAGES.md and COVERAGE_BIAS.md. Status: PASS WITH LIMITATIONS.
 
 **1.2.0 (19 Dec 2026, 18:15 UTC):** 81 unit tests, 81 offline browser checks, 45 resilience checks and 13 accessibility
 views pass; geography gate passes (wrong answers 0–4 % by template); production run: English AI pass 62 headlines in

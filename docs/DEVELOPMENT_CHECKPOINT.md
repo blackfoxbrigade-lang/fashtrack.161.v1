@@ -1,6 +1,7 @@
 # Development checkpoint
 
-Last updated: 19 December 2026, end of the 1.2.0 work session (live, all checks passing).
+Last updated: 19 December 2026, end of the 1.3.0 work session (live, all checks passing). Requirement-by-requirement
+status of the external directive: IMPLEMENTATION_MATRIX.md.
 
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`.
 * **Last completed phases:** 0 (baseline), 1 (reliability repairs), 2 (archive, evaluation infrastructure), 3 (coverage
@@ -11,19 +12,28 @@ Last updated: 19 December 2026, end of the 1.2.0 work session (live, all checks 
 ## Outstanding defects and open items
 
 1. Kenya and other out-of-date admin-1 boundaries (L8).
-2. Pre-1.2 events keep inflated outlet counts until they age out (by 18 Jan 2027).
+2. Pre-1.2 events keep inflated outlet counts until they age out (by 18 Jan 2027); flagged per country with a
+   lower-bound series in `data/experimental.json` since 1.2.2.
 3. Manual accessibility checks (ACCESSIBILITY.md).
 4. No private corrections channel configured (owner decision: set `corrections_email` or `corrections_form_url` in `web/site.json`).
 
 ## Next exact steps
 
-1. From 2 Jan 2027: compare production (A) and model C daily from `data/experimental.json`; decide per COVERAGE_BIAS.md.
+1. 2 Jan 2027: interim engineering review of model C (no adoption); from 16 Jan 2027 (28 days) a production
+   recommendation is possible under the criteria in COVERAGE_BIAS.md.
 2. From mid-January 2027 (28 days of history): publish model D's deterioration/recovery flag as a separate signal.
 3. Rank-correlation check against Freedom House and RSF yearly scores (inputs never used in scoring).
-4. Canada legislative monitor pilot (LEGISinfo): verify machine-readable access from Actions, then a descriptive,
-   stage-aware timeline that is never scored automatically.
+4. Ontario legislature adapter (directive 7.2): probe ola.org access from Actions first, then stage mapping.
 5. History page with a timeline slider once 30 archived days exist.
 6. GDELT translingual GKG for coverage counts in non-English media (counts only until performance can be measured).
+
+## Added in 1.2.2 and 1.3.0
+
+Event-level cross-language corroboration and language eligibility state machine (`pipeline/languages.py`,
+`scripts/sim_language_gate.py`); separate version identifiers; evidence dimensions; legacy outlet flag; docs
+consistency check (`scripts/check_docs.py`); evidence fields and the sharded event archive (`pipeline/evidence.py`);
+the daily briefing (`pipeline/briefing.py`); event pages, briefing page, since-last-visit, citations and local settings
+in `web/app.js`. Tests: 90 unit, 95 offline browser checks, 45 resilience checks, 15 accessibility views.
 
 ## Added in 1.2
 
@@ -31,6 +41,14 @@ Profile approval workflow (`approve-profile.yml`, `scripts/apply_profile_approva
 geography measurement (`scripts/geo_eval.py`, `geo_agreement`), legislative monitor (`pipeline/legislation.py`,
 `#/legislation`), non-English pipeline (`pipeline/languages.py`, `docs/LANGUAGES.md`), descriptive indicators and
 recovery (`pipeline/indicators.py`, `docs/INDICATORS.md`).
+
+## Added in 1.2.2 and 1.3.0
+
+Event-level cross-language corroboration and language eligibility state machine (`pipeline/languages.py`,
+`scripts/sim_language_gate.py`); separate version identifiers; evidence dimensions; legacy outlet flag; docs
+consistency check (`scripts/check_docs.py`); evidence fields and the sharded event archive (`pipeline/evidence.py`);
+the daily briefing (`pipeline/briefing.py`); event pages, briefing page, since-last-visit, citations and local settings
+in `web/app.js`. Tests: 90 unit, 95 offline browser checks, 45 resilience checks, 15 accessibility views.
 
 ## Added in 1.2.1
 

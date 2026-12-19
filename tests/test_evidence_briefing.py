@@ -38,6 +38,12 @@ class EvidenceTest(unittest.TestCase):
         self.assertTrue(evidence.fields(ev(6), NOW, SC, {"e6"})["legacy_outlet_count"])
         self.assertEqual(evidence.fields(ev(7, lang="fr"), NOW, SC)["basis"], "multilingual model")
 
+    def test_legacy_outlet_counts(self):
+        self.assertTrue(evidence.legacy_count(ev(1, domains=["a", "b"])))                                   # merged before 1.2
+        self.assertTrue(evidence.legacy_count(ev(1, domains=list("abcdefghijk"), titles_n=["x"], articles=3)))  # partly before 1.2
+        self.assertFalse(evidence.legacy_count(ev(1, domains=["a", "b"], syndicated=["c"], titles_n=["x"], articles=3)))
+        self.assertFalse(evidence.legacy_count(ev(1)))
+
     def test_event_archive_upserts_and_keeps_no_article_text(self):
         with tempfile.TemporaryDirectory() as d:
             e = {**ev(1), "n_src": 1, "evidence": "single_report", "summary": "article text must not be archived"}

@@ -49,7 +49,7 @@ Methodological repairs requested by the external review (WWAM master directive, 
   baseline quality, reporting coverage, source diversity, classification basis, geographic basis, historical
   completeness and corroboration, each measured separately with its counts. "Coverage confidence" is renamed
   "Reporting coverage". The old `confidence` field stays in the JSON and CSV for compatibility (deprecated).
-* **Legacy outlet counts.** Events merged before 1.2 (46 of 494 live events) may count syndicated copies as outlets;
+* **Legacy outlet counts.** Events merged wholly or partly before 1.2 (60 of 494 live events in the window) may count syndicated copies as outlets;
   their provenance cannot be rebuilt, so they are flagged in each affected score explanation, and a lower-bound
   series (each counted as one outlet) is published in `data/experimental.json`. Published scores are not rewritten.
 * **Model scenarios extended**: feed expansion without new events, a coup-like burst, 50 % more real events, one

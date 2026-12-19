@@ -249,7 +249,7 @@ def run(args):
     # series that counts each of them as one outlet is published in experimental.json
     legacy, legacy_ids = {}, set()
     for e in st.events:
-        if e["type"] in scoring.IND and "titles_n" not in e and len(e.get("domains") or []) > 1 and e["ts"] >= now - cfg["scoring"]["window_days"] * 86400:
+        if e["type"] in scoring.IND and evidence.legacy_count(e) and e["ts"] >= now - cfg["scoring"]["window_days"] * 86400:
             legacy_ids.add(e["id"])
             for c in e["iso3"]:
                 legacy[c] = legacy.get(c, 0) + 1

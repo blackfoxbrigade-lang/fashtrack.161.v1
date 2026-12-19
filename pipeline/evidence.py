@@ -23,6 +23,14 @@ def status(e):
     return "syndicated_only" if e.get("syndicated") else "single_report"
 
 
+def legacy_count(e):
+    """True when some of the event's outlets were merged before 1.2, when syndicated copies were not told apart. After
+    1.2 every merge records one more article and at most one more outlet, so more outlets than articles (or several
+    outlets and no article count at all) means part of the merging happened earlier."""
+    n_dom = len(e.get("domains") or [])
+    return n_dom > 1 and ("titles_n" not in e or n_dom + len(e.get("syndicated") or []) > e.get("articles", 1))
+
+
 def fields(e, now, sc, legacy_ids=()):
     w_days, hl = sc["window_days"], sc["half_life_days"]
     if e["type"] not in scoring.IND:
