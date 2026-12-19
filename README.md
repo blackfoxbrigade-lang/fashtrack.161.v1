@@ -19,6 +19,9 @@ original publisher. It runs entirely on free infrastructure: GitHub Actions and 
 
 *Screenshots are taken automatically after each deploy by `live-check`, in Chromium with the real 3D libraries.*
 
+**Reviewing this project?** Start with the [technical analysis and optimization brief (PDF, 15 pages)](docs/WWAM_Technical_Brief.pdf):
+what it does today, measured accuracy and performance, known weaknesses, a prioritized roadmap and specific questions for reviewers.
+
 ## What it does
 
 - **Countries:** a 0–100 risk score per country and per indicator: V-Dem expert baseline plus a bounded adjustment
