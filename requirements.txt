@@ -1,3 +1,3 @@
 # runtime (pipeline): standard library plus these
-Pillow>=10,<12          # imagery compositing, icons
+Pillow>=10,<14          # imagery compositing, icons
 websockets>=12,<16      # Bluesky Jetstream sampling (aggregate counts only)
