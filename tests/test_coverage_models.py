@@ -95,6 +95,10 @@ class StoryTest(unittest.TestCase):
 
 
 class AIPassTest(unittest.TestCase):
+    def test_veto_drops_ordinary_crime(self):
+        self.assertIsNone(nli.decide(None, {"press": 0.99, "none": 0.995}, {"add": 0.97}))
+        self.assertEqual(nli.decide(None, {"press": 0.99, "none": 0.2}, {"add": 0.97}), "press")
+
     def test_fair_order_interleaves_countries_and_outlets(self):
         evs = [{"iso3": ["USA"], "domains": ["us1"], "ts": NOW - i} for i in range(10)] + [{"iso3": ["NGA"], "domains": ["ng1"], "ts": NOW - 100}]
         order = nli.fair_order(evs)

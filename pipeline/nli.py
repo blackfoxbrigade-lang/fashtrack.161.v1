@@ -19,13 +19,16 @@ HYPOTHESES = {
     "context": "This headline is about a far-right, fascist, neo-Nazi or authoritarian political movement or party.",
 }
 DEFAULT_MODEL = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"
+# Veto used by the multilingual pass, which has none of the English filters for crime, accidents and wars between states
+VETO = ("none", "This headline is about ordinary crime, corruption, an accident, sport, business, or fighting between countries, "
+                "not about political repression or democratic rights.")
 HYP_VERSION = hashlib.sha256(repr(sorted(HYPOTHESES.items())).encode()).hexdigest()[:8]
 
 
 class Scorer:
     """Direct batched inference (the transformers zero-shot pipeline ran 20-50x slower on GitHub's runners)."""
 
-    def __init__(self, model=None, batch=48, max_len=96, quantize=False, threads="auto"):
+    def __init__(self, model=None, batch=48, max_len=96, quantize=False, threads="auto", veto=False):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer  # optional dependency
         # "auto": one thread per physical core. GitHub's 4-vCPU runners are 2 cores with hyper-threading, and the
@@ -52,11 +55,12 @@ class Scorer:
             # dynamic INT8 for the Linear layers: smaller and usually faster on CPU; accuracy effect measured by bench_nli.py
             self.net = torch.ao.quantization.quantize_dynamic(self.net, {torch.nn.Linear}, dtype=torch.qint8)
             self.quantized = True
-        self.version = f"{self.model}|{HYP_VERSION}|{'int8' if self.quantized else 'fp32'}|{max_len}"
+        self.version = f"{self.model}|{HYP_VERSION}{'+veto' if veto else ''}|{'int8' if self.quantized else 'fp32'}|{max_len}"
         labels = {v.lower(): int(k) for k, v in self.net.config.id2label.items()}
         self.ent = next(i for l, i in labels.items() if l.startswith("entail"))
         self.batch, self.max_len = batch, max_len
-        self.keys = list(HYPOTHESES)
+        self.keys = list(HYPOTHESES) + ([VETO[0]] if veto else [])
+        self.hyp = {**HYPOTHESES, **({VETO[0]: VETO[1]} if veto else {})}
         log("nli: torch", torch.__version__, "threads", torch.get_num_threads(), "weights", self.dtype, "int8 linear layers" if self.quantized else "")
 
     def score(self, titles, budget_s=None):
@@ -71,7 +75,7 @@ class Scorer:
                 if budget_s is not None and time.time() - t0 > budget_s:
                     break
                 chunk = titles[i:i + step * 4]
-                pairs = [(t, HYPOTHESES[k]) for t in chunk for k in self.keys]
+                pairs = [(t, self.hyp[k]) for t in chunk for k in self.keys]
                 order = sorted(range(len(pairs)), key=lambda j: len(pairs[j][0]))
                 probs = [0.0] * len(pairs)
                 for b in range(0, len(order), self.batch):
@@ -91,7 +95,7 @@ def load_scorer(cfg):
     if not cfg.get("enabled"):
         return None
     try:
-        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")), threads=cfg.get("threads", "auto"))
+        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")), threads=cfg.get("threads", "auto"), veto=bool(cfg.get("veto")))
         log("nli model loaded:", s.model)
         return s
     except Exception as e:
@@ -155,8 +159,12 @@ def decide(rule_type, scores, cfg):
     - rule hit: kept if the model gives any category >= `confirm` (vetoes obvious rule misfires);
       the type follows the model when it is confident (>= `retype`) and disagrees.
     - rule miss: added only if the model is very sure (>= `add`)."""
+    veto = scores.get(VETO[0])
+    scores = {k: v for k, v in scores.items() if k != VETO[0]}
     best = max(scores, key=scores.get)
     top = scores[best]
+    if veto is not None and veto >= top:
+        return None                   # the model finds "ordinary crime / accident / war" at least as likely
     if rule_type and rule_type != "context":
         if top < cfg.get("confirm", 0.5):
             return None

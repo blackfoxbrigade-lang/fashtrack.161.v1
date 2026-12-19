@@ -8,6 +8,11 @@
 * **Watchlist:** star countries to keep them on the overview; stored only in your browser.
 * **Four more languages:** Russian, Turkish, Persian and Chinese (14 verified feeds, 184 feeds in total), through the
   same multilingual model and automated scoring gate.
+* **Multilingual precision:** a veto statement (ordinary crime, corruption, accidents, sport, business, wars between
+  states) now drops stories the first live run wrongly kept (55 % of candidates were kept; the gate kept them out of
+  scores). Earlier non-English stories are judged again.
+* **Feed encoding:** feeds declaring ISO-8859-1 (e.g. Folha) are decoded correctly instead of showing replacement
+  characters.
 
 ## 1.2.0 — 19 Dec 2026
 

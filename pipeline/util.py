@@ -73,7 +73,7 @@ def http_get(url, headers=None, timeout=30, retries=2, binary=False, cache=None)
                     data = gzip.decompress(data)
                 if cache:
                     cache.store(url, r.headers)
-            return data if binary else data.decode("utf-8", "replace")
+            return data if binary else decode_text(data)
         except urllib.error.HTTPError as e:
             if e.code == 304:
                 raise NotModified(url) from None
@@ -117,7 +117,7 @@ def http_post(url, body, headers=None, timeout=60, as_json=True):
         h["Content-Type"] = "application/x-www-form-urlencoded"
     req = urllib.request.Request(url, data=data, headers=h, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+        return decode_text(r.read())
 
 
 def sha(s):
@@ -138,6 +138,20 @@ def load_json(path, default):
             return json.load(f)
     except (OSError, ValueError):
         return default
+
+
+def decode_text(data):
+    """Bytes to text, honouring an XML encoding declaration (some feeds are ISO-8859-1, e.g. Folha); UTF-8 otherwise."""
+    import re as _re
+    m = _re.match(rb"\s*(?:\xef\xbb\xbf)?<\?xml[^>]*encoding=[\"']([A-Za-z0-9._-]+)[\"']", data[:200])
+    enc = m.group(1).decode() if m else "utf-8"
+    try:
+        text = data.decode(enc)
+    except (LookupError, UnicodeDecodeError):
+        text = data.decode("utf-8", "replace")
+    if m and enc.lower().replace("_", "-") not in ("utf-8", "utf8"):
+        text = _re.sub(r"(<\?xml[^>]*encoding=[\"'])[A-Za-z0-9._-]+", r"\1utf-8", text, count=1)    # the text is now Unicode
+    return text
 
 
 def save_json(path, obj):
