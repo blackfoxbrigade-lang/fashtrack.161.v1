@@ -2,6 +2,24 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-19 · AI pass: float32, one thread per core, INT8 rejected
+Benchmark on a free runner: transformers 5 loaded the model in float16 (slow and erratic on CPUs); 2 threads beat 4 on
+4-vCPU runners; dynamic INT8 was 1.6x faster but recall fell to 0 on every labelled set. Decision: float32, threads =
+physical cores, INT8 off. Reverse: `nli.threads`, `nli.quantize` in config.json.
+
+## 2026-12-19 · Coverage-bias model C runs in shadow mode only
+Simulations favour C (duplicates and syndication counted once, real volume kept); exposure normalisation (B, F)
+penalised free-press countries and pooling (E) invented pressure for silent countries. Switching needs at least 14 days
+of live comparison and external agreement (COVERAGE_BIAS.md). Reverse: delete the shadow block in run.py.
+
+## 2026-12-19 · Syndication is not corroboration (methodology 1.2)
+A near-identical copy of a headline in the same cluster no longer counts as another independent outlet. This is a
+correction of a counting defect, so it was applied to production with a methodology version bump (trends restart).
+
+## 2026-12-19 · Human labelling page removed
+Owner decision: no human labelling. `label.html` and its links were removed; the audit sample is kept for automated
+monitoring. Existing labelled sets are kept and their AI-assigned labels are stated wherever they are quoted.
+
 ## 2026-12-19 · Owner direction: fully automated, changes go live immediately
 The owner approved deploying every tested change straight to production and asked that nothing depend on human
 labelling. Consequences: evaluation uses existing labelled sets plus automated signals (agreement between independent

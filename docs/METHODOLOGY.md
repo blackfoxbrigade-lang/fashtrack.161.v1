@@ -42,3 +42,26 @@ Rules decide most headlines; headlines no rule matched but with political vocabu
 by a local zero-shot model that may only add a story, at ≥ 99 % confidence. Place resolution tries the headline, then a
 local outlet's home state/province/city, then GDELT's article dateline. Full pipeline: `ARCHITECTURE.md`. Measured
 accuracy on blind real headlines, and what was tried: `EVALUATION.md`.
+
+## Methodology versions
+
+* **1.0** (18 Dec 2026): first release.
+* **1.1** (19 Dec 2026): no formula change. Trends now use dated daily observations: 13 weekly samples over 12 weeks
+  with gaps left empty, and changes over 7, 30, 84 and 365 days only when the history covers them. Every daily
+  observation carries a fingerprint of the methodology version, the scoring parameters and the baseline year;
+  observations with different fingerprints are never compared, so a method change is never reported as a change in
+  conditions. Observations from before fingerprints existed are tagged `legacy`.
+* **1.2** (19 Dec 2026): a near-identical copy of a headline already in a story cluster (a wire or syndicated copy)
+  is recorded as syndicated and no longer counts as another independent outlet when weighting the event
+  (`min(1, 0.5 + 0.25 × independent outlets)`). Events published before this change keep their earlier outlet counts
+  until they leave the 30-day window.
+
+## Score explanations
+
+Every country in `data/countries.json` carries `explain`: the baseline source and year, each indicator's baseline,
+number of events, weighted events (after recency decay and diminishing returns), event points and resulting score,
+how many events were reported by more than one independent outlet, the recency settings, the methodology version,
+the calculation time, the limitations that apply (no baseline, thin coverage, no qualifying reports), and the reasons
+the score differs from the previous day's archived snapshot: new events, events ageing out of the window, a baseline
+update or a methodology change. The Explain tab shows the same, with the coverage behind the score and the
+experimental coverage-balanced estimate (not used in the score).

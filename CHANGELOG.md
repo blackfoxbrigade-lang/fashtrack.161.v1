@@ -42,7 +42,9 @@ model C runs in shadow mode (`data/experimental.json`, Explain tab). Production 
 counts as a syndicated copy, not as another independent outlet. Events now publish `n_articles` and `n_syndicated`
 beside `n_src` (independent outlets).
 
-**AI pass.** Result cache keyed by normalised headline, model, hypotheses, precision and input length; candidates not
+**AI pass.** The model is now loaded in float32 (transformers 5 had been loading it in half precision, which is slow and
+erratic on CPUs: the cause of 0.35 to 4.7 headlines per second swings) with one thread per physical core. INT8 was
+benchmarked and rejected (recall fell to 0). Result cache keyed by normalised headline, model, hypotheses, precision and input length; candidates not
 reached in the time budget carry over to the next run instead of being dropped; candidates are interleaved by
 country and outlet so the budget is not spent on one country; optional INT8 quantization; per-run metrics in
 `meta.json` (considered, evaluated, cache hits, accepted, carried over, throughput). Benchmark workflow `bench-nli`.

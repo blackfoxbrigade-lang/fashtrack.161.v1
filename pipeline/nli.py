@@ -25,10 +25,13 @@ HYP_VERSION = hashlib.sha256(repr(sorted(HYPOTHESES.items())).encode()).hexdiges
 class Scorer:
     """Direct batched inference (the transformers zero-shot pipeline ran 20-50x slower on GitHub's runners)."""
 
-    def __init__(self, model=None, batch=48, max_len=96, quantize=False):
+    def __init__(self, model=None, batch=48, max_len=96, quantize=False, threads="auto"):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer  # optional dependency
-        torch.set_num_threads(max(1, os.cpu_count() or 1))
+        # "auto": one thread per physical core. GitHub's 4-vCPU runners are 2 cores with hyper-threading, and the
+        # benchmark measured 2 threads faster than 4 (2.33 vs 1.89 headlines/s).
+        n = os.cpu_count() or 1
+        torch.set_num_threads(max(1, n // 2 if threads == "auto" and n >= 4 else n if threads == "auto" else int(threads)))
         try:
             torch.set_num_interop_threads(1)          # one pool of intra-op threads; avoids oversubscribing the runner
         except RuntimeError:
@@ -88,7 +91,7 @@ def load_scorer(cfg):
     if not cfg.get("enabled"):
         return None
     try:
-        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")))
+        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")), threads=cfg.get("threads", "auto"))
         log("nli model loaded:", s.model)
         return s
     except Exception as e:
