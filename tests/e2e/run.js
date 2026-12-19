@@ -197,6 +197,13 @@ async function release(page, mods) {
   ok((await pg.locator(".story .tag").allTextContents()).every(t => t === "Elections") && /stories shown/.test(await txt("#newscount")), "news filter indicator + date, with result count");
   await pg.fill("#newsq", ""); await hash("#/legislation"); await pg.waitForTimeout(500);
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
+  // overlays and the local watchlist
+  await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
+  ok(/Coverage confidence/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (coverage confidence)");
+  await pg.selectOption("#ovsel", "score"); await pg.click("#lbtn");
+  await hash("#/c/PAK"); await pg.click("button.star"); await hash("#/map"); await pg.waitForTimeout(300);
+  ok(/Your watchlist/.test(await txt("#panel")) && /Pakistan/.test(await txt("#panel")), "watchlist: a starred country appears on the overview");
+  await hash("#/c/PAK"); await pg.click("button.star");
   await hash("#/review"); await pg.waitForTimeout(400);
   ok(/Nothing here is published/.test(await txt("#review")) && ((await pg.locator("#revlist .story").count()) === 0 || (await pg.locator('#revlist a[href*="labels=profile-approval"]').count()) >= 1), "review queue explains approval and links to the prefilled issue");
   await hash("#/corrections"); t = await txt("#corrpage");

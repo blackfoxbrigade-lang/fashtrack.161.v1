@@ -24,7 +24,24 @@ let D = { c: {}, ev: [], pl: [], ent: [], meta: null, img: null, gen: null, site
 const S = { co: true, cp: true, cn: true, cb: true, cl: true, ct: true };
 const PREF = (() => { try { return Object.assign({ mode: "auto", light: false }, JSON.parse(localStorage.getItem("wwam.prefs") || "{}")) } catch (e) { return { mode: "auto", light: false } } })();
 const savePref = () => { try { localStorage.setItem("wwam.prefs", JSON.stringify(PREF)) } catch (e) { } };
-$("#legend").innerHTML = [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"]].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join("") + `<span><i style="background:#28404b;border:1px dashed #8fa5af"></i>No score</span>`;
+/* ---------- map overlays: what colours the countries (every state has a text label in the legend and tooltips) ---------- */
+const SEQ = ["#d4e9f1", "#9fcde0", "#5ea9c9", "#2f7fa8", "#0f4f73"], GRN = ["#dcefe5", "#a9d8bf", "#6fbf97", "#3a9a6e", "#1c6b48"];
+const seq = (v, max, pal) => pal[Math.min(4, Math.floor(Math.max(0, v) / max * 5 - 1e-9))];
+const NOBASE = "#6b5a86";
+const OVL = {
+  score: { label: "Overall risk", legend: () => [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"]], fill: c => col(c.score), text: c => c.score + " (" + lab(c.score) + ")" },
+  baseline: { label: "Structural risk (expert baseline)", legend: () => [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"], ["No expert baseline", NOBASE]], fill: c => c.has_baseline ? col(c.baseline) : NOBASE, text: c => c.has_baseline ? "baseline " + c.baseline : "no expert baseline" },
+  events: { label: "Recent event pressure (points added, 0 to 25)", legend: () => [["0–5", SEQ[0]], ["5–10", SEQ[1]], ["10–15", SEQ[2]], ["15–20", SEQ[3]], ["20–25", SEQ[4]]], fill: c => seq(c.adjustment, 25, SEQ), text: c => "+" + c.adjustment + " from recent events" },
+  ...Object.fromEntries(Object.keys(COMP).map(k => [k, { label: COMP[k], legend: () => [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"]], fill: c => col(c.components[k]), text: c => COMP[k] + " " + c.components[k] }])),
+  coverage: { label: "Coverage confidence (how much reporting reaches WWAM)", legend: () => [["High", "#4f8fb0"], ["Medium", "#8fb3c4"], ["Low", "#c9a46b"], ["None", "#7a5a3a"]],
+    fill: (c, id) => ({ high: "#4f8fb0", medium: "#8fb3c4", low: "#c9a46b", none: "#7a5a3a" })[((D.cov && D.cov.countries[id]) || {}).confidence || "none"], text: (c, id) => "coverage " + (((D.cov && D.cov.countries[id]) || {}).confidence || "none") },
+  recovery: { label: "Recovery signals, 30 days (implemented)", legend: () => [["0", "#3a4a52"], ["1", GRN[1]], ["2", GRN[2]], ["3", GRN[3]], ["4+", GRN[4]]], fill: c => { const n = (c.recovery || {}).implemented || 0; return n ? GRN[Math.min(4, n)] : "#3a4a52" }, text: c => ((c.recovery || {}).implemented || 0) + " recovery signals" },
+};
+const ov = () => OVL[PREF.overlay] || OVL.score;
+const fillFor = id => { const c = D.c[id]; return c ? ov().fill(c, id) : null };
+const ovText = id => { const c = D.c[id]; return c ? ov().text(c, id) : "no score (no expert baseline and not enough independent reporting)" };
+function legend() { $("#legend").innerHTML = `<span class="lt">${esc(ov().label)}</span>` + ov().legend().map(x => `<span><i style="background:${x[1]}"></i>${esc(x[0])}</span>`).join("") + `<span><i style="background:#28404b;border:1px dashed #8fa5af"></i>No score</span>` }
+legend();
 
 /* ---------- trends: only over windows the history actually covers ---------- */
 const WIN = [["84d", "12 weeks"], ["30d", "30 days"], ["7d", "7 days"]];
@@ -88,6 +105,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 document.addEventListener("click", e => { const q = e.target.closest("a[data-q]"); if (q) { nq = q.dataset.q } });
+document.addEventListener("click", e => { const b = e.target.closest("button.star"); if (!b) return; const id = b.dataset.w, w = new Set(PREF.watch || []); w.has(id) ? w.delete(id) : w.add(id); PREF.watch = [...w].slice(0, 30); savePref(); b.setAttribute("aria-pressed", String(w.has(id))); b.textContent = w.has(id) ? "★ Watching" : "☆ Watch" });
 document.addEventListener("click", e => { const s = e.target.closest("#share"); if (s) { const done = () => { s.textContent = "Copied" }; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(done, () => toast(location.href)) : toast(location.href) } });
 
 /* ---------- panel ---------- */
@@ -98,6 +116,7 @@ function home() {
   $("#panel").innerHTML = `<div class="bc">World</div><h2>Global overview</h2><div class="lvl">${D.gen ? "Updated " + ago(D.gen) : "No data yet"}</div>
   <div class="tiles"><div class="tile"><b>${sc.length}</b><span>countries scored</span></div><div class="tile"><b>${D.ev.filter(e => e.ts > day).length}</b><span>stories, last 24 h</span></div><div class="tile"><b>${D.pl.length}</b><span>provinces and cities</span></div><div class="tile"><b>${D.ent.length}</b><span>reviewed profiles</span></div></div>
   ${risers.length ? `<h3>Rising</h3>${risers.map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta chg">${chgTxt(c)}</span></span>${spark(c.trend, col(c.score))}${num(c.score)}</a>`).join("")}` : anyTrend ? "" : `<p class="meta">Score changes appear once a week of comparable daily observations exists.</p>`}
+  ${(PREF.watch || []).filter(id => D.c[id]).length ? `<h3>Your watchlist <span class="meta">(stored only in this browser)</span></h3>${(PREF.watch || []).filter(id => D.c[id]).map(id => { const c = { id, ...D.c[id] }; return `<a class="wl" href="#/c/${esc(id)}"><span><b>${esc(c.name)}</b><br><span class="meta">${lab(c.score)}${chg(c) ? " · " + chgTxt(c) : ""}</span></span>${spark(c.trend, col(c.score))}${num(c.score)}</a>` }).join("")}` : ""}
   <h3>Highest risk</h3>${sc.slice(0, 8).map(c => `<a class="wl" href="#/c/${esc(c.id)}"><span><b>${esc(c.name)}</b><br><span class="meta">${lab(c.score)}${chg(c) ? " · " + chgTxt(c) : ""}</span></span>${spark(c.trend, col(c.score))}${num(c.score)}</a>`).join("") || `<p class="meta">No data yet. Run the update workflow, then reload (see README).</p>`}
   ${D.pl.length ? `<h3>Local hot spots</h3>${D.pl.slice(0, 5).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><br><span class="meta">${esc(p.country)} · ${esc(KIND[p.kind])}</span></span><span></span>${num(p.pressure)}</a>`).join("")}` : ""}
   ${D.act ? `<h3>Activity, last 30 days</h3>${activityChart()}` : ""}
@@ -131,7 +150,7 @@ function openCountry(id, tab) {
   if (!c) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div><h2>${esc(name)}</h2><div class="lvl">Country</div><p>No assessment yet. There is no expert baseline and not enough independent recent coverage for this country. Missing reports are not evidence of safety.</p>${covHtml(id)}`; return }
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id), x = chg(c);
   const allCh = c.changes ? Object.entries({ "7d": "7 days", "30d": "30 days", "84d": "12 weeks", "365d": "1 year" }).map(([k, l]) => `${l}: ${c.changes[k] != null ? sign(c.changes[k]) : c.change_unavailable && c.change_unavailable[k] === "methodology_changed" ? "n/a (method changed)" : "n/a"}`).join(" · ") : "";
-  let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country · updated ${D.gen ? ago(D.gen) : "recently"}</div>
+  let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country · updated ${D.gen ? ago(D.gen) : "recently"} · <button type="button" class="star" data-w="${esc(id)}" aria-pressed="${(PREF.watch || []).includes(id)}">${(PREF.watch || []).includes(id) ? "★ Watching" : "☆ Watch"}</button></div>
   <div class="score"><b>${c.score}</b><span class="pill" style="background:${pillBg(c.score)};color:${pillFg(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
   ${allCh ? `<div class="meta chg">Change ${allCh}</div>` : ""}
   <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · confidence ${esc(c.confidence)} · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
@@ -298,14 +317,14 @@ async function makeGlobe(el) {
       if (d.__adm) { const p = PL[d.id], a = ALT < .2 ? "38" : "a8"; return p ? col(p.pressure) + (H === d ? "e0" : a) : H === d ? "rgba(93,182,214,.3)" : "rgba(255,255,255,.03)" }
       // up close, country fills are drawn as coarse flat facets that cut across the map: outlines only below country altitude
       if (ALT < 1.0) return H === d && d.id !== FOCUS ? "rgba(93,182,214,.12)" : "rgba(0,0,0,0)";
-      const s = D.c[d.id]; return S.co && s ? col(s.score) + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
+      const f = fillFor(d.id); return S.co && f ? f + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
     .polygonSideColor(() => "rgba(0,0,0,0)")
     .polygonStrokeColor(d => d.__adm ? "rgba(255,255,255,.6)" : S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
     .polygonAltitude(d => d.__adm ? .007 : ALT < 1.0 ? .002 : D.c[d.id] ? .006 : .003)   // states sit above country caps when zoomed in
     .polygonCapCurvatureResolution(d => d.__adm ? 1 : 5)
     .polygonLabel(d => {
       if (d.__adm) { const p = PL[d.id]; return TIP(`<b>${esc(d.properties.n)}</b><br>${p ? "Local pressure " + p.pressure + " (" + lab(p.pressure) + "), " + p.events + " reports" : "No local score yet"}<br><span style="opacity:.7">Click for details</span>`) }
-      const s = D.c[d.id]; return TIP(`<b>${esc(d.properties.name)}</b>${s ? ": " + s.score + " (" + lab(s.score) + ")" : ": no score"}`) })
+      return TIP(`<b>${esc(d.properties.name)}</b>: ${esc(ovText(d.id))}`) })
     .onPolygonHover(d => { H = d; g.polygonCapColor(g.polygonCapColor()) })
     .onPolygonClick(d => { location.hash = d.__adm ? placeHref(d.id, d.__c) : "#/c/" + d.id })
     .pointLat("lat").pointLng("lng").pointColor(d => d.pressure != null ? col(d.pressure) : "rgba(230,237,240,.75)")
@@ -446,8 +465,8 @@ function makeFlat(el) {
   }
   function recolor() {
     gc.querySelectorAll("path").forEach(p => { const s = D.c[p.dataset.id], n = NAME[p.dataset.id] || p.dataset.id;
-      p.style.fill = S.co && s ? col(s.score) + "c0" : "#28404b"; p.style.strokeOpacity = S.cb ? 1 : .15;
-      p.firstChild.textContent = n + (s ? ": " + s.score + " (" + lab(s.score) + ")" : ": no score") });
+      const f = fillFor(p.dataset.id); p.style.fill = S.co && f ? f + "c0" : "#28404b"; p.style.strokeOpacity = S.cb ? 1 : .15;
+      p.firstChild.textContent = n + ": " + ovText(p.dataset.id) });
   }
   function flyTo(lat, lng, altitude, ms) {
     cancelAnimationFrame(anim);
@@ -554,6 +573,8 @@ $("#cl").onchange = e => { S.cl = e.target.checked; renderLayers() };
 $("#cp").onchange = e => { S.cp = e.target.checked; renderLayers() };
 $("#ct").onchange = e => { S.ct = e.target.checked; renderLayers() };
 $("#cr").onchange = () => { if (M && M.setRot) M.setRot() };
+$("#ovsel").innerHTML = Object.entries(OVL).map(([k, o]) => `<option value="${k}" ${k === (PREF.overlay || "score") ? "selected" : ""}>${esc(o.label)}</option>`).join("");
+$("#ovsel").onchange = e => { PREF.overlay = e.target.value; savePref(); legend(); recolor() };
 $("#clite").checked = !!PREF.light;
 $("#clite").onchange = e => { PREF.light = e.target.checked; savePref(); if (MODE === "3d") setMode("3d") };
 const tick = () => { $("#clock").textContent = "Live " + new Date().toISOString().slice(11, 19) + " UTC" }; tick(); setInterval(tick, 1000);
