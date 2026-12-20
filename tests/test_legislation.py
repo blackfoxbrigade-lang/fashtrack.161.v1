@@ -161,3 +161,31 @@ class AlbertaTest(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual({b["number"]: b["stage"] for b in again if not b.get("hidden")}, {"Bill 2": "enacted", "Bill 4": "second_reading"})
 
+BC_PARL = {"data": {"allParliaments": {"nodes": [
+    {"number": 44, "id": 76, "startDate": "2026-10-26", "endDate": None, "sessionsByParliamentId": {"nodes": []}},
+    {"number": 43, "id": 43, "startDate": "2025-02-18", "endDate": "2026-09-22", "sessionsByParliamentId": {"nodes": [
+        {"number": 2, "id": 206, "startDate": "2026-02-12", "endDate": "2026-09-22", "annotation": "nd"}]}}]}}}
+BC_POB = [
+    {"billId": 1, "billNumber": 9, "title": "Freedom of Information Amendment Act, 2026", "firstReading": "2026-02-26", "secondReading": "2026-03-10",
+     "committeeReading": "2026-05-01", "reportReading": "2026-05-01", "thirdReading": "2026-05-27", "royalAssent": "2026-05-28", "chapterNumber": 19,
+     "billTypeId": 1, "memberAlias": "Example Minister", "ruledOutOfOrder": False,
+     "files": {"nodes": [{"readingTypeId": 3, "fileName": "gov09-3.htm", "path": "/ldp/43rd2nd/3rd_read/gov09-3.htm"}]}},
+    {"billId": 2, "billNumber": 22, "title": "Supply Act, 2026-2027", "firstReading": "2026-05-28", "royalAssent": "2026-05-28", "billTypeId": 1},
+    {"billId": 3, "billNumber": 240, "title": "Transparency of Advocacy Organizations Act", "firstReading": "2026-04-02", "billTypeId": 2,
+     "files": {"nodes": [{"fileName": "m240-1.htm", "path": "/ldp/43rd2nd/1st_read/m240-1.htm"}]}},
+    {"billId": 4, "billNumber": 5, "title": "Strike Settlement Act", "firstReading": "2026-06-01", "secondReading": "2026-06-01", "thirdReading": "2026-06-02",
+     "royalAssent": "2026-06-02", "billTypeId": 1}]
+
+
+class BritishColumbiaTest(unittest.TestCase):
+    def test_last_session_after_dissolution(self):
+        with mock.patch("pipeline.util.http_post_json", return_value=BC_PARL), mock.patch.object(L, "http_get", return_value=json.dumps(BC_POB)):
+            out = {b["number"]: b for b in L.british_columbia({})}
+        self.assertEqual(set(out), {"Bill 9", "Bill M 240", "Bill 5"})          # the supply bill is never "fast passage"
+        self.assertEqual((out["Bill 9"]["stage"], out["Bill 9"]["chapter"], out["Bill 9"]["days_to_assent"]), ("enacted", "SBC 2026 c 19", 91))
+        self.assertTrue(out["Bill 9"]["url"].endswith("/43rd-parliament/2nd-session/bills/3rd_read/gov09-3.htm"))
+        self.assertEqual(out["Bill M 240"]["stage"], "not_proceeded")              # died on the order paper at dissolution
+        self.assertIn("session ended", out["Bill M 240"]["status"])
+        self.assertEqual(out["Bill 5"]["categories"], ["labour", "fast_passage"])
+        self.assertTrue(L.fast("Back to Work Act", 1) and not L.fast("Interim Supply Act", 0) and not L.fast("Appropriation Act, 2026", 1))
+

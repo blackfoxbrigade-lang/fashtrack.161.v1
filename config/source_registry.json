@@ -3382,6 +3382,23 @@
    "scored": false
   },
   {
+   "id": "bc-bills",
+   "name": "Legislative Assembly of British Columbia, progress of bills",
+   "url": "https://www.leg.bc.ca/",
+   "type": "legislative record",
+   "coverage": "British Columbia, provincial legislature",
+   "language": "en",
+   "access": "The public data service the Assembly's website uses (api.lims.leg.bc.ca: one GraphQL session lookup and one progress-of-bills request); undocumented, so a change raises an error and the previous records are kept",
+   "licence": "Copyright claimed by the Legislative Assembly and the King's Printer for British Columbia; only factual bill metadata is used, with credit and links (the Speaker permits excerpts for research, criticism and review)",
+   "redistribution": "Bill number, title, reading dates, Royal Assent, statute chapter, sponsor and official links; no bill text",
+   "attribution": "Legislative Assembly of British Columbia",
+   "collection": "Every 6 hours (2 requests)",
+   "rate_limit": "8 requests a day",
+   "failure_behaviour": "Previous records kept and marked stale",
+   "reliability": "Official record; categories come from bill titles, except fast passage",
+   "scored": false
+  },
+  {
    "id": "vdem-owid",
    "name": "V-Dem indices via Our World in Data",
    "url": "https://ourworldindata.org/",

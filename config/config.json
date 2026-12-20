@@ -1280,7 +1280,8 @@
     "jurisdictions": [
       "CA-federal",
       "CA-ON",
-      "CA-AB"
+      "CA-AB",
+      "CA-BC"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1293,6 +1294,9 @@
       "url": "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature",
       "max_details": 40,
       "pause_seconds": 0.3
+    },
+    "CA-BC": {
+      "api": "https://api.lims.leg.bc.ca"
     }
   },
   "languages": {

@@ -70,7 +70,7 @@ def canada_federal(cfg, cache=None):
                  "passed_house": _date(b.get("PassedHouseThirdReadingDateTime")), "passed_senate": _date(b.get("PassedSenateThirdReadingDateTime")),
                  "royal_assent": _date(b.get("ReceivedRoyalAssentDateTime"))}
         days = _days(dates["introduced"], dates["royal_assent"]) if dates["introduced"] and dates["royal_assent"] else None
-        if days is not None and days <= 3:
+        if fast(title, days):
             cats = cats + ["fast_passage"]
         if not cats:
             continue
@@ -147,7 +147,7 @@ def ontario(cfg, cache=None):
         f0 = next((x["date"] for x in evs if x["stage"] == "First Reading"), None)
         ra = next((x["date"] for x in evs if x["event"].startswith("Royal Assent")), None)
         days = _days(f0, ra) if f0 and ra else None
-        if days is not None and days <= 3:
+        if fast(title, days):
             cats = cats + ["fast_passage"]
         if not cats:
             continue
@@ -243,7 +243,7 @@ def alberta(cfg, cache=None, previous=()):
         first = next((x["date"] for x in dated if x["stage"] == "First Reading"), None)
         assent = next((x["date"] for x in dated if x["stage"] == "Royal Assent"), None)
         days = (_days(first, assent)) if first and assent else None
-        cats = categories(it["title"]) + (["fast_passage"] if days is not None and days <= 3 else [])
+        cats = categories(it["title"]) + (["fast_passage"] if fast(it["title"], days) else [])
         rec = {"jurisdiction": "CA-AB", "id": f"CA-AB-{sess}-{it['number'].replace('Bill ', '')}", "source_id": it["bid"], "number": it["number"],
                "session": sess, "title": it["title"], "long_title": it["title"], "type": it["type"],
                "status": (f"{dated[-1]['stage']}: {dated[-1]['status']}" if dated else None), "stage": _stage_ab(steps), "categories": cats,
@@ -259,6 +259,66 @@ def alberta(cfg, cache=None, previous=()):
     return out
 
 
+BC_TYPES = {1: "Government Bill", 2: "Members' Bill", 3: "Private Bill"}
+
+
+def british_columbia(cfg, cache=None):
+    """Legislative Assembly of British Columbia, from the data service its own website uses (api.lims.leg.bc.ca;
+    undocumented, so a change there raises an error and the previous records are kept). The latest session with a
+    start date is used; when that Parliament has been dissolved, bills not given Royal Assent are recorded as not
+    proceeded with (they died on the order paper). Factual bill metadata only, with credit and official links."""
+    api = cfg.get("api", "https://api.lims.leg.bc.ca")
+    q = {"query": "query { allParliaments(orderBy: NUMBER_DESC, first: 2) { nodes { number id startDate endDate "
+                  "sessionsByParliamentId(orderBy: NUMBER_DESC) { nodes { number id startDate endDate annotation } } } } }"}
+    from .util import http_post_json
+    parls = http_post_json(api + "/graphql", q, timeout=60)["data"]["allParliaments"]["nodes"]
+    pick = next(((p, se) for p in parls for se in p["sessionsByParliamentId"]["nodes"] if se.get("startDate")), None)
+    if not pick:
+        raise ValueError("no BC session with a start date")
+    par, se = pick
+    ended = bool(se.get("endDate"))
+    raw = http_get(f"{api}/pdms/bills/progress-of-bills/{se['id']}", headers={"Accept": "application/json"}, timeout=60, retries=2, cache=cache)
+    bills = json.loads(raw)
+    suf = lambda n: {1: "st", 2: "nd", 3: "rd"}.get(n if n < 20 else n % 10, "th")  # noqa: E731
+    base = f"https://www.leg.bc.ca/parliamentary-business/overview/{par['number']}{suf(par['number'])}-parliament/{se['number']}{suf(se['number'])}-session/bills"
+    out = []
+    for b in bills:
+        if b.get("ruledOutOfOrder"):
+            continue
+        d = {"first": b.get("firstReading"), "second": b.get("secondReading"), "committee": b.get("committeeReading"), "report": b.get("reportReading"),
+             "third": b.get("thirdReading"), "assent": b.get("royalAssent")}
+        days = _days(d["first"], d["assent"]) if d["first"] and d["assent"] else None
+        cats = categories(b.get("title") or "") + (["fast_passage"] if fast(b.get("title"), days) else [])
+        if not cats:
+            continue
+        stage = ("enacted" if d["assent"] else "not_proceeded" if ended else "passed" if d["third"] else "committee" if d["committee"] or d["report"]
+                 else "second_reading" if d["second"] else "introduced")
+        files = (b.get("files") or {}).get("nodes") or []
+        last = files[-1] if files else None
+        url = f"{base}/{last['path'].split('/')[-2]}/{last['fileName']}" if last and last.get("path") and last.get("fileName") else f"{base}/progress-of-bills"
+        prefix = {2: "M ", 3: "Pr "}.get(b.get("billTypeId"), "")
+        steps = [(k, v) for k, v in (("First reading", d["first"]), ("Second reading", d["second"]), ("Committee", d["committee"]), ("Report", d["report"]),
+                                     ("Third reading", d["third"]), ("Royal Assent", d["assent"])) if v]
+        out.append({"jurisdiction": "CA-BC", "id": f"CA-BC-{par['number']}-{se['number']}-{prefix.strip()}{b['billNumber']}", "number": f"Bill {prefix}{b['billNumber']}",
+                    "session": f"{par['number']}-{se['number']}", "title": b.get("title") or "", "long_title": b.get("title") or "",
+                    "type": BC_TYPES.get(b.get("billTypeId")), "status": (steps[-1][0] + (" (session ended)" if ended and not d["assent"] else "")) if steps else None,
+                    "stage": stage, "categories": cats, "dates": {"introduced": d["first"], "passed_house": d["third"], "passed_senate": None, "royal_assent": d["assent"]},
+                    "latest": steps[-1][1] if steps else None, "sponsor": b.get("memberAlias"), "sponsor_role": "Member of the Legislative Assembly",
+                    "days_to_assent": days, **({"in_force": None, "chapter": f"SBC {d['assent'][:4]} c {b['chapterNumber']}"} if b.get("chapterNumber") and d["assent"] else {}),
+                    "events": [{"date": v, "stage": k, "event": k, "outcome": "", "committee": "-"} for k, v in steps], "url": url})
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
+_SUPPLY = re.compile(r"\b(?:supply|appropriations?|interim supply|main estimates|supplementary estimates)\b", re.I)
+
+
+def fast(title, days):
+    """Fast passage: 3 days or fewer from first reading to Royal Assent. Supply and appropriation bills are left out:
+    they routinely pass in a day everywhere."""
+    return days is not None and days <= 3 and not _SUPPLY.search(title or "")
+
+
 def _days(a, b):
     from datetime import date
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
@@ -266,7 +326,8 @@ def _days(a, b):
 
 ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament of Canada", canada_federal, "https://www.parl.ca/legisinfo/"),
             "CA-ON": ("Ontario (Legislative Assembly)", "Legislative Assembly of Ontario", ontario, "https://www.ola.org/en/legislative-business/bills/current"),
-            "CA-AB": ("Alberta (Legislative Assembly)", "Legislative Assembly of Alberta", alberta, "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature")}
+            "CA-AB": ("Alberta (Legislative Assembly)", "Legislative Assembly of Alberta", alberta, "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature"),
+            "CA-BC": ("British Columbia (Legislative Assembly)", "Legislative Assembly of British Columbia", british_columbia, "https://www.leg.bc.ca/")}
 
 
 def collect(cfg, previous, cache=None):

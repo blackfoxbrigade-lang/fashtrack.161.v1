@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 — 20 Dec 2026
+
+* **British Columbia legislature** (third province), from the data service the Assembly's own website uses (two
+  requests every 6 hours). BC's 43rd Parliament was dissolved on 22 September 2026 and the 44th has no session yet, so
+  the last session is shown and bills that did not receive Royal Assent are marked "not proceeded with" (they died
+  on the order paper). Statute chapters are recorded for enacted bills. The service is undocumented: a change raises
+  an error and the previous records are kept.
+* **Fast passage no longer flags supply and appropriation bills**, which routinely pass in a day in every
+  legislature (found on BC's Supply Act, 0 days).
+
 ## 1.6.0 — 20 Dec 2026
 
 * **Alberta legislature** (directive 7.2, second province): the current session's bill list and each bill's page,

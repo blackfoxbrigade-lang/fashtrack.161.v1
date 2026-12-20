@@ -160,3 +160,12 @@ def save_json(path, obj):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, path)
+
+
+def http_post_json(url, payload, timeout=30):
+    """POST a JSON body and parse the JSON answer (used for one public GraphQL endpoint)."""
+    import urllib.request
+    req = urllib.request.Request(url, json.dumps(payload).encode(), {"User-Agent": UA, "Content-Type": "application/json", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
