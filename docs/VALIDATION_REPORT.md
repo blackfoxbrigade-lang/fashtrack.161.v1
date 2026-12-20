@@ -1,4 +1,10 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.12.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.13.0
+
+**1.13.0 (20 Dec 2026):** 132 unit tests, 128 offline browser checks, 49 resilience checks (including one that
+reproduces the old service-worker bug, where opening a data file replaced the offline page) and 15 accessibility views
+pass with no serious or critical violations; security checks and `pip-audit` pass. A first visit on a desktop no longer
+downloads the 4K satellite image (about 2.1 MB) unless the visitor zooms in, and WebP versions cut the remaining
+imagery by about a quarter; the live check now enforces a 1.8 MB first-visit budget. Status: PASS WITH LIMITATIONS.
 
 **1.12.0 (20 Dec 2026):** 127 unit tests, 124 offline browser checks, 48 resilience checks (module download failures
 added) and 15 accessibility views pass with no serious or critical violations; static security checks and `pip-audit`

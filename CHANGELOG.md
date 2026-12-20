@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.13.0 — 20 Dec 2026
 
 * **Country briefs**: every country page has a Brief tab, a printable and citable one-page summary assembled in the
   browser from published records only: the score and its parts, the reasons for the latest change, reported
