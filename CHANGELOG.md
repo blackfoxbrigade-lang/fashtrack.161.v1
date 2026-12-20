@@ -14,6 +14,8 @@
 * **Lighter globe imagery**: the satellite image is also published as WebP (about a quarter smaller, JPEG kept as the
   fallback), and the 4K version loads only when someone zooms in; most first visits download about 2.2 MB less.
   The live check now enforces a first-visit budget (1.8 MB including the 3D library, data ready within 3 s).
+* **Phones**: every section of the menu is visible (it wraps onto a second line instead of scrolling sideways out of
+  view), and the map's zoom hint moved to the top so it no longer covers the legend.
 * The country page's tabs wrap onto a second line instead of running off the edge of the panel.
 
 ## 1.12.0 — 20 Dec 2026
