@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.12.0 — 20 Dec 2026
+
+* **Map playback**: a new map layer, "Score on a past day, as published", and a timeline above the map for it and
+  for "Change since a past day": a slider over the archived days and a Play button that steps through them in order
+  (slower with reduced motion). Each day shows exactly what was published that day; days without a snapshot are
+  skipped, never filled in, and a day scored with an earlier methodology is labelled as such.
+* **Faster start-up**: the 3D globe renderer and the pages opened less often (data, corrections, compare,
+  legislation, profile review) moved into two modules that load on first use, so the script every visit downloads
+  fell from 118 KB to 88 KB (40 KB to 29 KB compressed); phones on the 2D map never download the 3D code. Module URLs
+  carry content hashes, both modules are kept for offline use, and a failed module download shows a retry button
+  (or, for 3D, falls back to the 2D map).
+
 ## 1.11.0 — 20 Dec 2026
 
 * **Institution watch** (experimental, descriptive, never scored): headlines that report an action against a named

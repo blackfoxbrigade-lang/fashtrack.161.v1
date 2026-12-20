@@ -45,7 +45,7 @@ ENGINEERING REVIEW REQUIRED, HUMAN REVIEW REQUIRED, INSUFFICIENT EVIDENCE, BLOCK
 | R5 | More languages (Russian, Turkish, Persian, Chinese, Hindi) through the same gate; GDELT translingual GKG for coverage counts | English dominance | Verified feeds; the gate opening for the first five languages |
 | R6 | Legislative monitor: Ontario and other provinces, coming-into-force dates, more countries | Directive v1.7 | Machine-readable sources per legislature |
 | R7 | Boundary dataset versioning; Kenya counties | Out-of-date provinces | New admin-1 source with a compatible licence |
-| R8 | History page with timeline slider (archive is already published) | Research use | 30+ archived days |
+| R8 | ~~History page with timeline slider~~ Done in 1.12.0 as map playback over archived days; becomes more useful as days accumulate | Research use | — |
 | R9 | Map overlays for the descriptive indicators and recovery; any weighting only after sensitivity tests | Directive v1.6 / v1.8 | Enough tagged history |
 | R10 | Alternative to the idle heartbeat runner (keep it until a replacement proves as reliable) | Runner use | Measured cron reliability |
 | R11 | Manual accessibility pass (screen readers, 320 px reflow) | WCAG AA claims | A person with assistive technology |

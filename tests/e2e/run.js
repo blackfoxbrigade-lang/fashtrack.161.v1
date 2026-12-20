@@ -263,7 +263,23 @@ async function release(page, mods) {
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");
-  await pg.selectOption("#ovsel", "score"); await pg.click("#lbtn");
+  // map playback over archived days (three days served for this check; the fixture build has one)
+  { const fx = JSON.parse(require("fs").readFileSync(require("path").join(site, "data/archive/2026-12.json"), "utf8")), d0 = Object.keys(fx.days)[0], snap = fx.days[d0];
+    const mk = (d, k) => ({ ...snap, date: d, countries: Object.fromEntries(Object.entries(snap.countries).map(([c, v]) => [c, [Math.min(100, v[0] + k), ...v.slice(1)]])) });
+    const days = { "2026-12-01": mk("2026-12-01", 30), "2026-12-02": mk("2026-12-02", 10), [d0]: snap };
+    await pg.route(/data\/archive\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ months: [{ month: "2026-12", url: "data/archive/2026-12.json" }] }) }));
+    await pg.route(/data\/archive\/2026-12\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ month: "2026-12", days }) }));
+    await pg.evaluate(() => { ARCH = null; HIST = null });
+    await pg.selectOption("#ovsel", "past"); await pg.waitForTimeout(400);
+    ok(await pg.locator("#tline").isVisible() && /2026-12-01 · day 1 of 3 archived/.test(await txt("#tlab")) && /Scores on 2026-12-01, as published/.test(await txt("#legend")), "past-day layer shows the timeline at the first archived day");
+    await pg.click("#tplay"); await pg.waitForTimeout(2900);
+    ok(/day 3 of 3/.test(await txt("#tlab")) && (await pg.getAttribute("#tplay", "aria-pressed")) === "false", "playback steps through every archived day and stops at the last");
+    await pg.fill("#tday", "1"); await pg.waitForTimeout(300);
+    ok(/2026-12-02 · day 2 of 3/.test(await txt("#tlab")), "the slider selects an archived day");
+    await pg.unroute(/data\/archive\.json/); await pg.unroute(/data\/archive\/2026-12\.json/); await pg.evaluate(() => { ARCH = null; HIST = null });
+    await pg.selectOption("#ovsel", "score"); await pg.waitForTimeout(200);
+    ok(!(await pg.locator("#tline").isVisible()), "the timeline hides for layers that do not use the archive"); }
+  await pg.click("#lbtn");
   await hash("#/c/PAK"); await pg.click("button.star"); await hash("#/map"); await pg.waitForTimeout(300);
   ok(/Your watchlist/.test(await txt("#panel")) && /Pakistan/.test(await txt("#panel")), "watchlist: a starred country appears on the overview");
   await hash("#/c/PAK"); await pg.click("button.star");

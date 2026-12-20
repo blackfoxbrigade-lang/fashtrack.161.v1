@@ -49,7 +49,11 @@ const OVL = {
   since: { label: "Change since a past day (daily archive)", legend: () => [["Fell 5+", "#2f7fa8"], ["Fell 1–4", "#9fcde0"], ["No change", "#c9d3d8"], ["Rose 1–4", "#f0b27a"], ["Rose 5+", "#c0392b"], ["Not comparable", "#5d6b72"]],
     fill: (c, id) => { const d = histDelta(c, id); return d == null ? "#5d6b72" : d <= -5 ? "#2f7fa8" : d < 0 ? "#9fcde0" : d === 0 ? "#c9d3d8" : d < 5 ? "#f0b27a" : "#c0392b" },
     text: (c, id) => { const d = histDelta(c, id); return HIST ? (d == null ? "not comparable with " + HIST.day : (d > 0 ? "+" : "") + d + " since " + HIST.day) : "loading the archive…" } },
+  past: { label: "Score on a past day, as published (daily archive)", legend: () => [["Low", "#6fb3a0"], ["Guarded", "#c9b43f"], ["Elevated", "#e39a3b"], ["High", "#d9534f"], ["Severe", "#a3195b"], ["Not in that day's archive", "#5d6b72"]],
+    fill: (c, id) => { const v = HIST && HIST.snap && (HIST.snap.countries || {})[id]; return v ? col(v[0]) : "#5d6b72" },
+    text: (c, id) => { if (!HIST) return "loading the archive…"; const v = (HIST.snap.countries || {})[id]; return v ? `${v[0]} (${lab(v[0])}) on ${HIST.day}, as published` : "not in the archive for " + HIST.day } },
 };
+const ARCHIVED = k => k === "since" || k === "past";      // overlays that read the daily archive and show the timeline
 let HIST = null;   // { day, snap }: the archived day the "since" overlay and the past-dates ranking compare with
 function histDelta(c, id) {
   if (!HIST || !HIST.snap) return null;
@@ -65,7 +69,7 @@ async function useHist(day) {
 const ov = () => OVL[PREF.overlay] || OVL.score;
 const fillFor = id => { const c = D.c[id]; return c ? ov().fill(c, id) : null };
 const ovText = id => { const c = D.c[id]; return c ? ov().text(c, id) : "no score (no expert baseline and not enough independent reporting)" };
-function legend() { $("#legend").innerHTML = `<span class="lt">${esc(ov() === OVL.since && HIST ? "Change since " + HIST.day + " (daily archive)" : ov().label)}</span>` + ov().legend().map(x => `<span><i style="background:${x[1]}"></i>${esc(x[0])}</span>`).join("") + `<span><i style="background:#28404b;border:1px dashed #8fa5af"></i>No score</span>` }
+function legend() { $("#legend").innerHTML = `<span class="lt">${esc(ov() === OVL.since && HIST ? "Change since " + HIST.day + " (daily archive)" : ov() === OVL.past && HIST ? "Scores on " + HIST.day + ", as published" + (HIST.snap.methodology_fingerprint && REL.cur && REL.cur.methodology_fingerprint && HIST.snap.methodology_fingerprint !== REL.cur.methodology_fingerprint ? " (earlier methodology)" : "") : ov().label)}</span>` + ov().legend().map(x => `<span><i style="background:${x[1]}"></i>${esc(x[0])}</span>`).join("") + `<span><i style="background:#28404b;border:1px dashed #8fa5af"></i>No score</span>` }
 legend();
 
 /* ---------- trends: only over windows the history actually covers ---------- */
@@ -518,8 +522,30 @@ $("#cp").onchange = e => { S.cp = e.target.checked; renderLayers() };
 $("#ct").onchange = e => { S.ct = e.target.checked; renderLayers() };
 $("#cr").onchange = () => { if (M && M.setRot) M.setRot() };
 $("#ovsel").innerHTML = Object.entries(OVL).map(([k, o]) => `<option value="${k}" ${k === (PREF.overlay || "score") ? "selected" : ""}>${esc(o.label)}</option>`).join("");
-$("#ovsel").onchange = e => { PREF.overlay = e.target.value; savePref(); legend(); recolor(); if (PREF.overlay === "since" && !HIST) useHist().then(() => { legend(); recolor() }) };
-if (PREF.overlay === "since") setTimeout(() => useHist().then(() => { legend(); recolor() }), 0);   // after the whole script has run
+$("#ovsel").onchange = e => { PREF.overlay = e.target.value; savePref(); legend(); recolor(); if (ARCHIVED(PREF.overlay)) useHist(HIST && HIST.day).then(() => { legend(); recolor(); timeline() }); else timeline() };
+/* timeline for the archive overlays: step or play through the archived days in order. Days without a snapshot are
+   skipped, never filled in; each day shows what was published that day. */
+let PLAY = null;
+function timeline() {
+  const t = $("#tline"), on = ARCHIVED(PREF.overlay) && HIST && HIST.days && HIST.days.length > 0;
+  t.hidden = !on; if (!on) return stopPlay();
+  const r = $("#tday"), i = HIST.days.indexOf(HIST.day);
+  r.max = String(HIST.days.length - 1); r.value = String(i); r.setAttribute("aria-valuetext", HIST.day);
+  $("#tlab").textContent = `${HIST.day} · day ${i + 1} of ${HIST.days.length} archived`;
+  $("#tplay").disabled = HIST.days.length < 2;
+}
+const showDay = d => useHist(d).then(() => { legend(); recolor(); timeline() });
+function stopPlay() { if (PLAY) clearInterval(PLAY); PLAY = null; const b = $("#tplay"); b.textContent = "Play"; b.setAttribute("aria-pressed", "false") }
+function startPlay() {
+  if (!HIST || HIST.days.length < 2) return;
+  let i = HIST.days.indexOf(HIST.day); if (i >= HIST.days.length - 1) i = -1;
+  const b = $("#tplay"); b.textContent = "Pause"; b.setAttribute("aria-pressed", "true");
+  const step = () => { i++; if (i >= HIST.days.length) return stopPlay(); showDay(HIST.days[i]) };
+  step(); PLAY = setInterval(step, RM() ? 2500 : 1200);
+}
+$("#tday").oninput = e => { stopPlay(); if (HIST) showDay(HIST.days[+e.target.value]) };
+$("#tplay").onclick = () => PLAY ? stopPlay() : startPlay();
+if (ARCHIVED(PREF.overlay)) setTimeout(() => useHist().then(() => { legend(); recolor(); timeline() }), 0);   // after the whole script has run
 $("#clite").checked = !!PREF.light;
 $("#clite").onchange = e => { PREF.light = e.target.checked; savePref(); if (MODE === "3d") setMode("3d") };
 const tick = () => { $("#clock").textContent = "Live " + new Date().toISOString().slice(11, 19) + " UTC" }; tick(); setInterval(tick, 1000);
@@ -688,7 +714,7 @@ function rk() {
       $$("#rt tr.r").forEach(r => { const f = () => { location.hash = r.dataset.h }; r.onclick = f; r.onkeydown = e => { if (e.key === "Enter") f() } });
       $("#hcsv").onclick = () => { const csv = [["iso3", "country", ...ix].join(","), ...Object.entries(h.snap.countries || {}).map(([id, v]) => [id, `"${cname(id).replace(/"/g, '""')}"`, ...v].join(","))].join("\n");
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `wwam-scores-${h.day}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) };
-      $("#hmap").onclick = () => { PREF.overlay = "since"; savePref(); $("#ovsel").value = "since"; legend(); location.hash = "#/map"; setTimeout(recolor, 50) };
+      $("#hmap").onclick = () => { PREF.overlay = "since"; savePref(); $("#ovsel").value = "since"; legend(); timeline(); location.hash = "#/map"; setTimeout(recolor, 50) };
     });
   } else if (rtab === "Provinces and cities") {
     $("#rmeta").textContent = "Local pressure from reports tagged to each place. No expert baseline exists below country level.";
