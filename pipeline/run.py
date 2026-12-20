@@ -437,7 +437,8 @@ def run(args):
         lg = {**legislation.collect(lg_cfg, lg, None, only=retry), "fetched": lg.get("fetched", now), "retried": now}   # timeouts: retry hourly
         save_json(lg_path, lg)
     if lg:
-        log("legislation: " + ", ".join(f"{j['id']} {j['bills']}{'' if j.get('ok', True) else ' (stale: ' + j.get('error', '')[:40] + ')'}" for j in lg["jurisdictions"]))
+        state = lambda j: "" if j.get("ok", True) else " (stale: " + j.get("error", "")[:40] + ")"  # noqa: E731
+        log("legislation: " + ", ".join(f"{j['id']} {j['bills']}{state(j)}" for j in lg["jurisdictions"]))
     if lg:
         internal = ("events_raw", "detail_fetched", "detail", "source_id", "hidden")
         pub_bills = [{k: v for k, v in b.items() if k not in internal} for b in lg.get("bills", []) if not b.get("hidden")]
