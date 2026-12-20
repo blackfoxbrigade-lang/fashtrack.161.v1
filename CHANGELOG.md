@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+* **Country briefs**: every country page has a Brief tab, a printable and citable one-page summary assembled in the
+  browser from published records only: the score and its parts, the reasons for the latest change, reported
+  developments over 7 and 30 days by indicator (with how many were independently corroborated), the most significant
+  reports linked to their evidence pages, the institution watch and other descriptive indicators, and the limits that
+  apply. Print, download (JSON) and citation formats included; shareable at `#/c/<ISO3>/Brief`.
+* **Search finds bills**: the search box also lists tracked bills (number, title, legislature, stage); choosing one
+  opens the legislation page filtered to it.
+* **Releases are automatic** (owner-approved): when CI passes on a new version, the `release` workflow tags it and
+  publishes a GitHub release with the changelog section as notes.
+* The country page's tabs wrap onto a second line instead of running off the edge of the panel.
+
 ## 1.12.0 — 20 Dec 2026
 
 * **Map playback**: a new map layer, "Score on a past day, as published", and a timeline above the map for it and

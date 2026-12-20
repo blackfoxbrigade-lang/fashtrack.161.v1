@@ -175,6 +175,8 @@ function home() {
 let REG = null;    // UN M49 region and sub-region per country (geo/regions.json); grouping and filtering only, never scored
 const regP = () => REG ? Promise.resolve(REG) : j("geo/regions.json").then(o => REG = o && o.countries ? o : { countries: {}, regions: [] }).catch(() => ({ countries: {}, regions: [] }));
 const regOf = id => REG && REG.countries[id];
+const loadCEV = id => CEV[id] ? Promise.resolve(CEV[id]) : j(`data/events/countries/${id}.json` + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : ""))
+  .then(o => CEV[id] = (o && o.events) || []).catch(() => CEV[id] = D.ev.filter(e => e.iso3.includes(id)));
 const CEV = {};    // each country's last 30 days of events (data/events/countries/ISO3.json), loaded when its Events tab opens
 let EXPL = null;   // the full score breakdowns (data/explain.json), loaded on first need and merged into D.c
 function fullExplain() {
@@ -219,7 +221,7 @@ function openCountry(id, tab) {
   <div class="score"><b>${c.score}</b><span class="pill" style="background:${pillBg(c.score)};color:${pillFg(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
   ${allCh ? `<div class="meta chg">Change ${allCh}</div>` : ""}
   <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · <a class="up" href="#/c/${esc(id)}/Explain">evidence</a> · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
-  <div class="tabs" role="tablist">${[["Overview", ""], ["Explain", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
+  <div class="tabs" role="tablist">${[["Overview", ""], ["Brief", ""], ["Explain", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk" role="img" aria-label="${COMP[k]} ${c.components[k]} of 100"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
     const xt = Object.entries(c.indicators_extra || {}).sort((a, b) => b[1] - a[1]), rec = c.recovery || {};
@@ -238,7 +240,12 @@ function openCountry(id, tab) {
   } else if (tab === "Events") {
     const mine = CEV[id] || D.ev.filter(e => e.iso3.includes(id));
     h += `<p class="meta">${CEV[id] ? `${mine.length} ${mine.length === 1 ? "story" : "stories"} in the last 30 days.` : "Latest stories; loading the last 30 days…"} Only headlines and links; each has an evidence page.</p>` + evHtml(mine, 120);
-    if (!CEV[id]) j(`data/events/countries/${id}.json` + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(o => { CEV[id] = (o && o.events) || []; if (FOCUS === id && /loading the last 30 days/.test($("#panel").textContent)) reopen(id, "Events") }).catch(() => { CEV[id] = D.ev.filter(e => e.iso3.includes(id)) });
+    if (!CEV[id]) loadCEV(id).then(() => { if (FOCUS === id && /loading the last 30 days/.test($("#panel").textContent)) reopen(id, "Events") });
+  } else if (tab === "Brief") {
+    if (!CEV[id] || !(c.explain && c.explain.indicators)) {
+      h += `<p class="meta">Preparing the briefing…</p>`;
+      Promise.all([loadCEV(id), fullExplain()]).then(() => { if (FOCUS === id && /Preparing the briefing/.test($("#panel").textContent)) reopen(id, "Brief") });
+    } else h += countryBrief(id, c);
   }
   else h += entList(ents);
   $("#panel").innerHTML = h; $$(".tabs button").forEach(b => b.onclick = () => openCountry(id, b.dataset.t));
@@ -675,12 +682,18 @@ function find(v) {
     .concat((PIDX || []).filter(r => !seen.has(r[0]) && r[2].toLowerCase().startsWith(v)).slice(0, 6).map(r => ({ n: r[2], k: (r[1] === "c" ? "City" : "State / province") + " · " + cname(r[3]), h: placeHref(r[0], r[3]) })));
   const en = D.ent.filter(x => x.name.toLowerCase().includes(v) || (x.aliases || []).some(al => al.toLowerCase() === v)).slice(0, 4).map(x => ({ n: x.name, k: KIND[x.type] + " · " + x.country, h: "#/e/" + x.id }));
   const ev = D.ev.filter(e => e.title.toLowerCase().includes(v)).slice(0, 3).map(e => ({ n: e.title.slice(0, 70), k: "Story", h: "#/news", q: v }));
-  return [...a, ...pl, ...en, ...ev];
+  const bl = (BIDX || []).filter(b => b.s.includes(v)).slice(0, 3).map(b => ({ n: b.n.slice(0, 70), k: "Bill · " + b.j + " · " + b.st, h: b.h }));
+  return [...a, ...pl, ...en, ...ev, ...bl];
 }
 function draw() { const r = $("#res"); r.style.display = hits.length ? "block" : "none"; $("#q").setAttribute("aria-expanded", String(hits.length > 0)); r.innerHTML = hits.map((h, i) => `<button role="option" aria-selected="${i === sel}" class="${i === sel ? "on" : ""}" data-i="${i}"><span>${esc(h.n)}</span><span class="meta">${esc(h.k)}</span></button>`).join(""); $$("#res button").forEach(b => b.onclick = () => choose(+b.dataset.i)) }
 function choose(i) { const h = hits[i]; if (!h) return; if (h.q) { nq = h.q } $("#q").value = ""; hits = []; draw(); if (location.hash === h.h) route(); else location.hash = h.h }
-let PIDX = null;
-$("#q").oninput = e => { if (!PIDX) { PIDX = []; j("geo/places/_index.json").then(x => { PIDX = x.rows; hits = find($("#q").value); draw() }).catch(() => { }) } hits = find(e.target.value); sel = -1; draw() };
+let PIDX = null, BIDX = null;   // place index and tracked bills, loaded on the first keystroke
+const BJ = { "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec", "CA-MB": "Manitoba", "CA-SK": "Saskatchewan", "CA-NB": "New Brunswick", "CA-NU": "Nunavut", "CA-NS": "Nova Scotia", "CA-NL": "Newfoundland and Labrador" };
+$("#q").oninput = e => { if (!PIDX) { PIDX = []; j("geo/places/_index.json").then(x => { PIDX = x.rows; hits = find($("#q").value); draw() }).catch(() => { }) }
+  if (!BIDX) { BIDX = []; j("data/legislation.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(x => { const st = x.stages || {};
+    BIDX = (x.bills || []).map(b => ({ n: `${b.number}: ${b.title}`, s: `${b.number} ${b.title}`.toLowerCase(), j: BJ[b.jurisdiction] || b.jurisdiction, st: (st[b.stage] || b.stage || "").split(" (")[0],
+      h: "#/legislation/" + encodeURIComponent(`in:${b.jurisdiction} ${b.title.replace(/["()]/g, " ").replace(/\s+/g, " ").trim()}`) }));
+    hits = find($("#q").value); draw() }).catch(() => { }) } hits = find(e.target.value); sel = -1; draw() };
 $("#q").onkeydown = e => { if (e.key === "ArrowDown") { sel = Math.min(hits.length - 1, sel + 1); draw(); e.preventDefault() } else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); draw(); e.preventDefault() } else if (e.key === "Enter" && hits.length) choose(Math.max(0, sel)); else if (e.key === "Escape") { hits = []; draw() } };
 document.addEventListener("click", e => { if (!e.target.closest(".sw")) { hits = []; draw() } });
 

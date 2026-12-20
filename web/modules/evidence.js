@@ -98,6 +98,36 @@ async function brPage() {
   <p class="meta">${esc(b.note)}</p><p class="noprint"><button type="button" class="share" style="position:static" id="brdl">Download (JSON)</button> <button type="button" class="share" style="position:static" id="brpr">Print</button></p>${citeHtml("Daily briefing, " + b.date, location.href.split("#")[0] + "#/briefing/" + b.date, "brief-" + b.date)}`;
   $("#brdl").onclick = () => dlJson(b, `wwam-briefing-${b.date}.json`); $("#brpr").onclick = () => window.print();
 }
+/* country brief: one printable, citable page per country, assembled in the browser from published records only
+   (score, its breakdown and limits, the last 30 days of stories, descriptive indicators). No sentence is generated. */
+function countryBrief(id, c) {
+  const x = c.explain || {}, ev = CEV[id] || [], now = Date.now() / 1000, name = cname(id);
+  const dev = l => l.filter(e => COMP[e.type] && !e.recovery), wk = ev.filter(e => e.ts >= now - 7 * 86400);
+  const cnt = l => { const o = {}; dev(l).forEach(e => o[e.type] = (o[e.type] || 0) + 1); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(COMP[k])} ${n}`).join(", ") || "none" };
+  const cor = l => dev(l).filter(e => e.evidence === "corroborated").length, rec = ev.filter(e => e.recovery);
+  const top = dev(ev).sort((a, b) => (b.evidence === "corroborated") - (a.evidence === "corroborated") || b.sev * b.n_src - a.sev * a.n_src || b.ts - a.ts).slice(0, 6);
+  const cov = ((D.cov && D.cov.countries && D.cov.countries[id]) || {}).confidence || "none", day = new Date((REL.cur && REL.cur.generated) || Date.now()).toISOString().slice(0, 10);
+  const ind = Object.entries(x.indicators || {}).sort((a, b) => b[1].score - a[1].score);
+  const inst = Object.entries(c.institutions || {}), tags = Object.entries(c.indicators_extra || {}).sort((a, b) => b[1] - a[1]);
+  const story = e => `<li><a href="#/ev/${esc(e.id)}" class="up">${esc(e.title)}</a> <span class="meta">${esc(new Date(e.ts * 1000).toISOString().slice(0, 10))} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""} · ${esc(EVS[e.evidence] || e.evidence || "")}</span></li>`;
+  return `<div class="cbrief"><h3>${esc(name)}: briefing, ${esc(day)}</h3>
+  <p class="meta">Assembled from WWAM's published records (release <code>${esc(REL.cur ? REL.cur.release_id : "unknown")}</code>, methodology ${esc(x.methodology_version || "")}). Every count below comes from the data; nothing is written by a model. Headlines link to their evidence pages and publishers.</p>
+  <p><b>Risk score ${c.score} (${esc(lab(c.score))})</b>: ${c.has_baseline ? `structural baseline ${c.baseline} from expert data (${esc(x.baseline_source || "V-Dem")})` : `no expert baseline, so it starts from a neutral prior of ${c.baseline}`}, plus ${c.adjustment} points from recent events. ${chg(c) ? "Change: " + esc(chgTxt(c)) + "." : "Not enough comparable history yet for a change figure."}</p>
+  ${ind.length ? `<p class="meta">By indicator (score, events counted in 30 days): ${ind.map(([k, v]) => `${esc(COMP[k] || k)} ${v.score} (${v.events})`).join(" · ")}.</p>` : ""}
+  ${(x.reasons || []).length ? `<h4>Why it changed since the previous day</h4><ul>${x.reasons.slice(0, 4).map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
+  <h4>Reported developments</h4><p>Last 7 days: ${dev(wk).length} (${cor(wk)} independently corroborated); by indicator: ${cnt(wk)}.<br>Last 30 days: ${dev(ev).length} (${cor(ev)} corroborated); by indicator: ${cnt(ev)}. Recovery stories: ${rec.length}.</p>
+  ${top.length ? `<h4>Most significant reports, 30 days</h4><ul>${top.map(story).join("")}</ul>` : `<p class="meta">No reports in the last 30 days.</p>`}
+  ${inst.length ? `<h4>Institution watch (experimental)</h4><p>${inst.map(([k, n]) => `${esc(INST[k] || k)} ${n}`).join(", ")}: reports of actions against these institutions in 30 days. Descriptive; not a finding that any action was improper.</p>` : ""}
+  ${tags.length ? `<p class="meta">Other descriptive indicators, 30 days: ${tags.map(([k, n]) => `${esc(XTAG[k] || k)} ${n}`).join(", ")}.</p>` : ""}
+  <h4>Limits</h4><ul>${(x.limits || []).map(l => `<li>${esc(l)}</li>`).join("")}<li>Reporting coverage reaching WWAM: ${esc(cov)}. Few reports are not evidence that nothing is happening.</li></ul>
+  <p class="noprint"><button type="button" class="share" style="position:static" id="cbpr">Print</button> <button type="button" class="share" style="position:static" id="cbdl">Download (JSON)</button></p>
+  ${citeHtml(`${name}: country briefing, ${day}`, location.href.split("#")[0] + "#/c/" + id + "/Brief", "cb-" + id)}</div>`;
+}
+document.addEventListener("click", e => {
+  if (e.target.id === "cbpr") window.print();
+  if (e.target.id === "cbdl" && FOCUS && D.c[FOCUS]) { const c = D.c[FOCUS]; dlJson({ country: FOCUS, name: cname(FOCUS), release: REL.cur && REL.cur.release_id, score: c.score, baseline: c.baseline, adjustment: c.adjustment, changes: c.changes, explain: c.explain, institutions: c.institutions || {}, indicators_extra: c.indicators_extra || {}, recovery: c.recovery, events_30d: CEV[FOCUS] || [] }, `wwam-brief-${FOCUS}.json`) }
+});
+
 const noHist = () => { try { return localStorage.getItem("wwam.nohist") === "1" } catch (e) { return true } };
 const VISIT = (() => { try { return noHist() ? null : JSON.parse(localStorage.getItem("wwam.visit") || "null") } catch (e) { return null } })();
 function saveVisit(force) {

@@ -60,6 +60,8 @@ async function release(page, mods) {
   ok(/How this score is built/.test(t) && /Methodology/.test(t) && /Indicator/.test(t), "Explain tab shows the score breakdown");
   await hash("#/c/PAK/Events"); await pg.waitForFunction(() => /in the last 30 days/.test(document.querySelector("#panel").textContent), null, { timeout: 5000 }).catch(() => null);
   ok(/stor(y|ies) in the last 30 days/.test(await txt("#panel")) && (await pg.locator("#panel .ev").count()) >= 1, "a country's Events tab loads its last 30 days of stories");
+  await hash("#/c/PAK/Brief"); await pg.waitForFunction(() => /briefing, \d{4}-/.test(document.querySelector("#panel").textContent), null, { timeout: 6000 }).catch(() => null);
+  { const t = await txt("#panel"); ok(/Pakistan: briefing, \d{4}-\d{2}-\d{2}/.test(t) && /Risk score \d+/.test(t) && /Last 30 days: \d+ \(\d+ corroborated\)/.test(t) && /Most significant reports/.test(t) && /Institution watch/.test(t) && /Limits/.test(t) && /Cite this/i.test(t) && (await pg.locator("#panel .cbrief a[href^='#/ev/']").count()) >= 1, "country brief: score, developments, top reports linked to evidence, limits and citation"); }
   await hash("#/c/PAK/Explain"); await pg.waitForFunction(() => /How this score is built/.test(document.querySelector("#panel").textContent), null, { timeout: 5000 }).catch(() => null);
   ok(/How this score is built/.test(await txt("#panel")) && /aria-selected="true"[^>]*>Explain|Explain/.test(await pg.locator('.tabs button[aria-selected="true"]').innerText()), "a #/c/ISO3/Explain link opens the Explain tab");
   ok(/Evidence behind this score/.test(t) && /Source diversity/.test(t) && /not blended into one confidence figure/.test(t), "Explain tab shows separately measured evidence dimensions");
@@ -263,6 +265,10 @@ async function release(page, mods) {
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Ontario/.test(lt) && /Procedural record: closure, time allocation/.test(lt) && /Steps \(3\)/.test(lt) && /Legislative Assembly of Ontario/.test(await txt("#lgstat")), "Ontario bills show the procedural record and their steps");
     ok(/Bill 997/.test(lt) && /Alberta/.test(lt) && /First reading to Royal Assent: 1 day/.test(lt) && /Comes into force: on October 28, 2026/.test(lt), "Alberta bills show days to Royal Assent and coming into force"); }
+  await hash("#/map"); await pg.fill("#q", "streets"); await pg.waitForTimeout(800);
+  ok(/Bill 998: Example Streets Act/.test(await txt("#res")) && /Bill · Ontario/.test(await txt("#res")), "global search finds tracked bills");
+  await pg.click('#res button:has-text("Bill 998")'); await pg.waitForTimeout(900);
+  { const lt = await txt("#lgt"); ok(/#\/legislation\//.test(pg.url()) && /Bill 998/.test(lt) && !/Bill 997/.test(lt), "a bill search result opens the legislation page filtered to it"); }
   await hash("#/legislation/in%3Aontario"); await pg.waitForTimeout(600);
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && !/Bill 997/.test(lt) && !/C-999/.test(lt) && (await pg.inputValue("#lgq")) === "in:ontario", "legislation search in: (shared link restores it)"); }
   await pg.fill("#lgq", "stage:enacted"); await pg.waitForTimeout(600);
