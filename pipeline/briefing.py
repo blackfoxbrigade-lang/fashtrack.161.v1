@@ -120,6 +120,36 @@ def weekly(scores, events, now, n_days=7):
             "caution": "More reports can mean more coverage rather than more events; see each country's reporting coverage."}
 
 
+def monthly(today, scores, events, first_snap, fingerprint, top=8):
+    """Month to date, from the stored events (all of them, not only the briefings' top items) and the month's first
+    archived snapshot. Deterministic counts only; score changes are given only when the methodology is the same."""
+    start = datetime(today.year, today.month, 1, tzinfo=UTC).timestamp()
+    ind = [e for e in events if e["ts"] >= start and e["type"] in IND and not e.get("recovery") and e.get("publish", True)]
+    rec = [e for e in events if e["ts"] >= start and e.get("recovery") and e.get("publish", True)]
+    by_c, by_i = {}, {}
+    for e in ind:
+        by_i[e["type"]] = by_i.get(e["type"], 0) + 1
+        for c in e["iso3"]:
+            by_c[c] = by_c.get(c, 0) + 1
+    out = {"month": today.isoformat()[:7], "through": today.isoformat(), "developments": len(ind),
+           "corroborated": sum(1 for e in ind if e.get("evidence") == "corroborated" or len(e.get("domains") or []) > 1),
+           "recovery": len(rec), "countries": len(by_c), "by_indicator": {LABEL[k]: v for k, v in sorted(by_i.items(), key=lambda x: -x[1])},
+           "most_reported_countries": [{"iso3": c, "name": NAMES.get(c, c), "developments": n}
+                                       for c, n in sorted(by_c.items(), key=lambda x: (-x[1], x[0]))[:top]],
+           "score_changes": [], "since": None, "score_note": None}
+    if not first_snap:
+        out["score_note"] = "Score changes this month appear once an earlier day of the month is archived."
+    elif first_snap.get("methodology_fingerprint") != fingerprint:
+        out["score_note"] = f"The methodology changed since {first_snap['date']}, so scores this month are not compared."
+    else:
+        i_s = (first_snap.get("columns") or COLS).index("score")
+        ch = [(c, s["score"] - first_snap["countries"][c][i_s]) for c, s in scores.items() if c in (first_snap.get("countries") or {})]
+        out["since"] = first_snap["date"]
+        moved = sorted((x for x in ch if x[1]), key=lambda x: (-abs(x[1]), x[0]))[:top]
+        out["score_changes"] = [{"iso3": c, "name": NAMES.get(c, c), "change": d} for c, d in moved]
+    return out
+
+
 def save(d, brief):
     os.makedirs(d, exist_ok=True)
     mo = brief["date"][:7]

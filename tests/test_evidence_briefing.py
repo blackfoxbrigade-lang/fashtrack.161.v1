@@ -124,6 +124,17 @@ class BriefingTest(unittest.TestCase):
         self.assertEqual((asia["developments"], asia["moved"], asia["countries_scored"]), (0, 0, 1))
         self.assertEqual(self.build()["regions"], [])                                # no regions file: section left empty
 
+    def test_monthly_counts_all_stored_events_and_compares_like_with_like(self):
+        today = date.fromtimestamp(NOW)
+        first = {"date": today.replace(day=1).isoformat(), "methodology_fingerprint": "fp", "columns": archive.COLS,
+                 "countries": {"TUN": [55 if c == "score" else 0 for c in archive.COLS]}}
+        old = {**ev(24 * 400), "evidence": "single_report"}                       # far older than this month
+        m = briefing.monthly(today, self.scores, self.events + [old], first, "fp")
+        self.assertEqual((m["developments"], m["corroborated"], m["recovery"], m["countries"]), (3, 1, 1, 1))
+        self.assertEqual(m["score_changes"], [{"iso3": "TUN", "name": "Tunisia", "change": 9}])
+        self.assertIn("methodology changed", briefing.monthly(today, self.scores, self.events, first, "other")["score_note"])
+        self.assertEqual(briefing.monthly(today, self.scores, self.events, None, "fp")["score_changes"], [])
+
     def test_regions_file(self):
         with open(os.path.join(os.path.dirname(__file__), "..", "web", "geo", "regions.json"), encoding="utf-8") as f:
             d = json.load(f)

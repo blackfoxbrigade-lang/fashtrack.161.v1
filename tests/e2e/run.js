@@ -245,6 +245,7 @@ async function release(page, mods) {
   await hash("#/briefing"); await pg.waitForTimeout(500); const bt = await txt("#briefing");
   ok(/The last 7 days/.test(bt) && /independently corroborated/.test(bt), "briefing includes the seven-day summary");
   ok(/By region/.test(bt) && /Asia/.test(bt) && /Oceania/.test(bt), "briefing has the by-region section");
+  ok(/This month so far/.test(bt) && /developments in \d+ countries/.test(bt), "briefing has the month-to-date section");
   ok(await pg.locator("#briefing").isVisible() && /New developments, last 24 hours/.test(bt) && /Reporting gaps/.test(bt) && /No sentence is written by a model/.test(bt) && (await pg.locator("#brbody .ev").count()) >= 1, "daily briefing page renders from structured records");
   // since your last visit (stored only in this browser)
   await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => localStorage.setItem("wwam.visit", JSON.stringify({ at: Math.floor(Date.now() / 1000) - 7 * 86400, s: Object.fromEntries(Object.entries(j.countries).map(([k, v]) => [k, v.score - 4])) }))));
@@ -262,6 +263,11 @@ async function release(page, mods) {
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Ontario/.test(lt) && /Procedural record: closure, time allocation/.test(lt) && /Steps \(3\)/.test(lt) && /Legislative Assembly of Ontario/.test(await txt("#lgstat")), "Ontario bills show the procedural record and their steps");
     ok(/Bill 997/.test(lt) && /Alberta/.test(lt) && /First reading to Royal Assent: 1 day/.test(lt) && /Comes into force: on October 28, 2026/.test(lt), "Alberta bills show days to Royal Assent and coming into force"); }
+  await hash("#/legislation/in%3Aontario"); await pg.waitForTimeout(600);
+  { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && !/Bill 997/.test(lt) && !/C-999/.test(lt) && (await pg.inputValue("#lgq")) === "in:ontario", "legislation search in: (shared link restores it)"); }
+  await pg.fill("#lgq", "stage:enacted"); await pg.waitForTimeout(600);
+  { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Bill 997/.test(lt) && !/C-999/.test(lt) && /#\/legislation\/stage%3Aenacted/.test(pg.url()), "legislation search stage: and the address updates"); }
+  await pg.fill("#lgq", ""); await pg.waitForTimeout(500);
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");

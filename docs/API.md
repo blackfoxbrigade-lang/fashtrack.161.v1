@@ -168,6 +168,9 @@ changed), `recovery`, `legislation` (steps since yesterday), `corrections` (last
 same day replace it. Permanent page: `#/briefing/YYYY-MM-DD`. Since 1.11.0 `regions` gives the last 24 hours by UN M49
 region: `developments`, `corroborated`, `countries_with_developments`, `recovery`, `moved` (2 points or more),
 `largest_moves` and `top_developments` (up to 3 each); an event naming countries in two regions counts in both.
+Since 1.12.0 `month` gives the month to date (`month`, `through`, `developments`, `corroborated`, `recovery`,
+`countries`, `by_indicator`, `most_reported_countries`, and `score_changes` since the month's first archived day when
+the methodology is unchanged, else `score_note`), counted from every stored event; `week` is counted the same way.
 
 ## `data/places.json`
 

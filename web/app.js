@@ -123,6 +123,7 @@ function socialBlock() {
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
 const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", review: "review" };
 function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
+let LGQ = null;      // legislation search from the URL, read by lgPage in modules/views.js
 const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage" };   // in modules/views.js
 function lazyView(v) {
   const run = () => { if (!$("#" + v).hidden) window[LAZY[v]]() };
@@ -140,6 +141,7 @@ function route() {
   if (a === "e" && ENT[b]) return openEntity(b);
   if (a === "ev" && r[0]) return /^\d{4}-\d{2}$/.test(r[0]) ? openEvent(r[1], r[0]) : openEvent(r[0]);
   if (a === "news" && r.length) nq = b;
+  if (a === "legislation") LGQ = r.length ? b : null;
   if (a === "briefing") BRD = /^\d{4}-\d{2}-\d{2}$/.test(r[0] || "") ? r[0] : null;
   if (a === "compare" && r[0]) CMP = [...new Set(decodeURIComponent(r[0]).split(",").filter(c => /^[A-Z]{3}$/.test(c)))].slice(0, 5);
   if (VIEWS[a] && a !== "map") return go(VIEWS[a]);

@@ -96,6 +96,68 @@
      }
     }
    }
+  },
+  "month": {
+   "type": "object",
+   "description": "Month to date (since 1.12.0), from all stored events",
+   "required": [
+    "month",
+    "through",
+    "developments",
+    "corroborated",
+    "recovery",
+    "countries",
+    "by_indicator",
+    "most_reported_countries",
+    "score_changes"
+   ],
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}$"
+    },
+    "through": {
+     "type": "string",
+     "format": "date"
+    },
+    "developments": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "corroborated": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "recovery": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "countries": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "by_indicator": {
+     "type": "object"
+    },
+    "most_reported_countries": {
+     "type": "array"
+    },
+    "score_changes": {
+     "type": "array"
+    },
+    "since": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "score_note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
   }
  },
  "required": [

@@ -60,6 +60,13 @@ def previous(d, today, max_back=45):
     return None
 
 
+def first_of_month(d, today):
+    """The earliest snapshot of today's month from before today, or None."""
+    days = _load(d, today.isoformat()[:7])["days"]
+    early = sorted(k for k in days if k < today.isoformat())
+    return days[early[0]] if early else None
+
+
 def index(d):
     """Summary of available months for the public archive listing."""
     months = []

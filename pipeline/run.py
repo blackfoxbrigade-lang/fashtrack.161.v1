@@ -508,7 +508,11 @@ def run(args):
     brief = briefing.build(today, gen, rel["release_id"], scores, events_out, prev_snap, versions, now,
                            load_json(os.path.join(out, "legislation.json"), {}), corr, health, cov, st.history,
                            regions=regions)
-    brief["week"] = briefing.weekly(scores, events_out, now)
+    # the weekly and monthly summaries count every stored event, not only the 600 newest in events.json
+    stored = [{**e, "n_src": len(e.get("domains") or [1]), "evidence": evidence.status(e)} for e in st.events
+              if e.get("publish", True) and e["type"] not in ("drop", "unreviewed", "candidate")]
+    brief["week"] = briefing.weekly(scores, stored, now)
+    brief["month"] = briefing.monthly(today, scores, stored, archive.first_of_month(arch_dir, today), versions.get("methodology_fingerprint"))
     briefing.save(os.path.join(arch_dir, "briefings"), brief)
     save_json(os.path.join(out, "briefing.json"), brief)
     for rel_path in [f"events/{x}" for x in ev_months] + [f"briefings/{mo}.json" for mo in briefing.months(os.path.join(arch_dir, "briefings"))]:

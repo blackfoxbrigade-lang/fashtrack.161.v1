@@ -6,6 +6,14 @@
   for "Change since a past day": a slider over the archived days and a Play button that steps through them in order
   (slower with reduced motion). Each day shows exactly what was published that day; days without a snapshot are
   skipped, never filled in, and a day scored with an earlier methodology is labelled as such.
+* **Monthly briefing**: the briefing has a "This month so far" section (developments, corroboration, recovery, by
+  indicator, most reported countries, and score changes since the month's first archived day when the methodology is
+  the same).
+* **Legislation search**: `stage:` (e.g. `stage:enacted`), `in:` (a legislature, e.g. `in:ontario`, `in:NS`), `after:`
+  and `before:` (date of the latest step), and the search is kept in the address (`#/legislation/<search>`) so it can
+  be shared.
+* Fixed: the briefing's seven-day summary counted only the 600 newest published stories (about two days); it now
+  counts every stored event of the week.
 * **External comparison with Freedom House** (validity check, never an input): once a week WWAM ranks its country
   scores against Freedom House's latest Freedom in the World scores (political rights plus civil liberties, read from
   Our World in Data's copy and kept only in memory) and publishes only the statistics, on the Data page and in
