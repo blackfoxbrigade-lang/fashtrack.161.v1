@@ -12,6 +12,9 @@
   metadata is used, with credit.
 * Fixed: links that name a country tab (`#/c/RUS/Explain`, used by the "evidence" link and citations) opened the map
   instead of the country's Explain tab.
+* Fixed: after a deploy, browsers could keep running the previous app.js for up to 10 minutes (GitHub Pages caching)
+  alongside new data. Script URLs now carry a hash of their content (`app.js?v=…`), stamped at deploy and in the test
+  build, so a page always loads the scripts that match it.
 * Probed and not added: Yukon's site answers automated requests with a bot challenge (not worked around); the
   Northwest Territories' page failed to load from GitHub's runners; Nova Scotia's bill page moved; Prince Edward
   Island offers only a search form; Newfoundland and Labrador's progress table is not in the page. Each needs another

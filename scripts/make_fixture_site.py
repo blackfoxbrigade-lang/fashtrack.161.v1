@@ -33,6 +33,9 @@ def main(site):
              for k, (t, n) in enumerate(HEADLINES) for i in range(n)]
     shutil.rmtree(site, ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, "web"), site)
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    from stamp_assets import stamp
+    stamp(site)                     # tests run the same versioned script URLs as production
     with tempfile.TemporaryDirectory() as d:
         json.dump(items, open(os.path.join(d, "items.json"), "w"))
         # a fictional bill, so the legislation page can be tested offline

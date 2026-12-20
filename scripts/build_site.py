@@ -2,6 +2,8 @@
 import os
 import shutil
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -9,6 +11,9 @@ dist = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist"
 dist.mkdir(parents=True, exist_ok=True)
 shutil.copytree(root / "web", dist, dirs_exist_ok=True)
 (dist / ".nojekyll").write_text("")
+from stamp_assets import stamp  # noqa: E402
+
+stamp(dist)
 site = os.environ.get("SITE_URL", "").rstrip("/")
 (dist / "robots.txt").write_text("User-agent: *\nAllow: /\n" + (f"Sitemap: {site}/sitemap.xml\n" if site else ""))
 if site:
