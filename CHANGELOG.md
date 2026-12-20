@@ -2,6 +2,20 @@
 
 ## 1.11.0 — 20 Dec 2026
 
+* **Nova Scotia and Newfoundland and Labrador legislatures** (tenth and eleventh). Nova Scotia: the session's
+  status table (type, status, last activity, sponsor's party), with stage dates from each bill's status page,
+  fetched only when its status changes, at most 8 per run and 10 seconds apart as the site's robots.txt asks;
+  non-commercial reproduction permitted. Newfoundland and Labrador: the current session's Progress of Bills table
+  (every stage date, whether amended, statute chapter), found from the Bills index; excerpts may be cited for research
+  and review with credit, and the printed version remains the official one. The Northwest Territories' site refused
+  automated requests (403) and is left alone; Prince Edward Island offers only a search webform, which WWAM does not
+  submit automatically.
+* Subject rules made stricter where they matched the wrong thing: "House of Assembly" is not protest and assembly;
+  emergency departments, emergency care, emergency health and ambulance services and "911" are not emergency powers;
+  "accessible child care" is not an equality subject (accessibility and disability laws still are); "cross-border"
+  is not border security. Added 2SLGBTQ+/LGBT and sexual orientation to equality and minority rights. None of the 176
+  bills already tracked changed category. Loan acts (borrowing authority) join supply bills as money bills excluded
+  from "fast passage".
 * **Regions** (UN M49, five regions and their sub-regions): the daily briefing has a by-region table (developments,
   corroborated, countries, score moves, most reported); rankings can be filtered by region; news search takes
   `region:Africa` or `region:"Western Asia"`; each country page names its sub-region; `countries.csv` gains `region`

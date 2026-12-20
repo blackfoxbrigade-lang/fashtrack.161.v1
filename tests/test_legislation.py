@@ -226,7 +226,7 @@ class QuebecTest(unittest.TestCase):
         self.assertFalse(d["exceptional"])
         detail_page = QC_HTML.replace("Étude détaillée en commission", "Adoption")
         with mock.patch.object(L, "http_get", side_effect=lambda url, **k: detail_page if "projets-loi-" in url else
-                               open(os.path.join(os.path.dirname(__file__), "fixtures", "qc_bill_2_44_1.html"), encoding="utf-8").read()), mock.patch("time.sleep"):
+                               _fx("qc_bill_2_44_1.html").decode("utf-8")), mock.patch("time.sleep"):
             out = {b["number"]: b for b in L.quebec({})}
         self.assertEqual((out["Bill 7"]["days_to_assent"], out["Bill 7"]["dates"]["royal_assent"]), (7, "2026-12-11"))
 
@@ -300,3 +300,76 @@ class AtlanticNorthTest(unittest.TestCase):
         self.assertEqual(b["title"], "An Act to Amend the Access to Information and Protection of Privacy Act")
         self.assertEqual(b["url"], "https://assembly.nu.ca/sites/default/files/b7.pdf")
 
+
+
+def _fx(name):
+    with open(os.path.join(os.path.dirname(__file__), "fixtures", name), "rb") as f:
+        return f.read()
+
+
+class NovaScotiaNewfoundlandTest(unittest.TestCase):
+    def test_nova_scotia_status_table_and_detail(self):
+        session, bill, calls = _fx("ns_session.html"), _fx("ns_bill.html"), []
+
+        def get(url, **k):
+            calls.append(url)
+            return session if url.endswith("assembly-65-session-1") else bill
+        with mock.patch.object(L, "http_get", side_effect=get), mock.patch("time.sleep") as slept:
+            out = L.nova_scotia({"session": "assembly-65-session-1", "max_details": 10, "pause_seconds": 10})
+        vis = {b["number"]: b for b in out if not b.get("hidden")}
+        self.assertEqual(set(vis), {"Bill 150", "Bill 133", "Bill 240"})         # privacy, media and equality titles; others kept hidden
+        self.assertEqual(vis["Bill 240"]["categories"], ["minority_rights"])
+        foi = vis["Bill 150"]
+        self.assertEqual((foi["stage"], foi["status"], foi["latest"], foi["dates"]["royal_assent"]), ("enacted", "Royal Assent", "2025-10-03", "2025-10-03"))
+        self.assertEqual(sorted(foi["categories"]), ["information", "surveillance_privacy"])
+        self.assertEqual((vis["Bill 133"]["stage"], vis["Bill 133"]["type"], vis["Bill 133"]["party"]), ("introduced", "Private Member's Bill", "Liberal"))
+        # detail pages: the three matching bills and the non-matching bill with Royal Assent (needed for fast passage); 10 s apart
+        self.assertEqual(len(calls), 5)
+        self.assertTrue(all(c.args == (10,) for c in slept.call_args_list) and slept.call_count == 3)
+        self.assertEqual(L.ns_detail(bill.decode())["introduced"], "2025-09-24")
+        self.assertEqual(L.ns_detail(bill.decode())["sponsor"], "Derek Mombourquette, Sydney–Membertou")
+        # an unchanged status is not refetched on the next run
+        calls.clear()
+        with mock.patch.object(L, "http_get", side_effect=get), mock.patch("time.sleep"):
+            L.nova_scotia({"session": "assembly-65-session-1", "max_details": 10}, None, out)
+        self.assertEqual(len(calls), 1)
+
+    def test_nova_scotia_fast_passage_from_detail(self):
+        session = _fx("ns_session.html")
+        fast = (b'<h1>Financial Measures (2025) Act - Bill 68</h1><p>Introduced by Honourable A Minister, Somewhere</p>'
+                b'<table class="views-table bill-metadata-table"><tbody><tr class="odd"><td>First Reading</td><td>March 24, 2025 - x</td></tr>'
+                b'<tr class="even"><td>Third Reading</td><td>March 25, 2025</td></tr><tr class="odd"><td>Royal Assent</td><td>March 26, 2025</td></tr></tbody></table>')
+        with mock.patch.object(L, "http_get", side_effect=lambda u, **k: session if u.endswith("session-1") else fast), mock.patch("time.sleep"):
+            out = {b["number"]: b for b in L.nova_scotia({"session": "assembly-65-session-1"})}
+        fm = out["Bill 68"]                                                     # synthetic stage dates in the real layout
+        self.assertEqual((fm["days_to_assent"], fm["categories"], fm.get("hidden")), (2, ["fast_passage"], None))
+
+    def test_newfoundland_progress_table(self):
+        page = _fx("nl_session.html")
+        idx = b'<a href="ga50session2/">50-2</a> <a href="ga51session1/">51-1</a> <a href="ga49session3/">49-3</a>'
+        urls = []
+
+        def get(url, **k):
+            urls.append(url)
+            return idx if url.endswith("/Bills/") else page
+        with mock.patch.object(L, "http_get", side_effect=get):
+            out = {b["number"]: b for b in L.newfoundland({})}
+        self.assertEqual(urls[1], "https://www.assembly.nl.ca/HouseBusiness/Bills/ga51session1/")
+        self.assertEqual(set(out), {"Bill 1", "Bill 20", "Bill 21"})            # supply and loan acts are not listed
+        da = out["Bill 1"]
+        self.assertEqual((da["stage"], da["dates"]["introduced"], da["dates"]["passed_house"], da["dates"]["royal_assent"]),
+                         ("enacted", "2026-03-02", "2026-03-19", "2026-04-20"))
+        self.assertEqual((da["chapter"], da["amended"], da["categories"], da["as_of"]), ("SNL 2026 c.D-24.1", True, ["minority_rights"], "2026-11-26"))
+        self.assertEqual(da["url"], "https://www.assembly.nl.ca/HouseBusiness/Bills/ga51session1/bill2601.htm")
+        self.assertEqual((out["Bill 20"]["days_to_assent"], out["Bill 20"]["categories"]), (2, ["fast_passage"]))   # synthetic row
+        el = out["Bill 21"]
+        self.assertEqual((el["stage"], el["categories"], [e["stage"] for e in el["events"]]), ("introduced", ["elections"], ["First Reading"]))
+
+    def test_subject_rules_exclude_common_false_matches(self):
+        self.assertEqual(L.categories("House of Assembly Act (amended)"), [])
+        self.assertEqual(L.categories("Emergency Department Accountability Act"), ["oversight"])
+        self.assertEqual(L.categories("Emergency Management Act (amended)"), ["emergency_powers"])
+        self.assertEqual(L.categories("Affordable and Accessible Child Care Act"), [])
+        self.assertEqual(L.categories("Accessible Alberta Act"), ["minority_rights"])
+        self.assertEqual(L.categories("Cross-border Emergency Ambulance Services Strategy Act"), [])
+        self.assertFalse(L.fast("Loan Act, 2026", 0))

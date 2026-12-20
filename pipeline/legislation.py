@@ -10,15 +10,15 @@ import re
 from .util import NotModified, http_get, log
 
 CATEGORIES = {
-    "emergency_powers": ("Emergency powers", r"emergenc\w*|martial|war measures"),
+    "emergency_powers": ("Emergency powers", r"emergenc\w*\b(?!\s+(?:department|care|room|health|medical|ambulance|\"?911))|martial|war measures"),
     "surveillance_privacy": ("Surveillance and privacy", r"privacy|surveillance|lawful access|interception|personal information|data protection|biometric|cyber ?security"),
-    "assembly_protest": ("Protest and assembly", r"protest\w*|(?<!national )(?<!legislative )(?<!general )assembl\w*|demonstrat\w*|blockade\w*|critical infrastructure|picket\w*"),
+    "assembly_protest": ("Protest and assembly", r"protest\w*|(?<!national )(?<!legislative )(?<!general )(?<!house of )assembl\w*|demonstrat\w*|blockade\w*|critical infrastructure|picket\w*"),
     "elections": ("Elections and democratic process", r"elections?\b|electoral|electors?\b|referend\w*|voting|ballots?\b|political financing|third.party advertising"),
     "courts_justice": ("Courts and judicial independence", r"judges? act|judicial|supreme court|federal courts?|charter of rights|notwithstanding|constitution"),
-    "policing_security": ("Policing, national security and borders", r"police|rcmp|csis|security intelligence|national security|border|foreign interference|terroris\w*|peace officers?"),
+    "policing_security": ("Policing, national security and borders", r"police|rcmp|csis|security intelligence|national security|(?<!cross-)border|foreign interference|terroris\w*|peace officers?"),
     "information": ("Access to information and media", r"access to information|freedom of information|broadcast\w*|online news|online harms|media|journalis\w*|telecommunications"),
     "labour": ("Labour rights", r"labou?r code|strike\w*|lock.?out|collective bargaining|back.to.work|unions?|employment equity"),
-    "minority_rights": ("Equality and minority rights", r"human rights|discrimin\w*|hate|indian act|indigenous|first nations|inuit|métis|metis|official languages|gender|equality|accessib\w*|anti.racism"),
+    "minority_rights": ("Equality and minority rights", r"human rights|discrimin\w*|hate|indian act|indigenous|first nations|inuit|métis|metis|official languages|gender|equality|accessib\w*\b(?!\s+(?:child|health|housing|transit|care))|disabilit\w*|2slgbt\w*|lgbt\w*|sexual orientation|anti.racism"),
     "immigration_citizenship": ("Immigration and citizenship", r"citizenship|immigra\w*|refugee\w*|asylum|deport\w*"),
     "expedited_procedure": ("Debate limited by time allocation or closure (procedural record)", r"(?!x)x"),
     "fast_passage": ("All stages to Royal Assent within 3 days (official dates)", r"(?!x)x"),
@@ -310,7 +310,7 @@ def british_columbia(cfg, cache=None):
     return out
 
 
-_SUPPLY = re.compile(r"\b(?:supply|appropriations?|interim supply|main estimates|supplementary estimates)\b", re.I)
+_SUPPLY = re.compile(r"\b(?:supply|appropriations?|interim supply|main estimates|supplementary estimates|loan act)\b", re.I)   # money bills
 
 
 def fast(title, days):
@@ -592,6 +592,148 @@ def nunavut(cfg, cache=None):
     return out
 
 
+NS_STAGE = {"1": "introduced", "2": "second_reading", "PB": "committee", "LA": "committee", "PL": "committee", "WH": "committee",
+            "3": "passed", "RA": "enacted"}
+NS_NAME = {"1": "First Reading", "2": "Second Reading", "PB": "Public Bills Committee", "LA": "Law Amendments Committee",
+           "PL": "Private and Local Bills Committee", "WH": "Committee of the Whole House", "3": "Third Reading", "RA": "Royal Assent"}
+
+
+def ns_detail(page):
+    """Stage dates and sponsor from a Nova Scotia bill status page."""
+    tbl = re.search(r'<table class="views-table bill-metadata-table">(.*?)</table>', page, re.S)
+    steps = []
+    for st, when in re.findall(r"<tr[^>]*><td>(.*?)</td><td>(.*?)</td>", tbl.group(1) if tbl else "", re.S):
+        d = _date_any(_strip(when))
+        if d:
+            steps.append({"date": d, "stage": _strip(st), "event": _strip(st), "outcome": "", "committee": "-"})
+    sp = re.search(r"<p>Introduced by (.*?)</p>", page, re.S)
+    return {"steps": steps, "sponsor": re.sub(r"^Honourable\s+", "", _strip(sp.group(1))) if sp else None,
+            "introduced": next((x["date"] for x in steps if x["stage"] == "First Reading"), None),
+            "passed": next((x["date"] for x in steps if x["stage"] == "Third Reading"), None),
+            "assent": next((x["date"] for x in steps if x["stage"] == "Royal Assent"), None)}
+
+
+def nova_scotia(cfg, cache=None, previous=()):
+    """Nova Scotia House of Assembly: the session's status table (title, type, number, status key, last activity,
+    party), found from the current-bills page. Stage dates come from each bill's status page, fetched only when its
+    status changes and at most `max_details` per run, `pause_seconds` apart (the site asks crawlers for a 10-second
+    delay). Non-commercial reproduction is permitted (nslegislature.ca copyright notice)."""
+    import time as _t
+    base = "https://nslegislature.ca"
+    sess = cfg.get("session")
+    if not sess:
+        cur = http_get(base + "/legislative-business/bills-statutes/current-bills", timeout=60, retries=2)
+        cur = cur.decode("utf-8", "replace") if isinstance(cur, bytes) else cur
+        m = re.search(r"/bills-statutes/bills/(assembly-\d+-session-\d+)/bill-", cur)
+        if not m:
+            raise ValueError("Nova Scotia current session not found (layout changed?)")
+        sess = m.group(1)
+        _t.sleep(cfg.get("pause_seconds", 10))
+    raw = http_get(f"{base}/legislative-business/bills-statutes/bills/{sess}", timeout=60, retries=2, cache=cache)
+    page = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    tbl = re.search(r'<table\s+class="views-table cols-5">(.*?)</table>', page, re.S)
+    if not tbl:
+        raise ValueError("Nova Scotia bill status table not found (layout changed?)")
+    sid = "-".join(re.findall(r"\d+", sess))
+    prev = {b.get("number"): b for b in previous or []}
+    now, fetched = _t.time(), 0
+    out = []
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", tbl.group(1), re.S)[1:]:
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if len(cells) < 5:
+            continue
+        link = re.search(r'href="(/legislative-business/bills-statutes/bills/[^"]+)">(.*?)</a>(?:<br>)?(.*)', cells[0], re.S)
+        if not link:
+            continue
+        title, btype, num = _strip(link.group(2)).rstrip("*").strip(), _strip(link.group(3)) or None, _strip(cells[1])
+        key, last, party = _strip(cells[2]).upper(), _date_any(_strip(cells[3])), _strip(cells[4]) or None
+        number = f"Bill {num}"
+        old = prev.get(number) or {}
+        det = old.get("detail") or {}
+        changed = old.get("status_key") != key or old.get("latest_list") != last
+        cats = categories(title)
+        if (cats or key == "RA") and (changed or not det) and not (det and key == "RA" and det.get("assent")) and fetched < cfg.get("max_details", 8):
+            try:
+                if fetched:
+                    _t.sleep(cfg.get("pause_seconds", 10))
+                d = http_get(base + link.group(1), timeout=40, retries=1)
+                det, fetched = ns_detail(d.decode("utf-8", "replace") if isinstance(d, bytes) else d), fetched + 1
+                det["fetched"] = now
+            except Exception as e:
+                log("legislation CA-NS bill", num, "failed:", e)
+        elif changed and det:
+            det = {**det, "stale": True}               # status moved on; the stage dates are refreshed on a later run
+        days = _days(det["introduced"], det["assent"]) if det.get("introduced") and det.get("assent") else None
+        if fast(title, days):
+            cats = cats + ["fast_passage"]
+        steps = det.get("steps") or []
+        rec = {"jurisdiction": "CA-NS", "id": f"CA-NS-{sid}-{num}", "number": number, "session": sid, "title": title, "long_title": title,
+               "type": btype, "status": NS_NAME.get(key, key) or None, "stage": NS_STAGE.get(key, "introduced"), "categories": cats,
+               "dates": {"introduced": det.get("introduced"), "passed_house": det.get("passed"), "passed_senate": None,
+                         "royal_assent": det.get("assent") or (last if key == "RA" else None)},
+               "latest": last, "sponsor": det.get("sponsor"), "sponsor_role": "Member of the House of Assembly", "party": party,
+               "days_to_assent": days, "events": steps[-10:], "url": base + link.group(1),
+               "detail": det, "detail_fetched": det.get("fetched", 0), "status_key": key, "latest_list": last}
+        out.append(rec if cats else {**rec, "hidden": True})
+    if not out:
+        raise ValueError("Nova Scotia bill status table had no bills (layout changed?)")
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
+def _nl_session(index_html):
+    s = [(int(a), int(b)) for a, b in re.findall(r'href="ga(\d+)session(\d+)/"', index_html)]
+    return max(s) if s else None
+
+
+def newfoundland(cfg, cache=None):
+    """House of Assembly of Newfoundland and Labrador: the current session's Progress of Bills table (every stage
+    date, amendments, statute chapter), found from the Bills index. Excerpts may be cited for research and review
+    with credit (assembly.nl.ca copyright statement); the printed version remains the official one."""
+    base = cfg.get("url", "https://www.assembly.nl.ca/HouseBusiness/Bills/")
+    idx = http_get(base, timeout=60, retries=2)
+    sess = _nl_session(idx.decode("utf-8", "replace") if isinstance(idx, bytes) else idx)
+    if not sess:
+        raise ValueError("Newfoundland and Labrador session list not found (layout changed?)")
+    url = f"{base}ga{sess[0]}session{sess[1]}/"
+    raw = http_get(url, timeout=60, retries=2, cache=cache)
+    page = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    tbl = re.search(r'<table class="bills[^"]*">(.*?)</table>', page, re.S)
+    if not tbl:
+        raise ValueError("Newfoundland and Labrador progress table not found (layout changed?)")
+    asof = _date_any(_strip((re.search(r"PROGRESS OF BILLS as of ([^<]+)", page) or [None, ""])[1]))
+    sid, out = f"{sess[0]}-{sess[1]}", []
+    names = [("First Reading", "first"), ("Second Reading", "second"), ("Committee", "committee"), ("Third Reading", "third"), ("Royal Assent", "assent")]
+    for row in re.findall(r"<tr>(.*?)</tr>", tbl.group(1), re.S):
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if len(cells) < 9:
+            continue
+        num = _strip(cells[0]).rstrip(".")
+        link = re.search(r'href="([^"]+)"', cells[1])
+        title = _strip(cells[1])
+        if not num.isdigit() or not title:
+            continue
+        txt = {k: _strip(cells[i]) for k, i in (("first", 2), ("second", 3), ("committee", 4), ("third", 6), ("assent", 7))}   # 5 = amendments
+        d = {k: _date_any(v) for k, v in txt.items()}
+        days = _days(d["first"], d["assent"]) if d["first"] and d["assent"] else None
+        cats = categories(title) + (["fast_passage"] if fast(title, days) else [])
+        if not cats:
+            continue
+        steps = [{"date": d[k], "stage": n, "event": n, "outcome": txt[k] if not re.fullmatch(r"[A-Za-z]+ \d{1,2}, \d{4}", txt[k]) else "",
+                  "committee": "-"} for n, k in names if d[k]]
+        stage = "enacted" if d["assent"] else "passed" if d["third"] else "committee" if d["committee"] else "second_reading" if d["second"] else "introduced"
+        chap = _strip(cells[8])
+        out.append({"jurisdiction": "CA-NL", "id": f"CA-NL-{sid}-{num}", "number": f"Bill {num}", "session": sid, "title": title, "long_title": title,
+                    "type": None, "status": steps[-1]["stage"] if steps else None, "stage": stage, "categories": cats,
+                    "dates": {"introduced": d["first"], "passed_house": d["third"], "passed_senate": None, "royal_assent": d["assent"]},
+                    "latest": max((x["date"] for x in steps), default=None), "sponsor": None, "sponsor_role": None, "days_to_assent": days,
+                    "amended": {"yes.": True, "yes": True, "no.": False, "no": False}.get(_strip(cells[5]).lower()),
+                    **({"chapter": "SNL " + (d["assent"] or "")[:4] + " " + chap} if chap and d["assent"] else {}),
+                    "events": steps, "as_of": asof, "url": url + link.group(1) if link and not link.group(1).startswith("http") else (link.group(1) if link else url)})
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
 QC_STAGES = [("sanction", "enacted"), ("adoption du principe", "second_reading"), ("consultations", "second_reading"), ("étude détaillée", "committee"),
              ("prise en considération", "committee"), ("adoption", "passed"), ("présentation", "introduced")]
 
@@ -700,7 +842,11 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
             "CA-MB": ("Manitoba (Legislative Assembly)", "Legislative Assembly of Manitoba", manitoba, "https://www.gov.mb.ca/legislature/business/billstatus.pdf"),
             "CA-SK": ("Saskatchewan (Legislative Assembly)", "Legislative Assembly of Saskatchewan", saskatchewan, "https://www.legassembly.sk.ca/legislative-business/bills/"),
             "CA-NB": ("New Brunswick (Legislative Assembly)", "Legislative Assembly of New Brunswick", new_brunswick, "https://www.legnb.ca/en/legislation/bills"),
-            "CA-NU": ("Nunavut (Legislative Assembly)", "Legislative Assembly of Nunavut", nunavut, "https://assembly.nu.ca/bills-and-legislation")}
+            "CA-NU": ("Nunavut (Legislative Assembly)", "Legislative Assembly of Nunavut", nunavut, "https://assembly.nu.ca/bills-and-legislation"),
+            "CA-NS": ("Nova Scotia (House of Assembly)", "Nova Scotia House of Assembly", nova_scotia,
+                      "https://nslegislature.ca/legislative-business/bills-statutes/current-bills"),
+            "CA-NL": ("Newfoundland and Labrador (House of Assembly)", "House of Assembly of Newfoundland and Labrador", newfoundland,
+                      "https://www.assembly.nl.ca/HouseBusiness/Bills/")}
 
 
 def transient(j):

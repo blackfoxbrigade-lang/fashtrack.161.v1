@@ -1286,7 +1286,9 @@
       "CA-SK",
       "CA-MB",
       "CA-NB",
-      "CA-NU"
+      "CA-NU",
+      "CA-NS",
+      "CA-NL"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1318,6 +1320,13 @@
     },
     "CA-NU": {
       "url": "https://assembly.nu.ca/bills-and-legislation"
+    },
+    "CA-NS": {
+      "max_details": 8,
+      "pause_seconds": 10
+    },
+    "CA-NL": {
+      "url": "https://www.assembly.nl.ca/HouseBusiness/Bills/"
     }
   },
   "languages": {
