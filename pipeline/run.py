@@ -452,7 +452,7 @@ def run(args):
         state = lambda j: "" if j.get("ok", True) else " (stale: " + j.get("error", "")[:40] + ")"  # noqa: E731
         log("legislation: " + ", ".join(f"{j['id']} {j['bills']}{state(j)}" for j in lg["jurisdictions"]))
     if lg:
-        internal = ("events_raw", "detail_fetched", "detail", "source_id", "hidden")
+        internal = ("events_raw", "detail_fetched", "detail", "source_id", "hidden", "status_key", "latest_list")
         pub_bills = [{k: v for k, v in b.items() if k not in internal} for b in lg.get("bills", []) if not b.get("hidden")]
         save_json(os.path.join(out, "legislation.json"), {"generated": gen, **{k: v for k, v in lg.items() if k not in ("fetched", "bills")},
                                                           "bills": pub_bills,
