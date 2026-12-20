@@ -10,6 +10,8 @@
   the session changes (introduction date, type, sponsor, status; reuse permitted for research and reporting, not as
   an official version). Nunavut's table gives every stage date; no reuse terms are published, so only factual
   metadata is used, with credit.
+* Fixed: links that name a country tab (`#/c/RUS/Explain`, used by the "evidence" link and citations) opened the map
+  instead of the country's Explain tab.
 * Probed and not added: Yukon's site answers automated requests with a bot challenge (not worked around); the
   Northwest Territories' page failed to load from GitHub's runners; Nova Scotia's bill page moved; Prince Edward
   Island offers only a search form; Newfoundland and Labrador's progress table is not in the page. Each needs another

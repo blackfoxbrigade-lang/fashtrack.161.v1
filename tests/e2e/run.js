@@ -58,6 +58,8 @@ async function release(page, mods) {
   ok(/Pakistan/.test(t) && /Things to watch/.test(t), "country panel via hash route");
   await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForFunction(() => /Indicator/.test(document.querySelector("#panel").textContent), null, { timeout: 5000 }); t = await txt("#panel");
   ok(/How this score is built/.test(t) && /Methodology/.test(t) && /Indicator/.test(t), "Explain tab shows the score breakdown");
+  await hash("#/c/PAK/Explain"); await pg.waitForFunction(() => /How this score is built/.test(document.querySelector("#panel").textContent), null, { timeout: 5000 }).catch(() => null);
+  ok(/How this score is built/.test(await txt("#panel")) && /aria-selected="true"[^>]*>Explain|Explain/.test(await pg.locator('.tabs button[aria-selected="true"]').innerText()), "a #/c/ISO3/Explain link opens the Explain tab");
   ok(/Evidence behind this score/.test(t) && /Source diversity/.test(t) && /not blended into one confidence figure/.test(t), "Explain tab shows separately measured evidence dimensions");
   ok(/Observed since|Change/.test(t) || /Observed since/.test(await txt("#panel .score")), "trend text states the real observation period");
   ok(await pg.locator(".bc a").first().isVisible(), "breadcrumb has a link home");

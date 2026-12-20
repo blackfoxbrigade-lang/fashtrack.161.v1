@@ -111,7 +111,7 @@ const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news"
 function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage(); if (v === "legislation") lgPage(); if (v === "review") revPage(); if (v === "briefing") brPage() }
 function route() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
-  if (a === "c" && (NAME[b] || D.c[b])) return openCountry(b, r[1] ? decodeURIComponent(r[1]) : null);
+  if (a === "c" && (NAME[r[0]] || D.c[r[0]])) return openCountry(r[0], r[1] ? decodeURIComponent(r[1]) : null);   // #/c/ISO3 or #/c/ISO3/Tab
   if (a === "p") { const c3 = /^[A-Z]{3}$/.test(r[0] || "") && r.length > 1 ? r[0] : null, id = decodeURIComponent(c3 ? r.slice(1).join("/") : r.join("/")); return openPlace(id, c3) }
   if (a === "e" && ENT[b]) return openEntity(b);
   if (a === "ev" && r[0]) return /^\d{4}-\d{2}$/.test(r[0]) ? openEvent(r[1], r[0]) : openEvent(r[0]);
