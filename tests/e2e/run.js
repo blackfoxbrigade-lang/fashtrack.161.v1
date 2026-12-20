@@ -81,6 +81,10 @@ async function release(page, mods) {
 
   await hash("#/rankings"); ok(await pg.locator("#rank").isVisible() && !(await pg.locator("#map").isVisible()), "rankings view visible, map view hidden");
   ok(/Evidence \(30 days\)/.test(await txt("#rt")) && /reporting, /.test(await txt("#rt")), "rankings show the evidence behind each score");
+  await pg.click('#rtabs button:has-text("Past dates")'); await pg.waitForTimeout(600);
+  { const pt = await txt("#rt"); ok(/Score on \d{4}-\d{2}-\d{2}/.test(pt) && /Score now/.test(pt) && (await pg.locator("#hday option").count()) >= 1 && /Nothing is recalculated/.test(await txt("#rmeta")), "rankings show scores as published on an archived day");
+    await pg.click("#hmap"); await pg.waitForTimeout(500); ok(/Change since \d{4}-\d{2}-\d{2}/.test(await txt("#legend")), "the map can show the change since an archived day");
+    await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem("wwam.prefs") || "{}"); p.overlay = "score"; localStorage.setItem("wwam.prefs", JSON.stringify(p)) }); await pg.evaluate(() => { const s = document.querySelector("#ovsel"); s.value = "score"; s.dispatchEvent(new Event("change")) }); await hash("#/rankings"); await pg.click('#rtabs button:has-text("Countries")'); }
   ok((await pg.locator("#rt tr.r").count()) === 2, "rankings: 2 country rows");
   await pg.click('#rtabs button:has-text("Provinces")'); ok((await pg.locator("#rt tr.r").count()) === 2, "rankings: places tab");
   await pg.click('#rtabs button:has-text("Groups")'); ok((await pg.locator("#rt tr.r").count()) === 1, "rankings: profiles tab");

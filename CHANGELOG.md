@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 — 20 Dec 2026
+
+* **History from the daily archive** (directive 6.2, first views): a "Past dates" tab in Rankings shows every
+  country's score as published on any archived day beside today's, with the change only where the methodology was
+  the same on both days, and a CSV download of that day. A new map layer colours countries by their change since a
+  chosen archived day (fell 5+, fell 1–4, no change, rose 1–4, rose 5+, not comparable). Nothing is recalculated or
+  filled in; the views grow as days are archived (two so far).
+* **Quebec National Assembly** (fourth province): the session's bills with the Assembly's own "last stage completed"
+  (in French), under the Assembly's terms (non-commercial, unaltered, credited). Stage dates are not collected yet.
+  Quebec's 44th legislature began after the October 2026 election, so few bills exist so far.
+* Fixed: titles naming the "National Assembly" or "Legislative Assembly" were classed as protest and assembly bills.
+* Manitoba and Saskatchewan publish bill status mainly as PDF files, which WWAM cannot read without new
+  dependencies; recorded as not covered.
+
 ## 1.7.0 — 20 Dec 2026
 
 * **British Columbia legislature** (third province), from the data service the Assembly's own website uses (two

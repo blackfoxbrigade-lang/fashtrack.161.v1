@@ -1281,7 +1281,8 @@
       "CA-federal",
       "CA-ON",
       "CA-AB",
-      "CA-BC"
+      "CA-BC",
+      "CA-QC"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1297,6 +1298,9 @@
     },
     "CA-BC": {
       "api": "https://api.lims.leg.bc.ca"
+    },
+    "CA-QC": {
+      "url": "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/projets-loi-44-1.html"
     }
   },
   "languages": {

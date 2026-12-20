@@ -36,11 +36,26 @@ const OVL = {
   coverage: { label: "Reporting coverage (how much reporting reaches WWAM)", legend: () => [["High", "#4f8fb0"], ["Medium", "#8fb3c4"], ["Low", "#c9a46b"], ["None", "#7a5a3a"]],
     fill: (c, id) => ({ high: "#4f8fb0", medium: "#8fb3c4", low: "#c9a46b", none: "#7a5a3a" })[((D.cov && D.cov.countries[id]) || {}).confidence || "none"], text: (c, id) => "coverage " + (((D.cov && D.cov.countries[id]) || {}).confidence || "none") },
   recovery: { label: "Recovery signals, 30 days (implemented)", legend: () => [["0", "#3a4a52"], ["1", GRN[1]], ["2", GRN[2]], ["3", GRN[3]], ["4+", GRN[4]]], fill: c => { const n = (c.recovery || {}).implemented || 0; return n ? GRN[Math.min(4, n)] : "#3a4a52" }, text: c => ((c.recovery || {}).implemented || 0) + " recovery signals" },
+  since: { label: "Change since a past day (daily archive)", legend: () => [["Fell 5+", "#2f7fa8"], ["Fell 1–4", "#9fcde0"], ["No change", "#c9d3d8"], ["Rose 1–4", "#f0b27a"], ["Rose 5+", "#c0392b"], ["Not comparable", "#5d6b72"]],
+    fill: (c, id) => { const d = histDelta(c, id); return d == null ? "#5d6b72" : d <= -5 ? "#2f7fa8" : d < 0 ? "#9fcde0" : d === 0 ? "#c9d3d8" : d < 5 ? "#f0b27a" : "#c0392b" },
+    text: (c, id) => { const d = histDelta(c, id); return HIST ? (d == null ? "not comparable with " + HIST.day : (d > 0 ? "+" : "") + d + " since " + HIST.day) : "loading the archive…" } },
 };
+let HIST = null;   // { day, snap }: the archived day the "since" overlay and the past-dates ranking compare with
+function histDelta(c, id) {
+  if (!HIST || !HIST.snap) return null;
+  const old = (HIST.snap.countries || {})[id], fp = REL.cur && REL.cur.methodology_fingerprint;
+  return old && (!fp || !HIST.snap.methodology_fingerprint || HIST.snap.methodology_fingerprint === fp) ? c.score - old[0] : null;
+}
+async function useHist(day) {
+  const { days } = await loadArchive(), ds = Object.keys(days).sort();
+  if (!ds.length) return null;
+  const d = day && days[day] ? day : ds[0];
+  return HIST = { day: d, snap: days[d], days: ds };
+}
 const ov = () => OVL[PREF.overlay] || OVL.score;
 const fillFor = id => { const c = D.c[id]; return c ? ov().fill(c, id) : null };
 const ovText = id => { const c = D.c[id]; return c ? ov().text(c, id) : "no score (no expert baseline and not enough independent reporting)" };
-function legend() { $("#legend").innerHTML = `<span class="lt">${esc(ov().label)}</span>` + ov().legend().map(x => `<span><i style="background:${x[1]}"></i>${esc(x[0])}</span>`).join("") + `<span><i style="background:#28404b;border:1px dashed #8fa5af"></i>No score</span>` }
+function legend() { $("#legend").innerHTML = `<span class="lt">${esc(ov() === OVL.since && HIST ? "Change since " + HIST.day + " (daily archive)" : ov().label)}</span>` + ov().legend().map(x => `<span><i style="background:${x[1]}"></i>${esc(x[0])}</span>`).join("") + `<span><i style="background:#28404b;border:1px dashed #8fa5af"></i>No score</span>` }
 legend();
 
 /* ---------- trends: only over windows the history actually covers ---------- */
@@ -582,7 +597,8 @@ $("#cp").onchange = e => { S.cp = e.target.checked; renderLayers() };
 $("#ct").onchange = e => { S.ct = e.target.checked; renderLayers() };
 $("#cr").onchange = () => { if (M && M.setRot) M.setRot() };
 $("#ovsel").innerHTML = Object.entries(OVL).map(([k, o]) => `<option value="${k}" ${k === (PREF.overlay || "score") ? "selected" : ""}>${esc(o.label)}</option>`).join("");
-$("#ovsel").onchange = e => { PREF.overlay = e.target.value; savePref(); legend(); recolor() };
+$("#ovsel").onchange = e => { PREF.overlay = e.target.value; savePref(); legend(); recolor(); if (PREF.overlay === "since" && !HIST) useHist().then(() => { legend(); recolor() }) };
+if (PREF.overlay === "since") setTimeout(() => useHist().then(() => { legend(); recolor() }), 0);   // after the whole script has run
 $("#clite").checked = !!PREF.light;
 $("#clite").onchange = e => { PREF.light = e.target.checked; savePref(); if (MODE === "3d") setMode("3d") };
 const tick = () => { $("#clock").textContent = "Live " + new Date().toISOString().slice(11, 19) + " UTC" }; tick(); setInterval(tick, 1000);
@@ -717,8 +733,8 @@ document.addEventListener("click", e => { if (!e.target.closest(".sw")) { hits =
 /* ---------- rankings ---------- */
 let rtab = "Countries", sk = "score", sd = 1, lf = "All";
 function rk() {
-  $("#rtabs").innerHTML = ["Countries", "Provinces and cities", "Groups and public figures"].map(t => `<button class="${t === rtab ? "on" : ""}">${t}</button>`).join("");
-  $$("#rtabs button").forEach(b => b.onclick = () => { rtab = b.textContent; sk = rtab === "Countries" ? "score" : rtab === "Provinces and cities" ? "pressure" : "activity"; sd = 1; lf = "All"; rk() });
+  $("#rtabs").innerHTML = ["Countries", "Past dates", "Provinces and cities", "Groups and public figures"].map(t => `<button class="${t === rtab ? "on" : ""}">${t}</button>`).join("");
+  $$("#rtabs button").forEach(b => b.onclick = () => { rtab = b.textContent; sk = rtab === "Countries" ? "score" : rtab === "Past dates" ? "past" : rtab === "Provinces and cities" ? "pressure" : "activity"; sd = 1; lf = "All"; rk() });
   const th = (k, t) => `<th scope="col" aria-sort="${sk === k ? (sd > 0 ? "descending" : "ascending") : "none"}"><button data-k="${k}">${t}${sk === k ? (sd > 0 ? " ▼" : " ▲") : ""}</button></th>`;
   const val = (r, key) => key === "chg" ? (chg(r) ? chg(r).v : -1e9) : (r[key] || 0);
   const sortBy = (rows, key) => rows.sort((a, b) => key === "name" ? a.name.localeCompare(b.name) * sd : (val(b, key) - val(a, key)) * sd);
@@ -729,6 +745,24 @@ function rk() {
     $("#rc").innerHTML = ["All", "Severe and high", "Rising"].map(t => `<button class="${t === lf ? "on" : ""}">${t}</button>`).join("");
     $$("#rc button").forEach(b => b.onclick = () => { lf = b.textContent; rk() });
     html = `<tr><th scope="col">#</th>${th("name", "Country")}${th("score", "Score")}<th scope="col">Top concern</th>${th("chg", "Change")}<th scope="col">Evidence (30 days)</th></tr>` + (sortBy(rows, sk).map((c, i) => { const top = Object.entries(c.components).sort((a, b) => b[1] - a[1])[0], dm = (c.explain && c.explain.dimensions) || {}; return `<tr class="r" data-h="#/c/${esc(c.id)}" tabindex="0"><td>${i + 1}</td><td><b>${esc(c.name)}</b></td><td>${pill(c.score, true)}</td><td class="meta">${COMP[top[0]]}</td><td class="chg">${chgTxt(c) || "n/a"}</td><td class="meta">${c.has_baseline ? "" : "no expert baseline · "}${esc(dm.reporting_coverage ? dm.reporting_coverage + " reporting, " + dm.corroboration : "n/a")}</td></tr>` }).join("") || `<tr><td colspan="5" class="meta">${lf === "Rising" ? "No rising countries yet: changes need at least 7 days of comparable observations." : "No countries match."}</td></tr>`);
+  } else if (rtab === "Past dates") {
+    $("#rmeta").textContent = "Scores as WWAM published them on a past day, from the daily archive (kept since 18 December 2026). Nothing is recalculated or filled in; days without a snapshot are gaps, and a change is shown only when the methodology was the same on both days.";
+    $("#rc").innerHTML = `<label class="meta" for="hday">Day</label> <select class="sel" id="hday"></select> <button type="button" class="share" style="position:static" id="hcsv">Download that day (CSV)</button> <button type="button" class="share" style="position:static" id="hmap">Show the change on the map</button>`;
+    html = `<tr><td class="meta">Loading the archive…</td></tr>`;
+    useHist(HIST && HIST.day).then(h => {
+      if (!h) { $("#rt").innerHTML = `<tr><td class="meta">No archived days yet.</td></tr>`; return }
+      $("#hday").innerHTML = h.days.slice().reverse().map(d => `<option ${d === h.day ? "selected" : ""}>${esc(d)}</option>`).join("");
+      $("#hday").onchange = e => useHist(e.target.value).then(() => rk());
+      const ix = h.snap.columns || [], rows = Object.entries(h.snap.countries || {}).map(([id, v]) => ({ id, name: cname(id), past: v[0], now: D.c[id] ? D.c[id].score : null, d: D.c[id] ? histDelta(D.c[id], id) : null }));
+      rows.sort((a, b) => sk === "name" ? a.name.localeCompare(b.name) * sd : ((b[sk] ?? -1e9) - (a[sk] ?? -1e9)) * sd);
+      $("#rt").innerHTML = `<caption class="sr">Scores on ${esc(h.day)}</caption><tr><th scope="col">#</th>${th("name", "Country")}${th("past", "Score on " + h.day)}${th("now", "Score now")}${th("d", "Change")}</tr>` +
+        rows.map((r, i) => `<tr class="r" data-h="#/c/${esc(r.id)}" tabindex="0"><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${pill(r.past, true)}</td><td>${r.now == null ? "not scored now" : pill(r.now, true)}</td><td class="chg">${r.d == null ? "not comparable" : sign(r.d)}</td></tr>`).join("");
+      $$("#rt th button").forEach(b => b.onclick = () => { if (sk === b.dataset.k) sd *= -1; else { sk = b.dataset.k; sd = 1 } rk() });
+      $$("#rt tr.r").forEach(r => { const f = () => { location.hash = r.dataset.h }; r.onclick = f; r.onkeydown = e => { if (e.key === "Enter") f() } });
+      $("#hcsv").onclick = () => { const csv = [["iso3", "country", ...ix].join(","), ...Object.entries(h.snap.countries || {}).map(([id, v]) => [id, `"${cname(id).replace(/"/g, '""')}"`, ...v].join(","))].join("\n");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `wwam-scores-${h.day}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) };
+      $("#hmap").onclick = () => { PREF.overlay = "since"; savePref(); $("#ovsel").value = "since"; legend(); location.hash = "#/map"; setTimeout(recolor, 50) };
+    });
   } else if (rtab === "Provinces and cities") {
     $("#rmeta").textContent = "Local pressure from reports tagged to each place. No expert baseline exists below country level.";
     $("#rc").innerHTML = "";
@@ -899,7 +933,7 @@ async function lgPage() {
     const cnt = {}; (LG.bills || []).forEach(b => cnt[b.stage] = (cnt[b.stage] || 0) + 1);
     $("#lgsum").innerHTML = Object.entries(stages).filter(([k]) => cnt[k]).map(([k, v]) => `<span class="tag">${esc(v.split(" (")[0])}: ${cnt[k]}</span>`).join(" ");
     $("#lgt").innerHTML = `<caption class="sr">Tracked bills</caption><tr><th scope="col">Bill</th><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Subjects</th><th scope="col">Introduced</th><th scope="col">Latest step</th></tr>` +
-      (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(({ "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia" })[b.jurisdiction] || b.jurisdiction)}${b.type ? " · " + esc(b.type) : ""}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span>${(b.procedure || []).length ? `<br><span class="meta">Procedural record: ${b.procedure.map(esc).join(", ")}</span>` : ""}${b.days_to_assent != null ? `<br><span class="meta">First reading to Royal Assent: ${b.days_to_assent} day${b.days_to_assent === 1 ? "" : "s"}</span>` : ""}${b.in_force ? `<br><span class="meta">Comes into force: ${esc(b.in_force)}</span>` : ""}${b.chapter ? `<br><span class="meta">Statute: ${esc(b.chapter)} (coming into force not tracked)</span>` : ""}${(b.events || []).length ? `<details><summary class="meta">Steps (${b.events.length})</summary><ul class="meta">${b.events.slice().reverse().map(x => `<li>${esc(x.date)}: ${esc(x.stage)} · ${x.record ? `<a class="up" href="${safe(x.record)}" target="_blank" rel="noopener noreferrer">${esc(x.event)}</a>` : esc(x.event)}${x.outcome ? " (" + esc(x.outcome) + ")" : ""}${x.committee && x.committee !== "-" ? " · " + esc(x.committee) : ""}</li>`).join("")}</ul></details>` : ""}</td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
+      (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(({ "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec" })[b.jurisdiction] || b.jurisdiction)}${b.type ? " · " + esc(b.type) : ""}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span>${(b.procedure || []).length ? `<br><span class="meta">Procedural record: ${b.procedure.map(esc).join(", ")}</span>` : ""}${b.days_to_assent != null ? `<br><span class="meta">First reading to Royal Assent: ${b.days_to_assent} day${b.days_to_assent === 1 ? "" : "s"}</span>` : ""}${b.in_force ? `<br><span class="meta">Comes into force: ${esc(b.in_force)}</span>` : ""}${b.chapter ? `<br><span class="meta">Statute: ${esc(b.chapter)} (coming into force not tracked)</span>` : ""}${(b.events || []).length ? `<details><summary class="meta">Steps (${b.events.length})</summary><ul class="meta">${b.events.slice().reverse().map(x => `<li>${esc(x.date)}: ${esc(x.stage)} · ${x.record ? `<a class="up" href="${safe(x.record)}" target="_blank" rel="noopener noreferrer">${esc(x.event)}</a>` : esc(x.event)}${x.outcome ? " (" + esc(x.outcome) + ")" : ""}${x.committee && x.committee !== "-" ? " · " + esc(x.committee) : ""}</li>`).join("")}</ul></details>` : ""}</td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
   }
 }
 

@@ -201,3 +201,24 @@ class RetryTest(unittest.TestCase):
         self.assertEqual([b["id"] for b in out["bills"]], ["f1", "b1"])                 # federal kept untouched, BC refetched
         self.assertEqual([j["ok"] for j in out["jurisdictions"]], [True, True])
 
+
+QC_HTML = """<table id="tblListeProjetLoi" class="tableTriable"><caption>Bills</caption><thead><tr><th>No.</th><th>Title</th><th>Type</th><th>Last stage</th></tr></thead><tbody>
+<tr><td> 1 </td><td><span style="display:none;">An Act respecting the Members of the National Assembly</span><ul class="ListeLien"><li><a href='/en/travaux-parlementaires/projets-loi/projet-loi-1-44-1.html'>Stages</a></li></ul></td><td>Government bills</td><td>Présentation</td><td></td></tr>
+<tr><td> 7 </td><td><span style="display:none;">An Act respecting protests near health facilities</span><ul class="ListeLien"><li><a href='/en/travaux-parlementaires/projets-loi/projet-loi-7-44-1.html'>Stages</a></li></ul></td><td>Government bills</td><td>Étude détaillée en commission</td><td></td></tr>
+<tr><td> 8 </td><td><span style="display:none;">An Act to amend the Election Act</span></td><td>Government bills</td><td>Sanction</td><td></td></tr>
+</tbody></table>"""
+
+
+class QuebecTest(unittest.TestCase):
+    def test_list_and_stages(self):
+        with mock.patch.object(L, "http_get", return_value=QC_HTML):
+            out = {b["number"]: b for b in L.quebec({})}
+        self.assertEqual(set(out), {"Bill 7", "Bill 8"})                  # "National Assembly" is not a protest or assembly bill
+        self.assertEqual((out["Bill 7"]["stage"], out["Bill 7"]["categories"], out["Bill 7"]["session"]), ("committee", ["assembly_protest"], "44-1"))
+        self.assertTrue(out["Bill 7"]["url"].endswith("/projet-loi-7-44-1.html"))
+        self.assertEqual((out["Bill 8"]["stage"], out["Bill 8"]["status"]), ("enacted", "Last stage completed: Sanction"))
+
+    def test_missing_table_is_an_error(self):
+        with mock.patch.object(L, "http_get", return_value="<html>maintenance</html>"), self.assertRaises(ValueError):
+            L.quebec({})
+

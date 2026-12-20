@@ -12,7 +12,7 @@ from .util import NotModified, http_get, log
 CATEGORIES = {
     "emergency_powers": ("Emergency powers", r"emergenc\w*|martial|war measures"),
     "surveillance_privacy": ("Surveillance and privacy", r"privacy|surveillance|lawful access|interception|personal information|data protection|biometric|cyber ?security"),
-    "assembly_protest": ("Protest and assembly", r"protest\w*|assembl\w*|demonstrat\w*|blockade\w*|critical infrastructure|picket\w*"),
+    "assembly_protest": ("Protest and assembly", r"protest\w*|(?<!national )(?<!legislative )(?<!general )assembl\w*|demonstrat\w*|blockade\w*|critical infrastructure|picket\w*"),
     "elections": ("Elections and democratic process", r"elections?\b|electoral|electors?\b|referend\w*|voting|ballots?\b|political financing|third.party advertising"),
     "courts_justice": ("Courts and judicial independence", r"judges? act|judicial|supreme court|federal courts?|charter of rights|notwithstanding|constitution"),
     "policing_security": ("Policing, national security and borders", r"police|rcmp|csis|security intelligence|national security|border|foreign interference|terroris\w*|peace officers?"),
@@ -319,6 +319,43 @@ def fast(title, days):
     return days is not None and days <= 3 and not _SUPPLY.search(title or "")
 
 
+QC_STAGES = [("sanction", "enacted"), ("adoption du principe", "second_reading"), ("consultations", "second_reading"), ("étude détaillée", "committee"),
+             ("prise en considération", "committee"), ("adoption", "passed"), ("présentation", "introduced")]
+
+
+def quebec(cfg, cache=None):
+    """Assemblée nationale du Québec: the session's bill list with the last stage completed (the Assembly's own
+    wording, in French). Reproduction allowed for reasonable, non-commercial use, unaltered and credited
+    (assnat.qc.ca terms of use). Stage dates are not on the list and are not tracked yet."""
+    url = cfg.get("url", "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/projets-loi-44-1.html")
+    raw = http_get(url, timeout=60, retries=2, cache=cache)
+    page = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    tbl = re.search(r'<table id="tblListeProjetLoi".*?</table>', page, re.S)
+    if not tbl:
+        raise ValueError("Quebec bill table not found (layout changed?)")
+    sess = re.search(r"projets-loi-(\d+)-(\d+)\.html", url)
+    sess = f"{sess.group(1)}-{sess.group(2)}" if sess else None
+    out = []
+    for row in re.findall(r"<tr>(.*?)</tr>", tbl.group(0), re.S)[1:]:
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if len(cells) < 4:
+            continue
+        number = _strip(cells[0])
+        title = _strip((re.search(r'<span style="display:none;">(.*?)</span>', cells[1], re.S) or [None, ""])[1]) or _strip(cells[1])
+        cats = categories(title)
+        if not number or not cats:
+            continue
+        last = _strip(cells[3])
+        stage = next((v for k, v in QC_STAGES if k in last.lower()), "introduced")
+        link = re.search(r"href='(/en/travaux-parlementaires/projets-loi/projet-loi-[^']+)'", cells[1])
+        out.append({"jurisdiction": "CA-QC", "id": f"CA-QC-{sess}-{number}", "number": f"Bill {number}", "session": sess, "title": title, "long_title": title,
+                    "type": _strip(cells[2]) or None, "status": f"Last stage completed: {last}" if last else None, "stage": stage, "categories": cats,
+                    "dates": {"introduced": None, "passed_house": None, "passed_senate": None, "royal_assent": None}, "latest": None,
+                    "sponsor": None, "sponsor_role": "Member of the National Assembly", "days_to_assent": None,
+                    "url": "https://www.assnat.qc.ca" + link.group(1) if link else url})
+    return out
+
+
 def _days(a, b):
     from datetime import date
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
@@ -327,7 +364,8 @@ def _days(a, b):
 ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament of Canada", canada_federal, "https://www.parl.ca/legisinfo/"),
             "CA-ON": ("Ontario (Legislative Assembly)", "Legislative Assembly of Ontario", ontario, "https://www.ola.org/en/legislative-business/bills/current"),
             "CA-AB": ("Alberta (Legislative Assembly)", "Legislative Assembly of Alberta", alberta, "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature"),
-            "CA-BC": ("British Columbia (Legislative Assembly)", "Legislative Assembly of British Columbia", british_columbia, "https://www.leg.bc.ca/")}
+            "CA-BC": ("British Columbia (Legislative Assembly)", "Legislative Assembly of British Columbia", british_columbia, "https://www.leg.bc.ca/"),
+            "CA-QC": ("Quebec (National Assembly)", "Assemblée nationale du Québec", quebec, "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/index.html")}
 
 
 def transient(j):
