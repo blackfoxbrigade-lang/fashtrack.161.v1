@@ -132,5 +132,5 @@ workflow. Optional secrets: `ACLED_EMAIL` and `ACLED_PASSWORD` (event data), `AN
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md). Code: MIT. Data:
 CC BY-SA 4.0. Sources and credits: V-Dem (via Our World in Data), GDELT, ACLED (optional), GeoNames (CC BY 4.0), Natural
-Earth (public domain), NASA EOSDIS GIBS, Bluesky Jetstream, and the zero-shot model `MoritzLaurer/deberta-v3-base-zeroshot-v2.0`
+Earth (public domain), UN M49 regions (via lukes/ISO-3166-Countries-with-Regional-Codes, CC BY-SA 4.0), NASA EOSDIS GIBS, Bluesky Jetstream, and the zero-shot model `MoritzLaurer/deberta-v3-base-zeroshot-v2.0`
 (MIT). Libraries: globe.gl, three.js, d3 and datamaps. Details: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).

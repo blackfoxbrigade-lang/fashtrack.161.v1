@@ -43,6 +43,59 @@
   },
   "week": {
    "type": "object"
+  },
+  "regions": {
+   "type": "array",
+   "description": "Last 24 hours by UN M49 region (since 1.11.0); grouping only, never scored",
+   "items": {
+    "type": "object",
+    "required": [
+     "region",
+     "developments",
+     "corroborated",
+     "countries_with_developments",
+     "moved",
+     "largest_moves",
+     "top_developments"
+    ],
+    "properties": {
+     "region": {
+      "type": "string"
+     },
+     "countries_scored": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "developments": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "corroborated": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "countries_with_developments": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "recovery": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "moved": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "largest_moves": {
+      "type": "array",
+      "maxItems": 3
+     },
+     "top_developments": {
+      "type": "array",
+      "maxItems": 3
+     }
+    }
+   }
   }
  },
  "required": [

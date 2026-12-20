@@ -113,6 +113,25 @@ class BriefingTest(unittest.TestCase):
         self.assertIsNone(w["score_note"])
         self.assertIsNotNone(briefing.weekly({"TUN": {"score": 1, "changes": {}, "history_days": 2}}, [], NOW)["score_note"])
 
+    def test_regions(self):
+        regions = {"regions": ["Africa", "Asia"], "countries": {"TUN": ["Africa", "Northern Africa"], "PRK": ["Asia", "Eastern Asia"]}}
+        b = briefing.build(date(2026, 12, 19), "g", "r", self.scores, self.events, self.prev, {"methodology_fingerprint": "fp"}, NOW,
+                           {}, [], [], {}, {}, regions=regions)
+        af, asia = b["regions"]
+        self.assertEqual((af["region"], af["developments"], af["corroborated"], af["recovery"], af["moved"]), ("Africa", 2, 1, 1, 1))
+        self.assertEqual(af["largest_moves"], [{"iso3": "TUN", "name": "Tunisia", "change": 4}])
+        self.assertEqual([x["id"] for x in af["top_developments"]], ["e2", "e1"])
+        self.assertEqual((asia["developments"], asia["moved"], asia["countries_scored"]), (0, 0, 1))
+        self.assertEqual(self.build()["regions"], [])                                # no regions file: section left empty
+
+    def test_regions_file(self):
+        with open(os.path.join(os.path.dirname(__file__), "..", "web", "geo", "regions.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        self.assertEqual(d["regions"], ["Africa", "Americas", "Asia", "Europe", "Oceania"])
+        self.assertEqual(d["countries"]["CAN"], ["Americas", "Northern America"])
+        self.assertEqual(d["countries"]["KOS"][0], "Europe")
+        self.assertTrue(all(len(v) == 2 and v[0] in d["regions"] for v in d["countries"].values()))
+
     def test_no_comparison_across_methodology_change(self):
         b = self.build(fp="other")
         self.assertEqual(b["score_changes"], [])

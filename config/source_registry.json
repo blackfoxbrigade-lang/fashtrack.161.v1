@@ -3501,6 +3501,23 @@
    "scored": false
   },
   {
+   "id": "un-m49",
+   "name": "UN M49 regions (via lukes/ISO-3166-Countries-with-Regional-Codes)",
+   "url": "https://unstats.un.org/unsd/methodology/m49/",
+   "type": "classification",
+   "coverage": "Every ISO 3166 country",
+   "language": "n/a",
+   "access": "CSV on GitHub (scripts/build_regions.py)",
+   "licence": "CC BY-SA 4.0 (the tabulation); M49 by the UN Statistics Division",
+   "redistribution": "Region and sub-region per country published (geo/regions.json)",
+   "attribution": "UN Statistics Division; Luke Duncalfe and contributors",
+   "collection": "On demand",
+   "rate_limit": "n/a",
+   "failure_behaviour": "Regions are optional; the briefing section and filters are left out",
+   "reliability": "Standard statistical grouping; not a political classification",
+   "scored": false
+  },
+  {
    "id": "vdem-owid",
    "name": "V-Dem indices via Our World in Data",
    "url": "https://ourworldindata.org/",

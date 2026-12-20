@@ -20,8 +20,10 @@ def _iso(ts):
     return datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def countries_rows(scores, gen):
-    return [{"iso3": c, "country": s["name"], "score": s["score"], "baseline": s["baseline"], "event_adjustment": s["adjustment"],
+def countries_rows(scores, gen, regions=None):
+    reg = (regions or {}).get("countries") or {}
+    return [{"iso3": c, "country": s["name"], "region": (reg.get(c) or ["", ""])[0], "subregion": (reg.get(c) or ["", ""])[1],
+             "score": s["score"], "baseline": s["baseline"], "event_adjustment": s["adjustment"],
              **{i: s["components"][i] for i in IND}, "events_30d": s["events30"], "sources_30d": s["sources30"],
              "confidence": s["confidence"],
              **{k: (s.get("explain", {}).get("dimensions") or {}).get(k, "") for k in DIMENSIONS}, "generated": gen} for c, s in sorted(scores.items())]

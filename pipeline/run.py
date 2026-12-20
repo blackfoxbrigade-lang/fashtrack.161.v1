@@ -268,6 +268,7 @@ def run(args):
     scoring.update_history(st.history, scores, today, fp, langs, scores_en)
     gen = datetime.fromtimestamp(now, UTC).isoformat(timespec="seconds")
     here = os.path.dirname(os.path.abspath(__file__))
+    regions = load_json(os.path.join(here, "..", "web", "geo", "regions.json"), {})     # UN M49; grouping only, never scored
     versions = {
         "methodology_version": scoring.METHODOLOGY_VERSION, "methodology_fingerprint": fp,
         "classifier_version": release.short_hash(*(release.read_bytes(os.path.join(here, f)) for f in ("classify.py", "nli.py")),
@@ -356,9 +357,9 @@ def run(args):
                                                   "by_type": {t: [act[d].get(t, 0) for d in days] for t in sorted({t for v in act.values() for t in v})}})
     save_json(os.path.join(out, "review_sample.json"), {"generated": gen, "note": "Random sample of recently judged headlines "
               "(kept and rejected), for automated quality audits", "items": load_json(os.path.join(args.state, "review_pool.json"), [])})
-    exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen),
+    exports.write_csv(os.path.join(out, "countries.csv"), exports.countries_rows(scores, gen, regions),
                       ["iso3", "country", "score", "baseline", "event_adjustment"] + scoring.IND + ["events_30d", "sources_30d", "confidence"]
-                      + exports.DIMENSIONS + ["generated"])
+                      + exports.DIMENSIONS + ["generated", "region", "subregion"])       # new columns go last so positions stay stable
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
                       ["id", "date_utc", "iso3", "places", "type", "severity", "source", "n_sources", "evidence", "counts_in_score", "title", "url"])
     save_json(os.path.join(out, "places.geojson"), exports.places_geojson(places, gen))
@@ -494,7 +495,8 @@ def run(args):
     # permanent event records (headline, link and evidence metadata only) and the daily briefing, both by month
     ev_months = evidence.archive_events(os.path.join(arch_dir, "events"), events_out, gen, versions)
     brief = briefing.build(today, gen, rel["release_id"], scores, events_out, prev_snap, versions, now,
-                           load_json(os.path.join(out, "legislation.json"), {}), corr, health, cov, st.history)
+                           load_json(os.path.join(out, "legislation.json"), {}), corr, health, cov, st.history,
+                           regions=regions)
     brief["week"] = briefing.weekly(scores, events_out, now)
     briefing.save(os.path.join(arch_dir, "briefings"), brief)
     save_json(os.path.join(out, "briefing.json"), brief)

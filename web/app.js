@@ -143,6 +143,9 @@ function home() {
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
   const so = $("#sinceok"); if (so) so.onclick = () => { SINCE_OK = true; saveVisit(true); home() };
 }
+let REG = null;    // UN M49 region and sub-region per country (geo/regions.json); grouping and filtering only, never scored
+const regP = () => REG ? Promise.resolve(REG) : j("geo/regions.json").then(o => REG = o && o.countries ? o : { countries: {}, regions: [] }).catch(() => ({ countries: {}, regions: [] }));
+const regOf = id => REG && REG.countries[id];
 const CEV = {};    // each country's last 30 days of events (data/events/countries/ISO3.json), loaded when its Events tab opens
 let EXPL = null;   // the full score breakdowns (data/explain.json), loaded on first need and merged into D.c
 function fullExplain() {
@@ -175,6 +178,7 @@ function covHtml(id) {
   if (!v) return "";
   return `<h3>Coverage behind this score</h3><div class="kv"><span>Headlines collected (30 days)</span><b>${v.headlines}</b><span>Relevant stories</span><b>${v.relevant}</b><span>Outlets reporting</span><b>${v.outlets}</b><span>Largest single outlet share</span><b>${Math.round(v.top_outlet_share * 100)}%</b><span>Reporting coverage</span><b>${esc(v.confidence)}</b></div><div class="meta">${esc(v.note || "")} Few reports is not evidence that nothing happened.</div>`;
 }
+function reopen(id, tab) { const q = QUIET; QUIET = true; try { openCountry(id, tab) } finally { QUIET = q } }   // re-render after a lazy load, without moving the map
 function openCountry(id, tab) {
   go("map"); if (CEN[id] && !QUIET) fly(CEN[id][1], CEN[id][0], .9, 900);
   if (FOCUS !== id) { FOCUS = id; loadCountryGeo(id).then(renderLayers) }
@@ -182,7 +186,7 @@ function openCountry(id, tab) {
   if (!c) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div><h2>${esc(name)}</h2><div class="lvl">Country</div><p>No assessment yet. There is no expert baseline and not enough independent recent coverage for this country. Missing reports are not evidence of safety.</p>${covHtml(id)}`; return }
   const pls = D.pl.filter(p => p.iso3 === id), ents = D.ent.filter(e => e.iso3 === id), x = chg(c);
   const allCh = c.changes ? Object.entries({ "7d": "7 days", "30d": "30 days", "84d": "12 weeks", "365d": "1 year" }).map(([k, l]) => `${l}: ${c.changes[k] != null ? sign(c.changes[k]) + (c.change_basis && c.change_basis[k] === "english_only" ? " (English-only comparison: scored languages differ)" : "") : c.change_unavailable && c.change_unavailable[k] === "methodology_changed" ? "n/a (method changed)" : "n/a"}`).join(" · ") : "";
-  let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country · updated ${D.gen ? ago(D.gen) : "recently"} · <button type="button" class="star" data-w="${esc(id)}" aria-pressed="${(PREF.watch || []).includes(id)}">${(PREF.watch || []).includes(id) ? "★ Watching" : "☆ Watch"}</button></div>
+  let h = `<div class="bc"><a href="#/map">World</a> › ${esc(name)}</div>${shareBtn()}<h2>${esc(name)}</h2><div class="lvl">Country${regOf(id) ? ` · <a class="up" href="#/rankings" data-reg="${esc(regOf(id)[0])}" title="UN M49 region">${esc(regOf(id)[1])}</a>` : ""} · updated ${D.gen ? ago(D.gen) : "recently"} · <button type="button" class="star" data-w="${esc(id)}" aria-pressed="${(PREF.watch || []).includes(id)}">${(PREF.watch || []).includes(id) ? "★ Watching" : "☆ Watch"}</button></div>
   <div class="score"><b>${c.score}</b><span class="pill" style="background:${pillBg(c.score)};color:${pillFg(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
   ${allCh ? `<div class="meta chg">Change ${allCh}</div>` : ""}
   <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · <a class="up" href="#/c/${esc(id)}/Explain">evidence</a> · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
@@ -203,10 +207,12 @@ function openCountry(id, tab) {
   } else if (tab === "Events") {
     const mine = CEV[id] || D.ev.filter(e => e.iso3.includes(id));
     h += `<p class="meta">${CEV[id] ? `${mine.length} ${mine.length === 1 ? "story" : "stories"} in the last 30 days.` : "Latest stories; loading the last 30 days…"} Only headlines and links; each has an evidence page.</p>` + evHtml(mine, 120);
-    if (!CEV[id]) j(`data/events/countries/${id}.json` + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(o => { CEV[id] = (o && o.events) || []; if (FOCUS === id && /loading the last 30 days/.test($("#panel").textContent)) openCountry(id, "Events") }).catch(() => { CEV[id] = D.ev.filter(e => e.iso3.includes(id)) });
+    if (!CEV[id]) j(`data/events/countries/${id}.json` + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(o => { CEV[id] = (o && o.events) || []; if (FOCUS === id && /loading the last 30 days/.test($("#panel").textContent)) reopen(id, "Events") }).catch(() => { CEV[id] = D.ev.filter(e => e.iso3.includes(id)) });
   }
   else h += entList(ents);
   $("#panel").innerHTML = h; $$(".tabs button").forEach(b => b.onclick = () => openCountry(id, b.dataset.t));
+  $$("#panel [data-reg]").forEach(a => a.onclick = () => { rtab = "Countries"; lf = "All"; rreg = a.dataset.reg; sk = "score"; sd = 1 });
+  if (!REG) regP().then(() => { const on = $("#panel .tabs button.on"); if (FOCUS === id && REG.countries[id] && on && !$("#panel [data-reg]")) reopen(id, on.dataset.t) });
 }
 const entList = ents => ents.sort((a, b) => b.activity - a.activity).map(e => `<a class="wl" href="#/e/${esc(e.id)}"><span><b>${esc(e.name)}</b><span class="lvlp">${esc(KIND[e.type] || e.type)}</span><br><span class="meta">${e.type === "person" ? esc(e.public_role) : esc((e.ideology || []).join(", ") || "reviewed profile")}</span></span><span></span>${num(e.activity)}</a>`).join("") || `<p class="meta">No reviewed profiles yet. Profiles appear only after human review with cited sources.</p>`;
 const placeHref = (id, c3) => "#/p/" + (c3 ? c3 + "/" : "") + encodeURIComponent(id);
@@ -749,7 +755,7 @@ $("#q").onkeydown = e => { if (e.key === "ArrowDown") { sel = Math.min(hits.leng
 document.addEventListener("click", e => { if (!e.target.closest(".sw")) { hits = []; draw() } });
 
 /* ---------- rankings ---------- */
-let rtab = "Countries", sk = "score", sd = 1, lf = "All";
+let rtab = "Countries", sk = "score", sd = 1, lf = "All", rreg = "";
 function rk() {
   $("#rtabs").innerHTML = ["Countries", "Past dates", "Provinces and cities", "Groups and public figures"].map(t => `<button class="${t === rtab ? "on" : ""}">${t}</button>`).join("");
   $$("#rtabs button").forEach(b => b.onclick = () => { rtab = b.textContent; sk = rtab === "Countries" ? "score" : rtab === "Past dates" ? "past" : rtab === "Provinces and cities" ? "pressure" : "activity"; sd = 1; lf = "All"; rk() });
@@ -758,10 +764,14 @@ function rk() {
   const sortBy = (rows, key) => rows.sort((a, b) => key === "name" ? a.name.localeCompare(b.name) * sd : (val(b, key) - val(a, key)) * sd);
   let html = "";
   if (rtab === "Countries") {
+    if (!REG) regP().then(() => { if (rtab === "Countries" && /^#\/rankings/.test(location.hash)) rk() });
     let rows = scored(); if (lf === "Severe and high") rows = rows.filter(c => c.score >= 65); if (lf === "Rising") rows = rows.filter(c => chg(c) && chg(c).v > 0);
+    if (rreg && REG) rows = rows.filter(c => (regOf(c.id) || [])[0] === rreg);
     $("#rmeta").textContent = "Overall risk 0 to 100 from baseline plus recent events. Change uses the longest window with comparable daily observations (7 days, 30 days or 12 weeks). Evidence shows how much reporting reaches WWAM and how much of it is corroborated: little reporting is not evidence of calm. Select a row to open it on the map.";
-    $("#rc").innerHTML = ["All", "Severe and high", "Rising"].map(t => `<button class="${t === lf ? "on" : ""}">${t}</button>`).join("");
+    $("#rc").innerHTML = ["All", "Severe and high", "Rising"].map(t => `<button class="${t === lf ? "on" : ""}">${t}</button>`).join("") +
+      (REG && REG.regions.length ? ` <select class="sel" id="rreg" aria-label="Region (UN M49)"><option value="">All regions</option>${REG.regions.map(r => `<option ${r === rreg ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>` : "");
     $$("#rc button").forEach(b => b.onclick = () => { lf = b.textContent; rk() });
+    if ($("#rreg")) $("#rreg").onchange = e => { rreg = e.target.value; rk() };
     html = `<tr><th scope="col">#</th>${th("name", "Country")}${th("score", "Score")}<th scope="col">Top concern</th>${th("chg", "Change")}<th scope="col">Evidence (30 days)</th></tr>` + (sortBy(rows, sk).map((c, i) => { const top = Object.entries(c.components).sort((a, b) => b[1] - a[1])[0], dm = (c.explain && c.explain.dimensions) || {}; return `<tr class="r" data-h="#/c/${esc(c.id)}" tabindex="0"><td>${i + 1}</td><td><b>${esc(c.name)}</b></td><td>${pill(c.score, true)}</td><td class="meta">${COMP[top[0]]}</td><td class="chg">${chgTxt(c) || "n/a"}</td><td class="meta">${c.has_baseline ? "" : "no expert baseline · "}${esc(dm.reporting_coverage ? dm.reporting_coverage + " reporting, " + dm.corroboration : "n/a")}</td></tr>` }).join("") || `<tr><td colspan="5" class="meta">${lf === "Rising" ? "No rising countries yet: changes need at least 7 days of comparable observations." : "No countries match."}</td></tr>`);
   } else if (rtab === "Past dates") {
     $("#rmeta").textContent = "Scores as WWAM published them on a past day, from the daily archive (kept since 18 December 2026). Nothing is recalculated or filled in; days without a snapshot are gaps, and a change is shown only when the methodology was the same on both days.";
@@ -804,7 +814,7 @@ function stories() {
   $("#chips").innerHTML = types.map(t => `<button class="${t === nf ? "on" : ""}" data-t="${esc(t)}">${esc(TYPE[t] || t)}</button>`).join("") +
     `<select class="sel" id="nsel" aria-label="Country"><option value="">All countries</option>${ids.map(i => `<option value="${esc(i)}" ${i === nc ? "selected" : ""}>${esc(cname(i))}</option>`).join("")}</select>` +
     `<select class="sel" id="nso" aria-label="Sort"><option value="new" ${nsort === "new" ? "selected" : ""}>Newest</option><option value="top" ${nsort === "top" ? "selected" : ""}>Most reported</option></select>` +
-    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar, ru, tr, fa, zh), evidence: (corroborated, single, syndicated). <span id="newscount"></span></span><span style="flex-basis:100%"><button type="button" class="share" style="position:static" id="nsave">Save this search</button> <button type="button" class="share" style="position:static" id="ncsv">Download results (CSV)</button> <span class="meta">The address bar keeps the filter, so the page link can be shared.</span></span><div id="nsaved" class="chips" style="flex-basis:100%"></div>`;
+    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar, ru, tr, fa, zh), evidence: (corroborated, single, syndicated), region: (Africa, Americas, Asia, Europe, Oceania, or a UN sub-region in quotes, e.g. region:"Western Asia"). <span id="newscount"></span></span><span style="flex-basis:100%"><button type="button" class="share" style="position:static" id="nsave">Save this search</button> <button type="button" class="share" style="position:static" id="ncsv">Download results (CSV)</button> <span class="meta">The address bar keeps the filter, so the page link can be shared.</span></span><div id="nsaved" class="chips" style="flex-basis:100%"></div>`;
   $$("#chips button").forEach(b => b.onclick = () => { nf = b.dataset.t; stories() });
   $("#nsel").onchange = e => { nc = e.target.value; stories() }; $("#nso").onchange = e => { nsort = e.target.value; stories() };
   let qt; $("#newsq").oninput = e => { nq = e.target.value; list(); clearTimeout(qt); qt = setTimeout(() => { if (/^#\/news(\/|$)/.test(location.hash) || !location.hash) history.replaceState(null, "", "#/news" + (nq.trim() ? "/" + encodeURIComponent(nq.trim()) : "")) }, 400) };
@@ -818,14 +828,15 @@ function stories() {
   function list() {
     // filter syntax: free text plus country:Canada indicator:press place:Ontario after:2026-12-01 before:2026-12-31 outlets:2
     const f = { text: [] };
-    for (const tok of nq.match(/\w+:"[^"]+"|\S+/g) || []) { const m = tok.match(/^(country|indicator|type|place|province|city|after|before|outlets|source|lang|language|evidence|status):(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].replace(/^"|"$/g, "").toLowerCase(); else f.text.push(tok.toLowerCase()) }
+    for (const tok of nq.match(/\w+:"[^"]+"|\S+/g) || []) { const m = tok.match(/^(country|region|indicator|type|place|province|city|after|before|outlets|source|lang|language|evidence|status):(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].replace(/^"|"$/g, "").toLowerCase(); else f.text.push(tok.toLowerCase()) }
     const ctry = f.country && (Object.keys(NAME).find(id => id.toLowerCase() === f.country || NAME[id].toLowerCase() === f.country) || Object.keys(NAME).find(id => NAME[id].toLowerCase().startsWith(f.country)));
     const pl = f.place || f.province || f.city, after = f.after ? Date.parse(f.after) / 1000 : 0, before = f.before ? Date.parse(f.before) / 1000 + 86400 : Infinity;
     let l = D.ev.filter(e => (nf === "All" || e.type === nf) && (!nc || e.iso3.includes(nc)) && f.text.every(t => e.title.toLowerCase().includes(t))
-      && (!ctry || e.iso3.includes(ctry)) && (!(f.indicator || f.type) || (TYPE[e.type] || e.type).toLowerCase().startsWith(f.indicator || f.type) || e.type.startsWith(f.indicator || f.type) || (e.tags || []).some(t => t.startsWith(f.indicator || f.type) || (XTAG[t] || "").toLowerCase().startsWith(f.indicator || f.type)) || ((f.indicator || f.type) === "recovery" && e.recovery))
+      && (!ctry || e.iso3.includes(ctry)) && (!f.region || e.iso3.some(c => (regOf(c) || []).some(r => r.toLowerCase().startsWith(f.region)))) && (!(f.indicator || f.type) || (TYPE[e.type] || e.type).toLowerCase().startsWith(f.indicator || f.type) || e.type.startsWith(f.indicator || f.type) || (e.tags || []).some(t => t.startsWith(f.indicator || f.type) || (XTAG[t] || "").toLowerCase().startsWith(f.indicator || f.type)) || ((f.indicator || f.type) === "recovery" && e.recovery))
       && (!pl || (e.places || []).some(p => ((PL[p] && PL[p].name) || (ALLP[p] && ALLP[p].n) || "").toLowerCase().startsWith(pl))) && e.ts >= after && e.ts < before
       && (!f.outlets || e.n_src >= +f.outlets) && (!(f.lang || f.language) || (e.lang || "en") === (f.lang || f.language)) && (!(f.evidence || f.status) || (e.evidence || "").startsWith((f.evidence || f.status).replace(/^single$/, "single_report").replace(/^syndicated$/, "syndicated_only"))) && (!f.source || (e.source || "").toLowerCase().includes(f.source)));
     if (f.country && !ctry) l = [];
+    if (f.region && !REG) regP().then(list);
     SHOWN = l;
     if (nsort === "top") l = l.slice().sort((a, b) => (b.n_src * 3 + b.sev) - (a.n_src * 3 + a.sev) || b.ts - a.ts);
     let day = "", h = "";

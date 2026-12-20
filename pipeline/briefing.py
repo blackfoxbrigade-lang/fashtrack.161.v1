@@ -22,7 +22,28 @@ def _ev(e):
     return {k: e[k] for k in ("id", "title", "url", "source", "iso3", "type", "evidence", "n_src", "ts") if k in e}
 
 
-def build(today, generated, release_id, scores, events, prev_snap, versions, now, legislation, corrections, health, cov, history):
+def regional(regions, scores, dev, rec, changes):
+    """Per-region counts (UN M49 regions; grouping only, never scored): the last 24 hours' developments, score
+    movements of 2 points or more, and the top three developments. An event naming countries in two regions counts
+    in both."""
+    reg = (regions or {}).get("countries") or {}
+    if not reg:
+        return []
+    out = []
+    for name in (regions.get("regions") or sorted({v[0] for v in reg.values()})):
+        mine = {c for c, v in reg.items() if v[0] == name}
+        d = [e for e in dev if mine & set(e["iso3"])]
+        mv = [x for x in changes if x["iso3"] in mine]
+        out.append({"region": name, "countries_scored": sum(1 for c in scores if c in mine),
+                    "developments": len(d), "corroborated": sum(1 for e in d if e.get("evidence") == "corroborated"),
+                    "countries_with_developments": len({c for e in d for c in e["iso3"] if c in mine}),
+                    "recovery": sum(1 for e in rec if mine & set(e["iso3"])),
+                    "moved": len(mv), "largest_moves": [{k: x[k] for k in ("iso3", "name", "change")} for x in mv[:3]],
+                    "top_developments": [_ev(e) for e in d[:3]]})
+    return out
+
+
+def build(today, generated, release_id, scores, events, prev_snap, versions, now, legislation, corrections, health, cov, history, regions=None):
     recent = [e for e in events if e["ts"] >= now - DAY]
     dev = [e for e in recent if e["type"] in IND and not e.get("recovery")]
     dev.sort(key=lambda e: (e.get("evidence") != "corroborated", -e["sev"], -e.get("n_src", 1), -e["ts"]))
@@ -69,6 +90,7 @@ def build(today, generated, release_id, scores, events, prev_snap, versions, now
     return {"date": today.isoformat(), "generated": generated, "release_id": release_id, "methodology_version": versions.get("methodology_version"),
             "observation": {"first_day": first, "longest_history_days": days},
             "summary": summary, "developments": [_ev(e) for e in dev[:12]], "score_changes": changes[:10], "comparison_note": note,
+            "regions": regional(regions, scores, dev, rec, changes),
             "recovery": [_ev(e) for e in rec[:6]], "legislation": bills[:10], "corrections": corr[:10],
             "reporting_gaps": [{"iso3": c, "name": NAMES.get(c, c), "score": s, "coverage": covc.get(c, {}).get("confidence") or "none"} for c, s in gaps],
             "sources": src,

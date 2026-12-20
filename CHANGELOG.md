@@ -2,6 +2,11 @@
 
 ## 1.11.0 — 20 Dec 2026
 
+* **Regions** (UN M49, five regions and their sub-regions): the daily briefing has a by-region table (developments,
+  corroborated, countries, score moves, most reported); rankings can be filtered by region; news search takes
+  `region:Africa` or `region:"Western Asia"`; each country page names its sub-region; `countries.csv` gains `region`
+  and `subregion` as its last two columns. Regions group and filter only and are never part of a score. Taiwan and
+  Kosovo, which M49 does not list, are placed geographically, as `geo/regions.json` states.
 * **Country event history**: a country's Events tab now lists its stories of the last 30 days (from a small
   per-country file, `data/events/countries/<ISO3>.json`, loaded when the tab opens) instead of only those in the
   latest 600 events overall, which at current volume reach back about two days.

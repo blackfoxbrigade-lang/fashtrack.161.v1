@@ -90,6 +90,12 @@ async function release(page, mods) {
     await pg.click("#hmap"); await pg.waitForTimeout(500); ok(/Change since \d{4}-\d{2}-\d{2}/.test(await txt("#legend")), "the map can show the change since an archived day");
     await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem("wwam.prefs") || "{}"); p.overlay = "score"; localStorage.setItem("wwam.prefs", JSON.stringify(p)) }); await pg.evaluate(() => { const s = document.querySelector("#ovsel"); s.value = "score"; s.dispatchEvent(new Event("change")) }); await hash("#/rankings"); await pg.click('#rtabs button:has-text("Countries")'); }
   ok((await pg.locator("#rt tr.r").count()) === 2, "rankings: 2 country rows");
+  await pg.waitForSelector("#rreg", { timeout: 5000 }).catch(() => null);
+  await pg.selectOption("#rreg", "Asia").catch(() => null); await pg.waitForTimeout(150);
+  ok((await pg.locator("#rt tr.r").count()) === 2 && /Pakistan/.test(await txt("#rt")), "rankings: region filter keeps Asian countries (Pakistan, Türkiye)");
+  await pg.selectOption("#rreg", "Europe").catch(() => null); await pg.waitForTimeout(150);
+  ok((await pg.locator("#rt tr.r").count()) === 0, "rankings: region filter excludes countries outside the region");
+  await pg.selectOption("#rreg", "").catch(() => null); await pg.waitForTimeout(100);
   await pg.click('#rtabs button:has-text("Provinces")'); ok((await pg.locator("#rt tr.r").count()) === 2, "rankings: places tab");
   await pg.click('#rtabs button:has-text("Groups")'); ok((await pg.locator("#rt tr.r").count()) === 1, "rankings: profiles tab");
   await pg.click('#rtabs button:has-text("Countries")'); await pg.click('#rt tr.r >> nth=0');
@@ -225,10 +231,15 @@ async function release(page, mods) {
   await hash("#/ev/2026-01/arch0001"); await pg.waitForTimeout(400); et = await txt("#panel");
   ok(/Archived record/.test(et) && /Archived fixture headline/.test(et) && /Single report/.test(et), "archived events open from the monthly event archive");
   await hash("#/ev/2026-01/nosuchevent"); await pg.waitForTimeout(400); ok(/Event not found/.test(await txt("#panel")), "unknown event id says not found");
+  await hash("#/news/region%3A%22Southern%20Asia%22"); await pg.waitForTimeout(400);
+  ok((await pg.locator(".story").count()) >= 1 && (await pg.$$eval(".story .meta", m => m.every(x => /Pakistan/.test(x.textContent)))), "news region: filter (UN sub-region in quotes)");
+  await hash("#/c/PAK"); await pg.waitForTimeout(400);
+  ok(/Southern Asia/.test(await txt("#panel .lvl")), "country page names its UN sub-region");
   await hash("#/news/country%3ATurkey"); await pg.waitForTimeout(300); ok((await pg.inputValue("#newsq")) === "country:Turkey" && (await pg.$$eval(".story .meta", m => m.every(x => /Turkey/.test(x.textContent)))), "a shared news link restores its filter");
   // daily briefing
   await hash("#/briefing"); await pg.waitForTimeout(500); const bt = await txt("#briefing");
   ok(/The last 7 days/.test(bt) && /independently corroborated/.test(bt), "briefing includes the seven-day summary");
+  ok(/By region/.test(bt) && /Asia/.test(bt) && /Oceania/.test(bt), "briefing has the by-region section");
   ok(await pg.locator("#briefing").isVisible() && /New developments, last 24 hours/.test(bt) && /Reporting gaps/.test(bt) && /No sentence is written by a model/.test(bt) && (await pg.locator("#brbody .ev").count()) >= 1, "daily briefing page renders from structured records");
   // since your last visit (stored only in this browser)
   await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => localStorage.setItem("wwam.visit", JSON.stringify({ at: Math.floor(Date.now() / 1000) - 7 * 86400, s: Object.fromEntries(Object.entries(j.countries).map(([k, v]) => [k, v.score - 4])) }))));

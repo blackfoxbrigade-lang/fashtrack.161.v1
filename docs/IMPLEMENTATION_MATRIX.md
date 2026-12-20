@@ -41,11 +41,11 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 10.2 | Language expansion | Partial | 10 collection languages | Further languages by source availability and CPU cost | — |
 | 10.3 | Geographic quality | Partial | Gazetteer rules, ambiguity fixtures, geography gate; boundary audit; Kenya and DR Congo provinces replaced from geoBoundaries | Boundary versioning; disputed-territory notes | `geo_eval.py --gate` |
 | 11.1–11.3 | Explore / Monitor / Research modes | Partial | Map, 2D, table, profiles; briefing, watchlist, since-last-visit; data, archive, evidence, citations | Grouped navigation by mode; regional profiles | e2e |
-| 11.4 | Daily briefing | Partial | Deterministic global briefing with seven-day summary and watchlist section; archive, Atom, print, JSON, cite | Regional, country and monthly versions | Briefing tests, e2e |
+| 11.4 | Daily briefing | Partial | Deterministic global briefing with seven-day summary, by-region table (UN M49) and watchlist section; archive, Atom, print, JSON, cite | Country and monthly versions | Briefing tests, e2e |
 | 11.5 | Since last visit | Done | Local snapshot; mark as read; disable; clear | Preferred indicators | e2e |
 | 11.6 | Watchlist and saved research | Partial | Countries; JSON export/import; clear | Saved searches, events, collections | e2e |
-| 11.7 | Advanced search | Partial | country, indicator, place, after, before, outlets, source, lang, evidence; shareable URLs, saved searches, CSV export | institution:, stage: and search across legislation | e2e |
-| 11.8–11.9 | Profiles and comparison | Partial | Tabs, explanation, evidence dimensions; compare 2–5 with CSV and warnings | Regional profiles; printable comparison | e2e |
+| 11.7 | Advanced search | Partial | country, region, indicator, place, after, before, outlets, source, lang, evidence; shareable URLs, saved searches, CSV export | institution:, stage: and search across legislation | e2e |
+| 11.8–11.9 | Profiles and comparison | Partial | Tabs, explanation, evidence dimensions, 30-day event history, UN sub-region; region filter in rankings; compare 2–5 with CSV and warnings | Regional profiles; printable comparison | e2e |
 | 11.10 | Map layers | Partial | Overall, structural, pressure, each indicator, reporting coverage, recovery | Layers only where validated data exists | e2e |
 | 11.11 | Mobile and PWA | Partial | Responsive, offline release, reduced motion | Bottom navigation, font size, data-saving mode | e2e mobile checks |
 | 11.12 | Accessibility and localisation | Partial | axe on 15 views, keyboard, table mode | Manual WCAG checks (person needed); French interface | a11y.js |
