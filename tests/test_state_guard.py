@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -54,7 +56,8 @@ class StateGuardTest(unittest.TestCase):
     def test_unparseable_file_stops_the_save(self):
         write(self.new, "seen.json", '{"truncated": ')
         self.assertIn("seen.json: does not parse", check_state.check(self.prev, self.new)[0])
-        self.assertEqual(check_state.main([self.prev, self.new]), 1)
+        with contextlib.redirect_stdout(io.StringIO()):                     # keep the CI log free of a fake guard failure
+            self.assertEqual(check_state.main([self.prev, self.new]), 1)
 
 
 if __name__ == "__main__":
