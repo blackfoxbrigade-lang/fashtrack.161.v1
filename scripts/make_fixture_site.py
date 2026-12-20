@@ -51,7 +51,12 @@ def main(site):
                               "events": [{"date": "2026-11-02", "stage": "First Reading", "event": "Vote", "outcome": "Carried", "committee": "-"},
                                          {"date": "2026-11-20", "stage": "Second Reading", "event": "Time allocated", "outcome": "", "committee": "-"},
                                          {"date": "2026-12-05", "stage": "Royal Assent", "event": "Royal Assent received", "outcome": "", "committee": "-"}],
-                              "url": "https://www.ola.org/en/legislative-business/bills/current"}],
+                              "url": "https://www.ola.org/en/legislative-business/bills/current"},
+                             {"jurisdiction": "CA-AB", "id": "CA-AB-31-2-997", "number": "Bill 997", "session": "31-2", "title": "Example Back to Class Act (fictional test bill)",
+                              "long_title": "Example Back to Class Act (fictional test bill)", "type": "Government Bills", "status": "Royal Assent: outside of House sitting",
+                              "stage": "enacted", "categories": ["fast_passage"], "dates": {"introduced": "2026-10-27", "royal_assent": "2026-10-28"}, "latest": "2026-10-28",
+                              "sponsor": "Example", "sponsor_role": "Member of the Legislative Assembly", "days_to_assent": 1, "in_force": "on October 28, 2026 (SA 2026 cX-1)",
+                              "url": "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature"}],
                    "categories": {k: v[0] for k, v in legislation.CATEGORIES.items()}, "stages": {"committee": "In committee or report stage", "enacted": "Royal Assent"},
                    "note": "fixture"}, open(os.path.join(d, "state", "legislation.json"), "w"))
         json.dump(ENTITY, open(os.path.join(d, "entities.json"), "w"))

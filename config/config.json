@@ -1279,7 +1279,8 @@
     "enabled": true,
     "jurisdictions": [
       "CA-federal",
-      "CA-ON"
+      "CA-ON",
+      "CA-AB"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1287,6 +1288,11 @@
     },
     "CA-ON": {
       "url": "https://www.ola.org/en/legislative-business/bills/current"
+    },
+    "CA-AB": {
+      "url": "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature",
+      "max_details": 40,
+      "pause_seconds": 0.3
     }
   },
   "languages": {

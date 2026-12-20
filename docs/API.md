@@ -136,10 +136,11 @@ country score), `events`, `sources`, `by_type`, `watch`.
 ## `data/legislation.json`
 
 Tracked bills (descriptive, never scored). `jurisdictions`: one entry per legislature with `source`, `source_url`,
-`ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`), `id`, `number`, `session`, `title`, `stage`
+`ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-AB`), `id`, `number`, `session`, `title`, `stage`
 (`introduced`, `second_reading`, `committee`, `third_reading`, `passed`, `enacted`, `defeated`, `not_proceeded`),
 `status` (the official wording), `categories` (subjects from the title; `expedited_procedure` for Ontario bills with
-time allocation or closure in the procedural record), `dates`, `latest`, `sponsor`, `url`, and for Ontario
+time allocation or closure in the procedural record; `fast_passage` for bills with 3 days or fewer from first reading
+to Royal Assent), `days_to_assent`, `in_force` (Alberta: coming-into-force note with statute chapter), `dates`, `latest`, `sponsor`, `url`, and for Ontario
 `procedure` and `events` (date, stage, event, outcome, committee, `record` link to a recorded vote where published).
 
 ## `data/places.geojson`

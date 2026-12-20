@@ -32,7 +32,7 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 6.4 | Early warning | Not started | — | Experimental only, after 6.3 has history; activity notices before warnings | — |
 | 6.5 | Recovery tracking | Partial | Recovery tags, announced vs implemented, never offset | Adoption / implementation / reversal stages | Indicator tests |
 | 7.1 | Federal Canada legislation | Partial | Bills, stages, categories, Royal Assent | Bill text, votes, coming-into-force, regulations | Legislation tests |
-| 7.2 | Provinces and territories | Partial | Ontario adapter (`legislation.ontario`): stages, official steps, recorded-vote links, time allocation and closure from the procedural record | Alberta, Quebec, British Columbia and the rest, each after verifying access and terms | `OntarioTest` |
+| 7.2 | Provinces and territories | Partial | Ontario (stages, steps, recorded votes, time allocation and closure) and Alberta (stages, Royal Assent, coming into force); fast passage from official dates in every legislature | British Columbia (data service being probed), Quebec and the rest, each after verifying access and terms | `OntarioTest`, `AlbertaTest` |
 | 7.3 | Municipal pilot (Waterloo Region) | Not started | — | Council agendas and minutes; privacy filtering of residents' details | — |
 | 7.4 | International legislation | Not started | Adapter architecture exists (`legislation.collect`) | UK, US, EU, Germany, France, Australia, NZ | — |
 | 8 | Institutional capture monitor | Not started | — | Experimental subsystem; documented interference only | — |
@@ -49,7 +49,7 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 11.10 | Map layers | Partial | Overall, structural, pressure, each indicator, reporting coverage, recovery | Layers only where validated data exists | e2e |
 | 11.11 | Mobile and PWA | Partial | Responsive, offline release, reduced motion | Bottom navigation, font size, data-saving mode | e2e mobile checks |
 | 11.12 | Accessibility and localisation | Partial | axe on 15 views, keyboard, table mode | Manual WCAG checks (person needed); French interface | a11y.js |
-| 12 | Research exports | Partial | CSV, JSON, GeoJSON (places), Atom (global, per country, briefing), citations, release manifest | Schemas/OpenAPI, research packages | — |
+| 12 | Research exports | Partial | CSV, JSON, GeoJSON (places), Atom (global, per country, briefing), citations, release manifest, JSON Schemas checked in CI | Research packages | `validate_schemas.py` |
 | 13 | Organisation profiles | Done (workflow) | Owner one-click approval; nothing published automatically | Relationship graph (documented links only) | Approval tests |
 | 14 | Frontend modularisation | Partial | `web/modules/evidence.js` split out (classic script, shared scope, no build step) | Further modules (map renderers, rankings, legislation) | e2e |
 | 15–24 | Operations, qualification, sequencing | Partial | Pinned actions, timeouts, health checks, live check, release verification | Restoration drill, full scenario list (section 16) | RUNBOOK.md |

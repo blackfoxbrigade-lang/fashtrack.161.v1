@@ -434,7 +434,10 @@ def run(args):
         save_json(lg_path, lg)
         log(f"legislation: {sum(j['bills'] for j in lg['jurisdictions'])} tracked bills from {len(lg['jurisdictions'])} jurisdiction(s)")
     if lg:
-        save_json(os.path.join(out, "legislation.json"), {"generated": gen, **{k: v for k, v in lg.items() if k != "fetched"},
+        internal = ("events_raw", "detail_fetched", "source_id", "hidden")
+        pub_bills = [{k: v for k, v in b.items() if k not in internal} for b in lg.get("bills", []) if not b.get("hidden")]
+        save_json(os.path.join(out, "legislation.json"), {"generated": gen, **{k: v for k, v in lg.items() if k not in ("fetched", "bills")},
+                                                          "bills": pub_bills,
                                                           "fetched": datetime.fromtimestamp(lg.get("fetched", now), UTC).isoformat(timespec="minutes")})
     # profile drafts for one-click approval by the repository owner (organisations only; nothing is published unapproved)
     save_json(os.path.join(out, "review_candidates.json"), {"generated": gen, "note": "Organisations that recur in recent headlines. "

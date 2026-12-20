@@ -21,6 +21,7 @@ CATEGORIES = {
     "minority_rights": ("Equality and minority rights", r"human rights|discrimin\w*|hate|indian act|indigenous|first nations|inuit|métis|metis|official languages|gender|equality|accessib\w*|anti.racism"),
     "immigration_citizenship": ("Immigration and citizenship", r"citizenship|immigra\w*|refugee\w*|asylum|deport\w*"),
     "expedited_procedure": ("Debate limited by time allocation or closure (procedural record)", r"(?!x)x"),
+    "fast_passage": ("All stages to Royal Assent within 3 days (official dates)", r"(?!x)x"),
     "oversight": ("Government oversight and ethics", r"ethics|conflict of interest|lobby\w*|auditor|ombuds\w*|parliamentary officers?|whistleblow\w*|accountability|transparency"),
 }
 _RX = {k: re.compile(r"\b(?:" + rx + r")", re.I) for k, (_, rx) in CATEGORIES.items()}
@@ -64,18 +65,21 @@ def canada_federal(cfg, cache=None):
             continue
         title = (b.get("ShortTitleEn") or "").strip() or (b.get("LongTitleEn") or "").strip()
         cats = categories((b.get("LongTitleEn") or "") + " " + (b.get("ShortTitleEn") or ""))
-        if not cats:
-            continue
         sess = f"{b.get('ParliamentNumber')}-{b.get('SessionNumber')}"
         dates = {"introduced": _date(b.get("PassedHouseFirstReadingDateTime") if b.get("IsHouseBill") else b.get("PassedSenateFirstReadingDateTime")),
                  "passed_house": _date(b.get("PassedHouseThirdReadingDateTime")), "passed_senate": _date(b.get("PassedSenateThirdReadingDateTime")),
                  "royal_assent": _date(b.get("ReceivedRoyalAssentDateTime"))}
+        days = _days(dates["introduced"], dates["royal_assent"]) if dates["introduced"] and dates["royal_assent"] else None
+        if days is not None and days <= 3:
+            cats = cats + ["fast_passage"]
+        if not cats:
+            continue
         stage_dates = [v for k, v in b.items() if k.startswith(("Passed", "Received")) and k.endswith("DateTime") and _date(v)]
         out.append({"jurisdiction": "CA-federal", "id": f"CA-{sess}-{b['NumberCode']}", "number": b["NumberCode"], "session": sess,
                     "title": title, "long_title": (b.get("LongTitleEn") or "").strip(), "type": b.get("BillDocumentTypeNameEn"),
                     "status": b.get("StatusNameEn"), "stage": _stage_ca(b), "categories": cats, "dates": dates,
                     "latest": max(_date(v) for v in stage_dates) if stage_dates else dates["introduced"],
-                    "sponsor": (b.get("SponsorPersonName") or "").strip() or None, "sponsor_role": b.get("SponsorAffiliationTitleEn"),
+                    "sponsor": (b.get("SponsorPersonName") or "").strip() or None, "sponsor_role": b.get("SponsorAffiliationTitleEn"), "days_to_assent": days,
                     "url": f"https://www.parl.ca/legisinfo/en/bill/{sess}/{b['NumberCode']}"})
     out.sort(key=lambda x: x["latest"] or "", reverse=True)
     return out
@@ -140,6 +144,11 @@ def ontario(cfg, cache=None):
         evs.sort(key=lambda x: x["date"])
         if any(x["event"] in ("Time allocated", "Moved closure", "Closure") for x in evs):
             cats = cats + ["expedited_procedure"]           # from the official procedural record, whatever the title says
+        f0 = next((x["date"] for x in evs if x["stage"] == "First Reading"), None)
+        ra = next((x["date"] for x in evs if x["event"].startswith("Royal Assent")), None)
+        days = _days(f0, ra) if f0 and ra else None
+        if days is not None and days <= 3:
+            cats = cats + ["fast_passage"]
         if not cats:
             continue
         sponsors = [_strip(x) for x in re.findall(r'field--name-field-full-name-by-last-name[^>]*>(.*?)</div>', row, re.S)]
@@ -154,15 +163,110 @@ def ontario(cfg, cache=None):
                     "stage": _stage_on(evs), "categories": cats,
                     "dates": {"introduced": first, "passed_house": third, "passed_senate": None, "royal_assent": assent},
                     "latest": last["date"] if last else first, "sponsor": "; ".join(sponsors) or None, "sponsor_role": "Member of Provincial Parliament",
-                    "procedure": proc, "events": evs[-10:], "url": "https://www.ola.org" + m.group(1)})
+                    "procedure": proc, "days_to_assent": days, "events": evs[-10:], "url": "https://www.ola.org" + m.group(1)})
     if not out and 'views-row' not in page:
         raise ValueError("Ontario bills page had no bill list (layout changed?)")
     out.sort(key=lambda x: x["latest"] or "", reverse=True)
     return out
 
 
+def _date_any(v):
+    """'November 4, 2025 afternoon', 'on October 28, 2025', 'Oct 30, 2025' -> ISO date (None when no date)."""
+    m = re.search(r"([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})", v or "")
+    if not m:
+        return None
+    mon = next((i for name, i in _MONTHS.items() if name.startswith(m.group(1).lower()[:3])), None)
+    return f"{m.group(3)}-{mon:02d}-{int(m.group(2)):02d}" if mon else None
+
+
+def _stage_ab(steps):
+    names = [x["stage"] for x in steps if x["date"]]
+    if any(x["status"].lower() in ("defeated", "negatived", "lost") for x in steps):
+        return "defeated"
+    if "Royal Assent" in names:
+        return "enacted"
+    if any(x["stage"] == "Third Reading" and x["status"].lower().startswith("passed") for x in steps):
+        return "passed"
+    if "Third Reading" in names:
+        return "third_reading"
+    if "Committee of the Whole" in names:
+        return "committee"
+    if "Second Reading" in names:
+        return "second_reading"
+    return "introduced"
+
+
+def alberta(cfg, cache=None, previous=()):
+    """Legislative Assembly of Alberta: the current session's bill list, then each bill's page (stages with dates,
+    Royal Assent and coming into force). Bill pages are refetched at most once a day and at most `max_details` per
+    run; finished bills (in force) are not refetched. Non-commercial use with acknowledgement, not an official
+    version (assembly.ab.ca disclaimer)."""
+    import time as _t
+    base = "https://www.assembly.ab.ca"
+    raw = http_get(cfg.get("url", base + "/assembly-business/bills/bills-by-legislature"), timeout=60, retries=2, cache=cache)
+    page = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    sess = re.search(r"legid=(\d+)_(\d+)", page)
+    sess = f"{sess.group(1)}-{sess.group(2)}" if sess else None
+    items, kind = [], None
+    for m in re.finditer(r'<div class="header">([^<]+)</div>|<a href="/assembly-business/bills/bill\?billinfoid=(\d+)[^"]*">([^<]+)</a></div><div>([^<]*)</div>', page):
+        if m.group(1):
+            kind = _strip(m.group(1))
+        else:
+            items.append({"bid": m.group(2), "number": _strip(m.group(3)).replace("\xa0", " "), "title": _strip(m.group(4)), "type": kind})
+    if not items:
+        raise ValueError("Alberta bill list had no bills (layout changed?)")
+    prev = {b.get("source_id"): b for b in previous or []}
+    now, fetched = _t.time(), 0
+    out = []
+    for it in items:
+        old = prev.get(it["bid"])
+        final = old and old.get("in_force")
+        due = not old or (not final and now - old.get("detail_fetched", 0) >= 86400)
+        steps, info = (old or {}).get("events_raw", []), old or {}
+        if due and fetched < cfg.get("max_details", 40):
+            try:
+                d = http_get(f"{base}/assembly-business/bills/bill?billinfoid={it['bid']}&from=bills", timeout=40, retries=1)
+                d = d.decode("utf-8", "replace") if isinstance(d, bytes) else d
+                fetched += 1
+                steps = []
+                for blk in re.split(r'<div class="b_header">', d)[1:]:
+                    st = _strip((re.search(r'class="b_readingtitle">(.*?)</div>', blk) or [None, ""])[1])
+                    for when, status in re.findall(r'class="rwd-hide">(.*?)</span></div>\s*<div class="b_status">(.*?)</div>', blk, re.S):
+                        steps.append({"date": _date_any(_strip(when)), "when": _strip(when), "stage": st, "status": _strip(status)})
+                sp = re.search(r"<div>Sponsor</div>\s*<div>(.*?)</div>", d, re.S)
+                info = {"sponsor": _strip(sp.group(1)) if sp else None, "detail_fetched": now}
+                _t.sleep(cfg.get("pause_seconds", 0.3))
+            except Exception as e:                       # keep the previous detail; the list itself was fetched
+                log("legislation CA-AB bill", it["bid"], "failed:", e)
+        cif = next((x for x in steps if x["stage"] == "Comes into Force"), None)
+        dated = [x for x in steps if x["date"] and x["stage"] != "Comes into Force"]
+        first = next((x["date"] for x in dated if x["stage"] == "First Reading"), None)
+        assent = next((x["date"] for x in dated if x["stage"] == "Royal Assent"), None)
+        days = (_days(first, assent)) if first and assent else None
+        cats = categories(it["title"]) + (["fast_passage"] if days is not None and days <= 3 else [])
+        rec = {"jurisdiction": "CA-AB", "id": f"CA-AB-{sess}-{it['number'].replace('Bill ', '')}", "source_id": it["bid"], "number": it["number"],
+               "session": sess, "title": it["title"], "long_title": it["title"], "type": it["type"],
+               "status": (f"{dated[-1]['stage']}: {dated[-1]['status']}" if dated else None), "stage": _stage_ab(steps), "categories": cats,
+               "dates": {"introduced": first, "passed_house": next((x["date"] for x in dated if x["stage"] == "Third Reading" and x["status"].lower().startswith("passed")), None),
+                         "passed_senate": None, "royal_assent": assent},
+               "latest": dated[-1]["date"] if dated else None, "sponsor": info.get("sponsor"), "sponsor_role": "Member of the Legislative Assembly",
+               "days_to_assent": days, "in_force": (cif["when"] + (" (" + cif["status"].strip() + ")" if cif["status"].strip() else "")) if cif else None,
+               "events": [{"date": x["date"], "stage": x["stage"], "event": x["status"] or "recorded", "outcome": "", "committee": "-"} for x in dated][-10:],
+               "detail_fetched": info.get("detail_fetched", 0), "url": f"{base}/assembly-business/bills/bill?billinfoid={it['bid']}"}
+        rec["events_raw"] = steps                      # kept in state to avoid refetching; removed from the published file
+        out.append(rec if cats else {**rec, "hidden": True})
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
+def _days(a, b):
+    from datetime import date
+    return (date.fromisoformat(b) - date.fromisoformat(a)).days
+
+
 ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament of Canada", canada_federal, "https://www.parl.ca/legisinfo/"),
-            "CA-ON": ("Ontario (Legislative Assembly)", "Legislative Assembly of Ontario", ontario, "https://www.ola.org/en/legislative-business/bills/current")}
+            "CA-ON": ("Ontario (Legislative Assembly)", "Legislative Assembly of Ontario", ontario, "https://www.ola.org/en/legislative-business/bills/current"),
+            "CA-AB": ("Alberta (Legislative Assembly)", "Legislative Assembly of Alberta", alberta, "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature")}
 
 
 def collect(cfg, previous, cache=None):
@@ -174,8 +278,9 @@ def collect(cfg, previous, cache=None):
     for jid in cfg.get("jurisdictions", ["CA-federal"]):
         name, source, fn, src_url = ADAPTERS[jid]
         try:
-            recs = fn(cfg.get(jid, {}), cache)
-            juris.append({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": len(recs)})
+            import inspect
+            recs = fn(cfg.get(jid, {}), cache, prev_by.get(jid, [])) if len(inspect.signature(fn).parameters) >= 3 else fn(cfg.get(jid, {}), cache)
+            juris.append({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": sum(1 for r in recs if not r.get("hidden"))})
         except NotModified:
             recs = prev_by.get(jid, [])
             juris.append({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": len(recs), "unchanged": True})

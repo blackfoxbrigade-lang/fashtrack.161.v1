@@ -105,7 +105,8 @@ class OntarioTest(unittest.TestCase):
         b90 = bills["Bill 90"]
         self.assertEqual((b90["stage"], b90["dates"]["introduced"], b90["dates"]["passed_house"], b90["dates"]["royal_assent"]),
                          ("enacted", "2026-03-02", "2026-03-04", "2026-03-05"))
-        self.assertEqual(b90["categories"], ["expedited_procedure"])               # listed from the procedural record
+        self.assertEqual(b90["categories"], ["expedited_procedure", "fast_passage"])   # from the procedural record and the official dates
+        self.assertEqual(b90["days_to_assent"], 3)
         self.assertEqual(b90["procedure"], ["time allocation"])
         self.assertTrue(any(e.get("record", "").endswith("bill-90-vote-third-reading") for e in b90["events"]))
         self.assertEqual([e["date"] for e in b90["events"]], sorted(e["date"] for e in b90["events"]))
@@ -116,4 +117,47 @@ class OntarioTest(unittest.TestCase):
     def test_layout_change_is_an_error_not_an_empty_list(self):
         with mock.patch.object(L, "http_get", return_value="<html><body>Maintenance</body></html>"), self.assertRaises(ValueError):
             L.ontario({})
+
+AB_LIST = """<div class="adr-search"><a href="https://search.assembly.ab.ca/laosearch.html?legid=31_2">Document Search</a></div><div id="adrbills"><div class="items">
+<div class="header">Government Bills</div><div class="item billgt"><div><a href="/assembly-business/bills/bill?billinfoid=1&from=bills">Bill&nbsp;2</a></div><div>Back to Work Example Act</div></div>
+<div class="item billgt"><div><a href="/assembly-business/bills/bill?billinfoid=2&from=bills">Bill&nbsp;4</a></div><div>Emergency Statutes Amendment Act, 2025</div></div>
+<div class="header">Private Members' Public Bills</div><div class="item"><div><a href="/assembly-business/bills/bill?billinfoid=3&from=bills">Bill&nbsp;201</a></div><div>Pickle Week Act</div></div></div></div>"""
+
+
+def ab_bill(steps, sponsor="Example"):
+    blocks = "".join(f'<div class="b_header"><div class="b_readingtitle">{st}</div></div>' + "".join(
+        f'<div class="b_entry"><div class="b_flex"><div class="b_date"><span class="rwd-show">x</span><span class="rwd-hide">{w}</span></div>\n<div class="b_status">{s}</div>\n</div></div>'
+        for w, s in ents) for st, ents in steps)
+    return f'<div class="detail"><div>Sponsor</div>  <div><a href="/members?mid=1">{sponsor}</a></div></div><div class="bill-entries">{blocks}</div>'
+
+
+AB_PAGES = {"1": ab_bill([("First Reading", [("October 27, 2025", "passed")]), ("Second Reading", [("October 27, 2025 afternoon", "passed on division")]),
+                          ("Committee of the Whole", [("October 27, 2025 evening", "passed")]), ("Third Reading", [("October 27, 2025 evening", "passed on division")]),
+                          ("Royal Assent", [("October 28, 2025", "outside of House sitting")]), ("Comes into Force", [("on October 28, 2025", " SA 2025 cB-0.5")])]),
+            "2": ab_bill([("First Reading", [("October 30, 2025", "passed")]), ("Second Reading", [("November 4, 2025 afternoon", "adjourned")])]),
+            "3": ab_bill([("First Reading", [("November 1, 2025", "passed")])])}
+
+
+class AlbertaTest(unittest.TestCase):
+    def fake(self, url, **k):
+        self.calls.append(url)
+        return AB_PAGES[url.split("billinfoid=")[1].split("&")[0]] if "billinfoid=" in url else AB_LIST
+
+    def test_stages_fast_passage_and_coming_into_force(self):
+        self.calls = []
+        with mock.patch.object(L, "http_get", side_effect=self.fake), mock.patch("time.sleep"):
+            out = L.alberta({}, None, [])
+        vis = {b["number"]: b for b in out if not b.get("hidden")}
+        self.assertEqual(set(vis), {"Bill 2", "Bill 4"})                           # Bill 201: no subject, not fast
+        b2 = vis["Bill 2"]
+        self.assertEqual((b2["stage"], b2["days_to_assent"], b2["categories"], b2["session"]), ("enacted", 1, ["labour", "fast_passage"], "31-2"))
+        self.assertEqual(b2["in_force"], "on October 28, 2025 (SA 2025 cB-0.5)")
+        self.assertEqual((vis["Bill 4"]["stage"], vis["Bill 4"]["categories"]), ("second_reading", ["emergency_powers"]))
+        self.assertEqual(len(self.calls), 4)                                         # list + three bill pages
+        # the next run reuses cached details (no bill page refetched within a day; bills in force never)
+        self.calls = []
+        with mock.patch.object(L, "http_get", side_effect=self.fake), mock.patch("time.sleep"):
+            again = L.alberta({}, None, out)
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual({b["number"]: b["stage"] for b in again if not b.get("hidden")}, {"Bill 2": "enacted", "Bill 4": "second_reading"})
 

@@ -34,13 +34,19 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p /tmp/samples/legis
-          curl -sS -m 60 -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -H "Content-Type: application/json" \
-            -d '{"query":"query { allParliaments(condition: { active: true }, orderBy: NUMBER_DESC, first: 1) { nodes { number id sessionsByParliamentId(condition: { active: true }, orderBy: NUMBER_DESC, first: 1) { nodes { number id annotation } } } } }"}' \
-            -o /tmp/samples/legis/bc-graphql.json -w "graphql status=%{http_code}\n" https://api.lims.leg.bc.ca/graphql || true
-          head -c 600 /tmp/samples/legis/bc-graphql.json; echo
-          SID=$(python3 -c "import json;d=json.load(open('/tmp/samples/legis/bc-graphql.json'));print(d['data']['allParliaments']['nodes'][0]['sessionsByParliamentId']['nodes'][0]['id'])" || echo "")
-          echo "session id: $SID"
-          if [ -n "$SID" ]; then curl -sS -m 60 -A "WWAM/1.1" -o /tmp/samples/legis/bc-pob.json -w "pob status=%{http_code}\n" "https://api.lims.leg.bc.ca/pdms/bills/progress-of-bills/$SID" || true; head -c 1500 /tmp/samples/legis/bc-pob.json; echo; fi
+          python3 - <<'PY'
+          import json, urllib.request
+          UA = {"User-Agent": "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)", "Content-Type": "application/json"}
+          q = {"query": "query { allParliaments(orderBy: NUMBER_DESC, first: 2) { nodes { number id active startDate endDate sessionsByParliamentId(orderBy: NUMBER_DESC) { nodes { number id active startDate endDate annotation } } } } }"}
+          r = urllib.request.urlopen(urllib.request.Request("https://api.lims.leg.bc.ca/graphql", json.dumps(q).encode(), UA), timeout=60).read()
+          open("/tmp/samples/legis/bc-parliaments.json", "wb").write(r); print(r[:1200])
+          d = json.loads(r)["data"]["allParliaments"]["nodes"]
+          sess = [(p["number"], s["number"], s["id"]) for p in d for s in p["sessionsByParliamentId"]["nodes"] if s.get("startDate")]
+          print("sessions with a start date:", sess[:4])
+          for par, num, sid in sess[:1]:
+              body = urllib.request.urlopen(urllib.request.Request(f"https://api.lims.leg.bc.ca/pdms/bills/progress-of-bills/{sid}", headers={"User-Agent": UA["User-Agent"]}), timeout=60).read()
+              open("/tmp/samples/legis/bc-pob.json", "wb").write(body); print(par, num, sid, len(body), body[:1500])
+          PY
       - name: Push samples to the `samples` branch
         run: |
           cd /tmp/samples && git init -q -b samples && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com

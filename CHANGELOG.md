@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 — 20 Dec 2026
+
+* **Alberta legislature** (directive 7.2, second province): the current session's bill list and each bill's page,
+  with stages, Royal Assent and **coming into force** (with the statute chapter), which LEGISinfo does not give for
+  federal bills. Bill pages are refetched at most once a day (at most 40 per run, 0.3 s apart) and never once the bill
+  is in force. Use follows the Assembly's disclaimer: non-commercial, acknowledged, unaltered, not an official version.
+* **Fast passage, all legislatures**: bills that went from first reading to Royal Assent within 3 days are listed
+  from the official dates whatever their title, with the number of days shown for every enacted bill. On the
+  sampled Alberta pages this surfaces the Back to School Act (first reading to Royal Assent in 1 day), which no
+  title search finds. Described as an ordinary parliamentary tool recorded for transparency; never scored.
+* **JSON Schemas** for events, countries, places, release, briefing, legislation and languages, published at
+  `schemas/` and checked against every CI build (directive 12).
+* British Columbia: the Assembly's site is now an app backed by a data service (`api.lims.leg.bc.ca`); its session
+  lookup is being probed before an adapter is written.
+
 ## 1.5.0 — 20 Dec 2026
 
 * **Possible follow-up reports** (directive 4.4): a later report on the same country that shares at least two proper
