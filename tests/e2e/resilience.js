@@ -104,6 +104,21 @@ const LOSABLE = GLOBE.replace('if(k==="controls")return()=>ctl;', 'if(k==="contr
     ok(/generated fallback/.test(await pg.locator("#imgnote").textContent()), "failed imagery download: generated texture used and labelled");
   });
 
+  await scenario("page module fails to load", {}, async (pg, ctx, errs) => {
+    let fail = true;
+    await pg.route(/modules\/views\.js/, r => fail ? r.fulfill({ status: 503, body: "" }) : r.continue());
+    await pg.goto(base + "#/legislation"); await ready(pg); await pg.waitForTimeout(800);
+    ok(/could not be loaded/.test(await pg.locator("#legislation").innerText()) && await pg.locator("#legislation .modfail button").isVisible(), "lazy page module fails: explained, with a retry button");
+    fail = false; await pg.click("#legislation .modfail button"); await pg.waitForTimeout(1200);
+    ok((await pg.locator("#legislation .modfail").count()) === 0 && /tracked bill/.test(await pg.locator("#lgstat").innerText()), "lazy page module: retry loads the page");
+  });
+
+  await scenario("3D module fails to load", {}, async (pg, ctx, errs) => {
+    await pg.route(/modules\/globe3d\.js/, r => r.fulfill({ status: 503, body: "" }));
+    await pg.goto(base); await ready(pg); await pg.waitForTimeout(1200);
+    ok(await pg.evaluate(() => window.__wwam.state().MODE) === "2d" && /3D view unavailable/.test(await pg.locator("#mapnote").innerText()), "3D module fails: falls back to the 2D map with a note");
+  });
+
   await scenario("table mode persists", {}, async (pg, ctx, errs) => {
     await pg.goto(base); await ready(pg); await pg.waitForTimeout(500);
     await pg.click('#vm button[data-m="table"]'); await pg.waitForTimeout(300);

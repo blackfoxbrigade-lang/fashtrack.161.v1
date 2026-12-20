@@ -103,7 +103,7 @@ workflow. Optional secrets: `ACLED_EMAIL` and `ACLED_PASSWORD` (event data), `AN
 | Path | Contents |
 |---|---|
 | `pipeline/` | Ingestion, classification, AI pass, geography, clustering, scoring, exports (Python, standard library + optional ML) |
-| `web/` | Static front end: `app.js` (3D/2D/table renderers, panels, routing), service worker, self-hosted `vendor/` and `fonts/`, `geo/` boundaries and place lists |
+| `web/` | Static front end: `app.js` (2D/table renderers, panels, routing, rankings, news), `modules/evidence.js` (event pages, briefing, citations), `modules/globe3d.js` and `modules/views.js` (3D globe; data, corrections, compare, legislation and review pages; loaded on first use), service worker, self-hosted `vendor/` and `fonts/`, `geo/` boundaries and place lists |
 | `config/` | Sources (`config.json`), reviewed profiles (`entities.json`), relevance-model tooling output |
 | `geo/` | GeoNames gazetteer used by the pipeline (built by `build-geo`) |
 | `scripts/` | Evaluation, training, geography builds, healthcheck, site build, diagnostics |

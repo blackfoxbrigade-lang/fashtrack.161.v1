@@ -19,6 +19,15 @@ const pillBg = s => s < 65 ? col(s) : s < 82 ? "#b8322d" : "#a3195b", pillFg = s
 const pill = (s, small) => `<span class="pill${small ? " sm" : ""}" style="background:${pillBg(s)};color:${pillFg(s)}">${s} ${lab(s)}</span>`;
 const num = s => `<b class="sb" style="border-color:${col(s)}">${s}</b>`;
 const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// modules loaded on first use (classic scripts sharing this scope); their content hashes come from a meta tag stamped at deploy
+const MODV = (() => { try { return JSON.parse((document.querySelector('meta[name="wwam-modules"]') || {}).content || "{}") } catch (e) { return {} } })();
+const MODP = {};
+function loadMod(name) {
+  return MODP[name] = MODP[name] || new Promise((ok, no) => {
+    const s = document.createElement("script"); s.src = `modules/${name}.js` + (MODV[name] ? "?v=" + MODV[name] : ""); s.async = true;
+    s.onload = ok; s.onerror = () => { delete MODP[name]; s.remove(); no(new Error(`modules/${name}.js could not be loaded`)) }; document.head.appendChild(s);
+  });
+}
 const E = window.__early || { files: {} };
 
 let D = { c: {}, ev: [], pl: [], ent: [], meta: null, img: null, gen: null, site: {}, corr: null, cov: null }, LAND = [], NAME = {}, CEN = {}, PL = {}, ENT = {};
@@ -109,7 +118,17 @@ function socialBlock() {
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
 const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", review: "review" };
-function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (v === "data") dataPage(); if (v === "corrections") corrPage(); if (v === "compare") cmpPage(); if (v === "legislation") lgPage(); if (v === "review") revPage(); if (v === "briefing") brPage() }
+function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
+const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage" };   // in modules/views.js
+function lazyView(v) {
+  const run = () => { if (!$("#" + v).hidden) window[LAZY[v]]() };
+  if (typeof window[LAZY[v]] === "function") return run();
+  loadMod("views").then(run).catch(() => {
+    const el = $("#" + v); if (!el || el.hidden || el.querySelector(".modfail")) return;
+    el.insertAdjacentHTML("afterbegin", `<p class="meta modfail" role="alert">This page could not be loaded (you may be offline). <button type="button" class="share" style="position:static">Try again</button></p>`);
+    el.querySelector(".modfail button").onclick = () => { el.querySelector(".modfail").remove(); lazyView(v) };
+  });
+}
 function route() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
   if (a === "c" && (NAME[r[0]] || D.c[r[0]])) return openCountry(r[0], r[1] ? decodeURIComponent(r[1]) : null);   // #/c/ISO3 or #/c/ISO3/Tab
@@ -354,129 +373,6 @@ function loadGlobeLib() {
   return Promise.race([E.globe, t]).catch(e => { E.globe = null; throw e });
 }
 
-/* ---------- renderer 1: 3D globe (globe.gl / WebGL) ---------- */
-async function makeGlobe(el) {
-  await loadGlobeLib();
-  if (!webglOK()) throw new Error("3D graphics (WebGL) are not available in this browser");
-  let H = null, TILES = false, wasClose = false, paintT = null, dead = false;
-  const TIP = t => `<div style="font:13px Public Sans,sans-serif;background:#07131aee;color:#e6edf0;padding:4px 8px;border-radius:4px;max-width:260px">${t}</div>`;
-  const g = Globe()(el).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7fb7c9").atmosphereAltitude(.2)
-    .polygonCapColor(d => {
-      if (d.__adm) { const p = PL[d.id], a = ALT < .2 ? "38" : "a8"; return p ? col(p.pressure) + (H === d ? "e0" : a) : H === d ? "rgba(93,182,214,.3)" : "rgba(255,255,255,.03)" }
-      // up close, country fills are drawn as coarse flat facets that cut across the map: outlines only below country altitude
-      if (ALT < 1.0) return H === d && d.id !== FOCUS ? "rgba(93,182,214,.12)" : "rgba(0,0,0,0)";
-      const f = fillFor(d.id); return S.co && f ? f + (H === d ? "e0" : "a0") : H === d ? "rgba(93,182,214,.3)" : "rgba(0,0,0,0)" })
-    .polygonSideColor(() => "rgba(0,0,0,0)")
-    .polygonStrokeColor(d => d.__adm ? "rgba(255,255,255,.6)" : S.cb ? "rgba(255,255,255,.4)" : "rgba(0,0,0,0)")
-    .polygonAltitude(d => d.__adm ? .007 : ALT < 1.0 ? .002 : D.c[d.id] ? .006 : .003)   // states sit above country caps when zoomed in
-    .polygonCapCurvatureResolution(d => d.__adm ? 1 : 5)
-    .polygonLabel(d => {
-      if (d.__adm) { const p = PL[d.id]; return TIP(`<b>${esc(d.properties.n)}</b><br>${p ? "Local pressure " + p.pressure + " (" + lab(p.pressure) + "), " + p.events + " reports" : "No local score yet"}<br><span style="opacity:.7">Click for details</span>`) }
-      return TIP(`<b>${esc(d.properties.name)}</b>: ${esc(ovText(d.id))}`) })
-    .onPolygonHover(d => { H = d; g.polygonCapColor(g.polygonCapColor()) })
-    .onPolygonClick(d => { location.hash = d.__adm ? placeHref(d.id, d.__c) : "#/c/" + d.id })
-    .pointLat("lat").pointLng("lng").pointColor(d => d.pressure != null ? col(d.pressure) : "rgba(230,237,240,.75)")
-    .pointAltitude(d => d.pressure != null ? .012 + d.pressure / 1400 : .004)
-    .pointRadius(d => d.pressure != null ? (d.kind === "city" ? .28 : .42) * Math.min(1, ALT * 1.6 + .25) + d.pressure / 300 * Math.min(1, ALT + .3) : Math.max(.025, Math.min(.18, Math.sqrt(d.pop) / 9000)) * Math.min(1, ALT * 3 + .2))
-    .pointResolution(8)
-    .pointLabel(d => TIP(`<b>${esc(d.name)}</b>, ${esc(d.country)}<br>${d.pressure != null ? "Local pressure " + d.pressure + " (" + lab(d.pressure) + ")" : "No local score yet" + (d.pop ? " · pop. " + fmtPop(d.pop) : "")}`))
-    .onPointClick(d => { location.hash = placeHref(d.id, d.c3) })
-    .labelLat(d => d.la).labelLng(d => d.lo).labelText(d => d.t).labelSize(d => d.s).labelDotRadius(0).labelAltitude(.012).labelColor(d => d.col || "#fff").labelResolution(2)
-    .onLabelClick(d => { location.hash = d.h })
-    .ringLat(d => d.la).ringLng(d => d.lo).ringColor(() => t => `rgba(217,83,79,${1 - t})`).ringMaxRadius(5).ringPropagationSpeed(2).ringRepeatPeriod(1600);
-  g.globeMaterial().color.set("#0b2230");
-  g.polygonsData(LAND);
-  g.onZoom(moved);
-  const ct = g.controls(); ct.autoRotateSpeed = .25;
-  const setRot = () => { ct.autoRotate = $("#cr").checked && !RM() && ALT >= 1.4 };
-  setRot();
-  el.onpointerdown = () => { ct.autoRotate = false; $("#cr").checked = false };
-  // a lost graphics context (driver reset, memory pressure) must not leave a dead canvas: fall back to 2D
-  const r = typeof g.renderer === "function" ? g.renderer() : null, canvas = r && r.domElement;
-  const onLost = e => { e.preventDefault(); if (!dead) setMode("2d", "The 3D view stopped because the graphics context was lost. Showing the 2D map.", true) };
-  if (canvas && canvas.addEventListener) canvas.addEventListener("webglcontextlost", onLost);
-  const onVis = () => { try { document.hidden ? g.pauseAnimation() : g.resumeAnimation() } catch (e) { } };
-  document.addEventListener("visibilitychange", onVis);
-  // imagery: real NASA mosaic if available, generated texture otherwise; live day/night shading
-  const light = PREF.light || saveData(), SMALL = matchMedia("(max-width: 820px)").matches || lowMemory() || light;
-  const W = SMALL ? 2048 : 4096, HT = W / 2, MW = 360, MH = 180;
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = HT;
-  const bcv = document.createElement("canvas"); bcv.width = W; bcv.height = HT;
-  const mcv = document.createElement("canvas"); mcv.width = MW; mcv.height = MH;
-  let base = false;
-  const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
-  function sun() { const t = Date.now() / 86400000 + 2440587.5 - 2451545, r = Math.PI / 180, L = 280.46 + .9856474 * t, gm = (357.528 + .9856003 * t) * r, lam = (L + 1.915 * Math.sin(gm) + .02 * Math.sin(2 * gm)) * r, ep = (23.439 - 4e-7 * t) * r; const dec = Math.asin(Math.sin(ep) * Math.sin(lam)), ra = Math.atan2(Math.cos(ep) * Math.sin(lam), Math.cos(lam)) / r, gst = 280.46061837 + 360.98564736629 * t; return { dec, lng: (((ra - gst) % 360) + 540) % 360 - 180 } }
-  const TEX = () => { try { const m = g.globeMaterial().map; return m && m.image ? m : null } catch (e) { return null } };
-  function paint() {
-    if (!base || dead) return; const t0 = performance.now(), c = cv.getContext("2d");
-    c.drawImage(bcv, 0, 0);
-    if (S.cn && !light) {
-      // 64,800 mask pixels instead of 8 million image pixels; the browser scales the mask smoothly
-      const s = sun(), r = Math.PI / 180, sd = Math.sin(s.dec), cd = Math.cos(s.dec), m = mcv.getContext("2d"), o = m.createImageData(MW, MH), d = o.data;
-      for (let y = 0; y < MH; y++) { const la = (90 - (y + .5) / MH * 180) * r, a = Math.sin(la) * sd, b = Math.cos(la) * cd; for (let x = 0; x < MW; x++) { const f = ss(-.1, .1, a + b * Math.cos(((x + .5) / MW * 360 - 180 - s.lng) * r)), i = (y * MW + x) * 4; d[i] = 3; d[i + 1] = 9; d[i + 2] = 22; d[i + 3] = (1 - f) * 220 } }
-      m.putImageData(o, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(mcv, 0, 0, W, HT);
-    }
-    const tex = TEX();       // after the first upload, update the existing texture in place
-    if (tex) { tex.image = cv; tex.needsUpdate = true } else g.globeImageUrl(cv.toDataURL("image/jpeg", .9));
-    PERF.paint_ms = Math.round(performance.now() - t0); PERF.paint_mode = tex ? "texture" : "dataurl";
-  }
-  function generated(note) {
-    const c = cv.getContext("2d"), gr = c.createLinearGradient(0, 0, 0, HT); gr.addColorStop(0, "#0f3a55"); gr.addColorStop(.5, "#0a3a5e"); gr.addColorStop(1, "#0f3a55"); c.fillStyle = gr; c.fillRect(0, 0, W, HT); c.fillStyle = "#4b6b45";
-    LAND.forEach(f => { c.beginPath(); (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(po => po.forEach(r => r.forEach((p, i) => { const x = (p[0] + 180) / 360 * W, y = (90 - p[1]) / 180 * HT; i ? c.lineTo(x, y) : c.moveTo(x, y) }))); c.fill("evenodd") });
-    bcv.getContext("2d").drawImage(cv, 0, 0); base = true; paint(); $("#imgnote").textContent = note;
-  }
-  function imagery() {
-    if (light) { generated("Lightweight mode: simple land and sea texture, no satellite imagery."); return }
-    // small image first (fast first paint), then full resolution on large screens; canvas size never changes
-    const d = D.img && D.img.date, credit = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS.";
-    const v = Math.floor(Date.now() / 3.6e6);
-    const get = (src, next) => { const im = new Image(); im.crossOrigin = "anonymous";
-      im.onload = () => { if (dead) return; bcv.getContext("2d").drawImage(im, 0, 0, W, HT); base = true; if (!PERF.imagery_ms) PERF.imagery_ms = Math.round(performance.now() - PERF.t_img); paint(); $("#imgnote").textContent = credit; if (next) next() };
-      im.onerror = () => { if (!base && LAND.length) generated("Imagery: generated fallback (satellite imagery could not be downloaded)") }; im.src = src };
-    PERF.t_img = performance.now();
-    get("imagery/earth-2k.jpg?" + v, SMALL ? null : () => setTimeout(() => get("imagery/earth.jpg?" + v, null), 300));
-  }
-  // sharp imagery when zoomed in: NASA GIBS tiles (VIIRS, ~250-375 m per pixel), no key needed
-  function tiles(on) {
-    on = on && !light;
-    if (on === TILES || typeof g.globeTileEngineUrl !== "function") return;
-    TILES = on; api.tiles = on;
-    const layer = (D.img && /VIIRS/.test(D.img.layer || "")) ? D.img.layer : "VIIRS_NOAA21_CorrectedReflectance_TrueColor";
-    const day = (D.img && D.img.date) || new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-    if (on) g.globeTileEngineMaxLevel(9).globeTileEngineUrl((x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${layer}/default/${day}/GoogleMapsCompatible_Level9/${l}/${y}/${x}.jpg`);
-    else g.globeTileEngineUrl(null);
-    $("#imgnote").dataset.tiles = on ? "1" : "";
-  }
-  const api = {
-    kind: "3d", tiles: false,
-    render() {
-      const close = ALT < 1.0; if (close !== wasClose) { wasClose = close; g.polygonCapColor(g.polygonCapColor()).polygonAltitude(g.polygonAltitude()) }
-      const { adm, pts, labels } = layerData();
-      g.polygonsData(adm.length ? LAND.concat(adm) : LAND).pointsData(pts).labelsData(labels);
-      g.ringsData(LEVEL === "world" && !RM() ? scored().filter(c => CEN[c.id] && c.adjustment >= 6).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0] })) : []);
-      tiles(ALT < .45 && S.ct); setRot();
-    },
-    recolor() { g.polygonCapColor(g.polygonCapColor()).polygonStrokeColor(g.polygonStrokeColor()) },
-    fit() { g.width(el.clientWidth).height(el.clientHeight) },
-    fly(lat, lng, altitude, ms) {
-      if (altitude < 1.4) { ct.autoRotate = false; const c = $("#cr"); if (c) c.checked = false }   // otherwise the place drifts out of view
-      g.pointOfView({ lat, lng, altitude }, ms); setTimeout(() => { if (dead) return; const p = g.pointOfView(); POV = p; ALT = p.altitude; updateLevel() }, (ms || 0) + 80);
-    },
-    imagery, paint: () => paint(), setRot,
-    destroy() {
-      dead = true; clearInterval(paintT); ro.disconnect(); el.onpointerdown = null; document.removeEventListener("visibilitychange", onVis);
-      if (canvas && canvas.removeEventListener) canvas.removeEventListener("webglcontextlost", onLost);
-      try { if (g._destructor) g._destructor() } catch (e) { }
-      try { if (r && r.dispose) r.dispose(); if (r && r.forceContextLoss) r.forceContextLoss() } catch (e) { }
-      el.innerHTML = ""; el.removeAttribute("data-globe-stub");
-    }
-  };
-  const ro = new ResizeObserver(() => { if (!dead) api.fit() }); ro.observe(el); api.fit();
-  imagery();
-  paintT = setInterval(() => { if (base && !document.hidden) paint() }, 3e5);
-  return api;
-}
-
 /* ---------- renderer 2: 2D map (plain SVG, no library, works without WebGL) ---------- */
 function makeFlat(el) {
   el.innerHTML = `<svg class="flat" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="2D map. Select a country to open it."><rect class="sea" x="-400" y="-200" width="1160" height="580" fill="#0b2230"/><g class="fc"></g><g class="fa"></g><g class="fp"></g><g class="fl"></g></svg>`;
@@ -566,7 +462,7 @@ async function setMode(mode, note, auto) {
   if (M) { try { M.destroy() } catch (e) { } M = null }
   el.innerHTML = ""; document.body.dataset.mode = mode;
   try {
-    const m = mode === "3d" ? await makeGlobe(el) : mode === "2d" ? makeFlat(el) : makeTable(el);
+    const m = mode === "3d" ? await loadMod("globe3d").then(() => makeGlobe(el)) : mode === "2d" ? makeFlat(el) : makeTable(el);
     if (tok !== modeToken) { m.destroy(); return }
     M = m; MODE = mode;
   } catch (e) {
@@ -855,55 +751,6 @@ function stories() {
   }
 }
 
-/* ---------- data page ---------- */
-function dataPage() {
-  const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
-    ["data/countries.json", "Country scores, trends and evidence dimensions"], ["data/explain.json", "Full score breakdowns: indicators, recency, limits, reasons for changes"], ["data/places.json", "Provinces and cities"], ["data/places.geojson", "Provinces and cities as GeoJSON points (for GIS tools)"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
-    ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
-    ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (score snapshots in data/archive/YYYY-MM.json; event records in data/archive/events/YYYY-MM/<first character of id>.json; briefings in data/archive/briefings/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["schemas/countries.schema.json", "JSON Schemas for the datasets (also events, places, release, briefing, legislation, languages)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"], ["data/languages.json", "Languages: which are scored, and the automated evidence for each"], ["data/briefing.json", "Today's daily briefing (earlier days in data/archive/briefings/)"], ["feeds/briefing.xml", "Atom feed of daily briefings"], ["#/review", "Profile review queue: organisation drafts awaiting the owner's approval"],
-    ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
-  $("#dl").innerHTML = files.map(f => `<a href="${esc(f[0])}"><span>${esc(f[0])}</span><span class="meta">${esc(f[1])}</span></a>`).join("");
-  const rel = REL.cur, src = D.meta ? D.meta.sources : [];
-  const st = s => s.quarantined ? "<span class='err'>paused</span>" : !s.ok ? "<span class='err'>failed</span>" : s.not_modified ? "unchanged" : "ok";
-  const n = k => src.filter(k).length;
-  const relHtml = rel ? `<p>Release <code>${esc(rel.release_id)}</code> · methodology ${esc(rel.methodology_version)} (${esc(rel.methodology_fingerprint)}) · classifier ${esc(rel.classifier_version)} · sources ${esc(rel.source_config_version)} · validation ${esc(rel.validation && rel.validation.status)}${REL.incomplete ? " · <span class='err'>latest update failed verification</span>" : ""}. Cite as: World Wide Authoritarianism Monitor, release ${esc(rel.release_id)}, methodology ${esc(rel.methodology_version)}, ${esc(location.href.split("#")[0])}data/release.json, retrieved ${new Date().toISOString().slice(0, 10)}.</p>` : "<p>No release manifest found.</p>";
-  $("#health").innerHTML = relHtml + (D.meta ? `<p>Last run ${esc(D.meta.generated)} (${D.meta.seconds}s). Baseline year ${esc(D.meta.baseline && D.meta.baseline.year)}, gazetteer ${esc(D.meta.gazetteer)} places.
-    ${src.length} sources: ${n(s => s.ok && !s.not_modified)} delivered, ${n(s => s.not_modified)} unchanged since the last run, ${n(s => !s.ok && !s.quarantined)} failed, ${n(s => s.quarantined)} paused after repeated failures.</p>` +
-    (src.length ? `<table>${src.slice().sort((a, b) => (a.ok - b.ok) || a.name.localeCompare(b.name)).map(s => `<tr><td>${esc(s.name)}</td><td>${st(s)}</td><td>${s.count}</td><td class="meta">${esc(s.error || "")}</td></tr>`).join("")}</table>` : "") : "No pipeline status available.") +
-    langHtml() + localHtml() + `<h3>Offline copy</h3><p class="meta">This site can keep a copy of the latest verified release on your device so it opens without a connection. <button type="button" id="clearoff" class="share" style="position:static">Delete offline copy</button> <span id="clearmsg"></span></p>`;
-  localWire();
-  $("#clearoff").onclick = async () => {
-    let n = 0; try { for (const k of await caches.keys()) if (k.startsWith("wwam:" + new URL("./", location.href).pathname)) { await caches.delete(k); n++ } } catch (e) { }
-    $("#clearmsg").textContent = n ? "Deleted. A fresh copy is saved the next time you visit online." : "No offline copy was stored.";
-  };
-}
-
-function langHtml() {
-  const L = D.lang; if (!L || !L.gate) return "";
-  const NM = { fr: "French", es: "Spanish", pt: "Portuguese", de: "German", ar: "Arabic", ru: "Russian", tr: "Turkish", fa: "Persian", zh: "Chinese" }, st = L.states || {};
-  const rows = Object.entries(L.gate).sort((a, b) => b[1].kept - a[1].kept).map(([k, g]) => `<tr><th scope="row">${esc(NM[k] || k)}</th><td>${esc(((st[k] || {}).state || "collecting").replace("_", " "))}</td><td>${g.kept}</td><td>${g.corroborated}</td><td>${g.related_subject}</td><td>${g.accidental_rate == null ? "n/a" : Math.round(g.accidental_rate * 100) + "%"}</td><td>${g.net_rate == null ? "n/a" : Math.round(g.net_rate * 100) + "%"}</td></tr>`).join("");
-  return `<h3>Languages</h3><p class="meta">English and ${L.scored.length - 1} other language${L.scored.length === 2 ? "" : "s"} count toward scores. A non-English story counts as corroborated only when an independent story in another language reports the same incident (same country within 3 days, sharing a place, a number or names; one story can corroborate only one other). Stories on the same topic alone are listed but never counted. The accidental rate is how often matches still appear when dates are shifted by 17 days; it is subtracted. <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/LANGUAGES.md" target="_blank" rel="noopener noreferrer">How languages qualify</a></p>
-  <div style="overflow-x:auto"><table><caption class="sr">Language eligibility, last 30 days</caption><tr><th scope="col">Language</th><th scope="col">State</th><th scope="col">Kept stories</th><th scope="col">Corroborated</th><th scope="col">Same topic only</th><th scope="col">Accidental</th><th scope="col">Net</th></tr>${rows}</table></div>`;
-}
-
-/* ---------- corrections ---------- */
-function corrPage() {
-  const issue = issueUrl(), pc = privateChannel(), list = (D.corr && D.corr.corrections) || [];
-  $("#corrpage").innerHTML = `<h2>Corrections</h2>
-  <p>Errors are corrected openly. Scores, stories and profiles can all be challenged.</p>
-  <h3>How to ask for a correction</h3><ul>
-  ${issue ? `<li><b>Public:</b> <a class="up" href="${esc(issue)}" target="_blank" rel="noopener noreferrer">open a "Correction or right of reply" issue on GitHub</a>. Anyone can see it.</li>` : ""}
-  <li><b>Private:</b> ${pc ? `<a class="up" href="${esc(pc.href)}">${esc(pc.label)}</a>.` : "a private channel has not been set up yet. Until one is, please use the public route and leave out anything you do not want published."}</li></ul>
-  <h3>What happens next</h3><ul>
-  <li><b>Human review.</b> A maintainer reads every request. Automated systems never decide a correction, and a later automated run cannot undo one.</li>
-  <li><b>Evidence.</b> Point to primary documents or reporting. Links are checked; nothing you send is published without your consent.</li>
-  <li><b>Right of reply.</b> Organisations and public figures with a profile may respond; responses appear beside the profile.</li>
-  <li><b>Corrections</b> fix an error and are listed below with the date and what changed. <b>Retractions</b> remove material that should not have been published and are listed too.</li>
-  <li><b>Disputes</b> about interpretation, rather than fact, are recorded as disputed instead of being silently changed.</li>
-  <li>Target times: acknowledgement within 7 days, decision within 30.</li></ul>
-  <h3>Corrections log</h3>${list.length ? `<table><tr><th>Date</th><th>What</th><th>Change</th></tr>${list.map(c => `<tr><td>${esc(c.date)}</td><td>${esc(c.scope || "")}</td><td>${esc(c.summary || "")}${c.link ? ` <a class="up" href="${safe(c.link)}" target="_blank" rel="noopener noreferrer">details</a>` : ""}</td></tr>`).join("")}</table>` : `<p class="meta">No corrections have been issued yet. Every change to the code and published profiles is also visible in the project's public history.</p>`}`;
-}
-
 /* ---------- compare: two to five countries side by side, with the daily archive ---------- */
 let CMP = [], ARCH = null;
 const PAL = [["#2a7f9e", ""], ["#d9534f", "6 3"], ["#c9b43f", "2 3"], ["#7a5cc4", "8 3 2 3"], ["#3fa66b", "1 2"]];   // colour plus dash: never colour alone
@@ -913,73 +760,4 @@ async function loadArchive() {
   const days = {};
   if (idx) for (const m of idx.months.slice(-3)) { const f = await j(m.url).catch(() => null); if (f) Object.assign(days, f.days) }
   return ARCH = { idx, days };
-}
-function cmpPage() {
-  const ids = Object.keys(D.c).sort((a, b) => cname(a).localeCompare(cname(b)));
-  if (!CMP.length) CMP = scored().sort((a, b) => b.score - a.score).slice(0, 2).map(c => c.id);
-  $("#cmplist").innerHTML = ids.map(i => `<option value="${esc(cname(i))}">`).join("");
-  $("#cmpsel").innerHTML = CMP.map((c, k) => `<button type="button" data-c="${esc(c)}" aria-label="Remove ${esc(cname(c))}"><span style="display:inline-block;width:14px;border-top:3px ${PAL[k][1] ? "dashed" : "solid"} ${PAL[k][0]};vertical-align:middle;margin-right:6px"></span>${esc(cname(c))} ✕</button>`).join("");
-  $$("#cmpsel button").forEach(b => b.onclick = () => { CMP = CMP.filter(x => x !== b.dataset.c); setCmpHash() });
-  $("#cmpadd").onchange = e => { const v = e.target.value.trim().toLowerCase(), id = ids.find(i => cname(i).toLowerCase() === v); e.target.value = ""; if (id && !CMP.includes(id) && CMP.length < 5) { CMP.push(id); setCmpHash() } };
-  const rows = [["Overall score", c => c.score], ["Level", c => lab(c.score)], ["Expert baseline", c => c.has_baseline ? c.baseline : "none (neutral prior)"], ["Event adjustment", c => "+" + c.adjustment],
-    ...Object.keys(COMP).map(k => [COMP[k], c => c.components[k]]), ["Change, 7 days", c => c.changes && c.changes["7d"] != null ? sign(c.changes["7d"]) : "n/a"],
-    ["Change, 30 days", c => c.changes && c.changes["30d"] != null ? sign(c.changes["30d"]) : "n/a"], ["Change, 12 weeks", c => c.changes && c.changes["84d"] != null ? sign(c.changes["84d"]) : "n/a"],
-    ["Events, 30 days", c => c.events30], ["Independent outlets, 30 days", c => c.sources30], ["Reporting coverage", (c, id) => (D.cov && D.cov.countries[id] || {}).confidence || "n/a"],
-    ...[["Source diversity", "source_diversity"], ["Corroboration", "corroboration"], ["Classification basis", "classification_basis"], ["Geographic basis", "geographic_basis"], ["History", "historical_completeness"]]
-      .map(([l, k]) => [l, c => (c.explain && c.explain.dimensions && c.explain.dimensions[k]) || "n/a"]),
-    ["Headlines collected", (c, id) => (D.cov && D.cov.countries[id] || {}).headlines ?? "n/a"], ["Largest single-outlet share", (c, id) => { const v = D.cov && D.cov.countries[id]; return v ? Math.round(v.top_outlet_share * 100) + "%" : "n/a" }]];
-  const cs = CMP.map(id => [id, D.c[id]]).filter(x => x[1]);
-  $("#cmpt").innerHTML = cs.length ? `<caption class="sr">Comparison of ${cs.map(x => esc(cname(x[0]))).join(", ")}</caption><tr><th scope="col">Measure</th>${cs.map(([id]) => `<th scope="col"><a href="#/c/${esc(id)}">${esc(cname(id))}</a></th>`).join("")}</tr>` + rows.map(([l, f]) => `<tr><th scope="row">${l}</th>${cs.map(([id, c]) => `<td>${esc(f(c, id))}</td>`).join("")}</tr>`).join("") : `<tr><td class="meta">Add countries to compare.</td></tr>`;
-  const warn = [], conf = cs.map(([id]) => (D.cov && D.cov.countries[id] || {}).confidence || "none");
-  if (cs.some(([, c]) => !c.has_baseline)) warn.push("At least one country has no expert baseline, so its score rests on recent reports alone.");
-  if (new Set(conf).size > 1 && conf.some(x => x === "low" || x === "none")) warn.push("Coverage differs a lot between these countries: differences in event adjustment may reflect how much reporting reaches WWAM rather than events.");
-  if (cs.some(([, c]) => !chg(c))) warn.push("Trend comparisons need at least 7 days of comparable observations.");
-  $("#cmpwarn").innerHTML = warn.length ? `<div class="note"><b>Read with care.</b> ${warn.map(esc).join(" ")}</div>` : "";
-  $("#cmpcsv").onclick = () => { const csv = [["measure", ...cs.map(([id]) => id)].join(","), ...rows.map(([l, f]) => [l, ...cs.map(([id, c]) => f(c, id))].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))].join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "wwam-compare-" + cs.map(x => x[0]).join("-") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) };
-  loadArchive().then(({ idx, days }) => {
-    const ds = Object.keys(days).sort(), el = $("#cmphist"); if (!el) return;
-    if (!ds.length) { el.textContent = "No archived days yet."; return }
-    const W = 620, Hh = 180, pad = 30, x = i => pad + (ds.length < 2 ? (W - 2 * pad) / 2 : i * (W - 2 * pad) / (ds.length - 1)), y = v => Hh - 20 - v * (Hh - 40) / 100;
-    const lines = cs.map(([id], k) => { const pts = ds.map((d, i) => { const r = days[d].countries[id]; return r ? `${x(i).toFixed(1)},${y(r[0]).toFixed(1)}` : null });
-      const seg = [], cur = []; pts.forEach(p => { if (p) cur.push(p); else if (cur.length) { seg.push(cur.splice(0)) } }); if (cur.length) seg.push(cur);
-      return seg.map(sg => sg.length > 1 ? `<polyline fill="none" stroke="${PAL[k][0]}" stroke-width="2.2" stroke-dasharray="${PAL[k][1]}" points="${sg.join(" ")}"/>` : `<circle cx="${sg[0].split(",")[0]}" cy="${sg[0].split(",")[1]}" r="3.5" fill="${PAL[k][0]}"><title>${esc(cname(id))}</title></circle>`).join("") }).join("");
-    const grid = [0, 25, 50, 75, 100].map(v => `<line x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="4" y="${y(v) + 3}" font-size="9" fill="currentColor" opacity=".6">${v}</text>`).join("");
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Daily scores for ${cs.map(x => esc(cname(x[0]))).join(", ")} from ${ds[0]} to ${ds[ds.length - 1]}">${grid}${lines}<text x="${pad}" y="${Hh - 4}" font-size="9" fill="currentColor" opacity=".6">${ds[0]}</text><text x="${W - pad}" y="${Hh - 4}" font-size="9" fill="currentColor" opacity=".6" text-anchor="end">${ds[ds.length - 1]}</text></svg>
-      <p class="meta">${ds.length} archived day${ds.length === 1 ? "" : "s"} since ${esc(idx && idx.first)}. Days without a snapshot are gaps, never filled in. Scores made with different methodology versions are not comparable across the change. <a class="up" href="data/archive.json">Download the archive</a></p>`;
-  });
-}
-function setCmpHash() { const h = "#/compare/" + CMP.join(","); if (location.hash !== h) location.hash = h; else cmpPage() }
-
-/* ---------- legislation monitor (descriptive, never scored) ---------- */
-let LG = null, lgc = "", lgs = "", lgq = "";
-async function lgPage() {
-  if (!LG) LG = await j("data/legislation.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => ({ bills: [], jurisdictions: [] }));
-  const cats = LG.categories || {}, stages = LG.stages || {};
-  $("#lgstat").innerHTML = (LG.jurisdictions || []).map(jx => `${esc(jx.name)}: ${jx.bills} tracked ${jx.bills === 1 ? "bill" : "bills"} · source <a class="up" href="${safe(jx.source_url || "https://www.parl.ca/legisinfo/")}" target="_blank" rel="noopener noreferrer">${esc(jx.source)}</a>${jx.ok ? "" : ` · <span class="err">last update failed; showing the previous copy</span>`}`).join("<br>") + (LG.fetched ? ` · checked ${esc(LG.fetched.replace("T", " "))} UTC` : "") || "No legislation data yet.";
-  $("#lgcat").innerHTML = `<option value="">All subjects</option>` + Object.entries(cats).map(([k, v]) => `<option value="${esc(k)}" ${k === lgc ? "selected" : ""}>${esc(v)}</option>`).join("");
-  $("#lgstage").innerHTML = `<option value="">All stages</option>` + Object.entries(stages).map(([k, v]) => `<option value="${esc(k)}" ${k === lgs ? "selected" : ""}>${esc(v)}</option>`).join("");
-  $("#lgq").value = lgq;
-  $("#lgcat").onchange = e => { lgc = e.target.value; lgPage() }; $("#lgstage").onchange = e => { lgs = e.target.value; lgPage() }; $("#lgq").oninput = e => { lgq = e.target.value; draw2() };
-  draw2();
-  function draw2() {
-    const q = lgq.toLowerCase(), rows = (LG.bills || []).filter(b => (!lgc || b.categories.includes(lgc)) && (!lgs || b.stage === lgs) && (!q || (b.number + " " + b.title + " " + b.long_title).toLowerCase().includes(q)));
-    const cnt = {}; (LG.bills || []).forEach(b => cnt[b.stage] = (cnt[b.stage] || 0) + 1);
-    $("#lgsum").innerHTML = Object.entries(stages).filter(([k]) => cnt[k]).map(([k, v]) => `<span class="tag">${esc(v.split(" (")[0])}: ${cnt[k]}</span>`).join(" ");
-    $("#lgt").innerHTML = `<caption class="sr">Tracked bills</caption><tr><th scope="col">Bill</th><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Subjects</th><th scope="col">Introduced</th><th scope="col">Latest step</th></tr>` +
-      (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(({ "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec", "CA-MB": "Manitoba", "CA-SK": "Saskatchewan", "CA-NB": "New Brunswick", "CA-NU": "Nunavut", "CA-NS": "Nova Scotia", "CA-NL": "Newfoundland and Labrador" })[b.jurisdiction] || b.jurisdiction)}${b.type ? " · " + esc(b.type) : ""}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span>${(b.procedure || []).length ? `<br><span class="meta">Procedural record: ${b.procedure.map(esc).join(", ")}</span>` : ""}${b.days_to_assent != null ? `<br><span class="meta">First reading to Royal Assent: ${b.days_to_assent} day${b.days_to_assent === 1 ? "" : "s"}</span>` : ""}${b.in_force ? `<br><span class="meta">Comes into force: ${esc(b.in_force)}</span>` : ""}${b.chapter ? `<br><span class="meta">Statute: ${esc(b.chapter)} (coming into force not tracked)</span>` : ""}${(b.events || []).length ? `<details><summary class="meta">Steps (${b.events.length})</summary><ul class="meta">${b.events.slice().reverse().map(x => `<li>${esc(x.date)}: ${esc(x.stage)} · ${x.record ? `<a class="up" href="${safe(x.record)}" target="_blank" rel="noopener noreferrer">${esc(x.event)}</a>` : esc(x.event)}${x.outcome ? " (" + esc(x.outcome) + ")" : ""}${x.committee && x.committee !== "-" ? " · " + esc(x.committee) : ""}</li>`).join("")}</ul></details>` : ""}</td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
-  }
-}
-
-/* ---------- profile review queue: drafts are published only after the owner's approval on GitHub ---------- */
-async function revPage() {
-  const r = await j("data/review_candidates.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => ({ candidates: [] }));
-  const repo = (D.site && D.site.repo_url) || "";
-  $("#revlist").innerHTML = (r.candidates || []).map(c => {
-    const body = `I have checked the sources below and confirm this is an organisation (not a private person) and that the profile is supported by them.\n\nChecklist:\n- [x] Sources are reliable and describe the organisation's public conduct\n- [x] No private details\n- [x] Ideology tags (if any) are descriptive and supported by the sources\n\nEdit the JSON if needed (summary, aliases, ideology tags, claims with sources), then submit. A workflow validates it and publishes it.\n\n\`\`\`json\n${JSON.stringify(c.draft, null, 2)}\n\`\`\`\n\nHeadlines:\n${c.headlines.map(h => "- " + h.title + " (" + h.url + ")").join("\n")}`;
-    const href = /^https:\/\/github\.com\//.test(repo) ? `${repo}/issues/new?labels=profile-approval&title=${encodeURIComponent("Approve profile: " + c.name + " (" + c.iso3 + ")")}&body=${encodeURIComponent(body)}` : "";
-    return `<div class="story"><span class="tag">${esc(c.draft.type)}</span> <span class="meta">${esc(c.country)} · ${c.n_events} reports from ${c.n_domains} outlets in 14 days</span><h4>${esc(c.name)}</h4>
-      <ul>${c.headlines.map(h => `<li class="hl"><a href="${safe(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a> <span class="meta">${esc(h.source)}</span></li>`).join("")}</ul>
-      ${href ? `<a class="up" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Review and approve on GitHub (owner only)</a>` : ""}</div>`;
-  }).join("") || `<p class="meta">No organisations are waiting for review. Candidates appear when a name recurs in 3+ reports from 2+ outlets within 14 days.</p>`;
 }
