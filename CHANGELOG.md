@@ -24,7 +24,7 @@
   scores against Freedom House's latest Freedom in the World scores (political rights plus civil liberties, read from
   Our World in Data's copy and kept only in memory) and publishes only the statistics, on the Data page and in
   `data/validation_external.json`. First result on live scores (170 countries, Freedom House 2025): rank correlation
-  0.945 for the overall score, 0.956 for the V-Dem baseline, and 0.09 for the recent event adjustment, which measures
+  0.944 for the overall score, 0.956 for the V-Dem baseline, and 0.09 for the recent event adjustment, which measures
   something different by design. The countries ranked most differently are listed as prompts to look, not as errors.
   RSF is not compared yet: the only machine-readable copy found ends in 2021.
 * **Institution watch map layer** (experimental, descriptive): colours countries by the number of reported actions

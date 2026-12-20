@@ -17,6 +17,7 @@ Bad,BAD,2025,99,
 """
 
 
+@mock.patch.object(X, "log", lambda *a: None)                 # keep test messages out of the pipeline's CI log
 class ExternalTest(unittest.TestCase):
     def test_parse_latest_year_country_codes_and_range(self):
         self.assertEqual(X.parse_latest(CSV, 40), {"KOS": (2025, 25.0), "TUN": (2025, 12.0)})
