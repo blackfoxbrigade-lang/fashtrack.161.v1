@@ -429,8 +429,12 @@ def run(args):
     lg_path = os.path.join(args.state, "legislation.json")
     lg = load_json(lg_path, None)
     new_juris = bool(lg) and {j["id"] for j in lg.get("jurisdictions", [])} != set(lg_cfg.get("jurisdictions", ["CA-federal"]))
+    retry = {j["id"] for j in (lg or {}).get("jurisdictions", []) if legislation.transient(j)}
     if lg_cfg.get("enabled") and net and (not lg or new_juris or now - lg.get("fetched", 0) >= lg_cfg.get("every_hours", 6) * 3600):
         lg = {**legislation.collect(lg_cfg, lg, None), "fetched": now}      # 1 MB every 6 h; no conditional cache needed
+        save_json(lg_path, lg)
+    elif lg_cfg.get("enabled") and net and retry and now - lg.get("retried", 0) >= 3600:
+        lg = {**legislation.collect(lg_cfg, lg, None, only=retry), "fetched": lg.get("fetched", now), "retried": now}   # timeouts: retry hourly
         save_json(lg_path, lg)
         log(f"legislation: {sum(j['bills'] for j in lg['jurisdictions'])} tracked bills from {len(lg['jurisdictions'])} jurisdiction(s)")
     if lg:

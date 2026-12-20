@@ -7,6 +7,9 @@
   the last session is shown and bills that did not receive Royal Assent are marked "not proceeded with" (they died
   on the order paper). Statute chapters are recorded for enacted bills. The service is undocumented: a change raises
   an error and the previous records are kept.
+* **Legislature fetches retry sensibly**: a timeout or server error is retried on the next hourly run; a refusal
+  (4xx, such as the 403 Ontario's site returned once on 20 Dec) waits for the normal 6-hour schedule and is never
+  worked around. Previous records stay published meanwhile.
 * **Fast passage no longer flags supply and appropriation bills**, which routinely pass in a day in every
   legislature (found on BC's Supply Act, 0 days).
 

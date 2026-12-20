@@ -330,14 +330,25 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
             "CA-BC": ("British Columbia (Legislative Assembly)", "Legislative Assembly of British Columbia", british_columbia, "https://www.leg.bc.ca/")}
 
 
-def collect(cfg, previous, cache=None):
-    """Fetch every configured jurisdiction; a failing source keeps its previous records (marked stale)."""
+def transient(j):
+    """A failure worth retrying within the hour: timeouts, connection errors and 5xx. A 4xx answer (such as 403) is a
+    refusal and waits for the normal schedule; WWAM never tries to get around it."""
+    return not j.get("ok", True) and not re.search(r"HTTP Error 4\d\d", j.get("error", ""))
+
+
+def collect(cfg, previous, cache=None, only=None):
+    """Fetch every configured jurisdiction (or only those in `only`); a failing source keeps its previous records
+    (marked stale)."""
     juris, bills = [], []
-    prev_by = {}
+    prev_by, prev_j = {}, {j["id"]: j for j in (previous or {}).get("jurisdictions", [])}
     for b in (previous or {}).get("bills", []):
         prev_by.setdefault(b["jurisdiction"], []).append(b)
     for jid in cfg.get("jurisdictions", ["CA-federal"]):
         name, source, fn, src_url = ADAPTERS[jid]
+        if only is not None and jid not in only and jid in prev_j:
+            juris.append(prev_j[jid])
+            bills += prev_by.get(jid, [])
+            continue
         try:
             import inspect
             recs = fn(cfg.get(jid, {}), cache, prev_by.get(jid, [])) if len(inspect.signature(fn).parameters) >= 3 else fn(cfg.get(jid, {}), cache)

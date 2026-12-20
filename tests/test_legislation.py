@@ -189,3 +189,15 @@ class BritishColumbiaTest(unittest.TestCase):
         self.assertEqual(out["Bill 5"]["categories"], ["labour", "fast_passage"])
         self.assertTrue(L.fast("Back to Work Act", 1) and not L.fast("Interim Supply Act", 0) and not L.fast("Appropriation Act, 2026", 1))
 
+
+class RetryTest(unittest.TestCase):
+    def test_only_transient_failures_are_retried_and_others_kept(self):
+        self.assertTrue(L.transient({"ok": False, "error": "<urlopen error timed out>"}))
+        self.assertFalse(L.transient({"ok": False, "error": "HTTP Error 403: Forbidden"}))
+        prev = {"jurisdictions": [{"id": "CA-federal", "ok": True, "bills": 1}, {"id": "CA-BC", "ok": False, "error": "timed out", "bills": 0}],
+                "bills": [{"jurisdiction": "CA-federal", "id": "f1"}]}
+        with mock.patch.dict(L.ADAPTERS, {"CA-BC": ("BC", "src", lambda cfg, cache: [{"jurisdiction": "CA-BC", "id": "b1"}], "u")}):
+            out = L.collect({"jurisdictions": ["CA-federal", "CA-BC"]}, prev, only={"CA-BC"})
+        self.assertEqual([b["id"] for b in out["bills"]], ["f1", "b1"])                 # federal kept untouched, BC refetched
+        self.assertEqual([j["ok"] for j in out["jurisdictions"]], [True, True])
+
