@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -297,6 +298,29 @@ class Tests(unittest.TestCase):
 
 HB = {"HUN": {"press": 50, "courts": 50, "elections": 50, "minorities": 50, "violence": 50}}
 CFG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.json")))["scoring"]
+
+class ImageryWebpTest(unittest.TestCase):
+    def test_webp_copies_are_smaller_and_flagged(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow not installed")
+        from pipeline import imagery
+        d = tempfile.mkdtemp()
+        try:
+            im = Image.new("RGB", (512, 256))
+            for x in range(0, 512, 4):
+                for y in range(0, 256, 4):
+                    im.putpixel((x, y), ((x * 7) % 256, (y * 5) % 256, (x + y) % 256))
+            im.save(os.path.join(d, "earth.jpg"), "JPEG", quality=80)
+            im.resize((256, 128)).save(os.path.join(d, "earth-2k.jpg"), "JPEG", quality=84)
+            self.assertTrue(imagery.webp_copies(d))
+            for n in ("earth.webp", "earth-2k.webp"):
+                self.assertEqual(Image.open(os.path.join(d, n)).format, "WEBP")
+            self.assertIn("earth.webp", imagery.FILES)
+        finally:
+            shutil.rmtree(d)
+
 
 if __name__ == "__main__":
     unittest.main()

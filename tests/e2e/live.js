@@ -28,6 +28,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
       kb_total: kb(() => true), kb_data: kb(r => r.name.includes("/data/")), kb_imagery: kb(r => r.name.includes("/imagery/")), kb_libs: kb(r => r.name.includes("/vendor/")), kb_fonts: kb(r => r.name.includes("/fonts/")), kb_geo: kb(r => r.name.includes("/geo/")), third_party_hosts: [...new Set(res.map(r => new URL(r.name).host).filter(h => h !== location.host))] };
   });
   console.log("perf:", JSON.stringify(perf));
+  // performance budget for a first visit on a desktop with the 3D globe (cache empty); see docs/OPTIMIZATION_ROADMAP.md
+  ok(perf.kb_total <= 1800, `first-visit transfer within budget (${perf.kb_total} KB of 1800 KB; imagery ${perf.kb_imagery} KB)`);
+  ok(perf.data_ready_ms == null || perf.data_ready_ms <= 3000, `data ready within 3 s (${perf.data_ready_ms} ms)`);
   ok(perf.third_party_hosts.every(h => /gibs\.earthdata\.nasa\.gov$/.test(h)), "no third-party requests except NASA imagery tiles: " + perf.third_party_hosts.join(", "));
   ok(await pg.evaluate(() => window.__wwam.state().MODE) === "3d", "3D globe chosen where WebGL works");
   // a second day/night update should reuse the texture (no JPEG re-encode)

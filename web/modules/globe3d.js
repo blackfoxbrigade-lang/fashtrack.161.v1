@@ -4,7 +4,7 @@
 async function makeGlobe(el) {
   await loadGlobeLib();
   if (!webglOK()) throw new Error("3D graphics (WebGL) are not available in this browser");
-  let H = null, TILES = false, wasClose = false, paintT = null, dead = false;
+  let H = null, TILES = false, wasClose = false, paintT = null, dead = false, fullRes = null;
   const TIP = t => `<div style="font:13px Public Sans,sans-serif;background:#07131aee;color:#e6edf0;padding:4px 8px;border-radius:4px;max-width:260px">${t}</div>`;
   const g = Globe()(el).backgroundColor("rgba(0,0,0,0)").atmosphereColor("#7fb7c9").atmosphereAltitude(.2)
     .polygonCapColor(d => {
@@ -76,11 +76,15 @@ async function makeGlobe(el) {
     // small image first (fast first paint), then full resolution on large screens; canvas size never changes
     const d = D.img && D.img.date, credit = (d ? "Imagery: NASA VIIRS daily mosaic, " + d : "Imagery: NASA Blue Marble (daily mosaic unavailable)") + ". Credit: NASA EOSDIS GIBS.";
     const v = Math.floor(Date.now() / 3.6e6);
-    const get = (src, next) => { const im = new Image(); im.crossOrigin = "anonymous";
-      im.onload = () => { if (dead) return; bcv.getContext("2d").drawImage(im, 0, 0, W, HT); base = true; if (!PERF.imagery_ms) PERF.imagery_ms = Math.round(performance.now() - PERF.t_img); paint(); $("#imgnote").textContent = credit; if (next) next() };
-      im.onerror = () => { if (!base && LAND.length) generated("Imagery: generated fallback (satellite imagery could not be downloaded)") }; im.src = src };
+    // WebP when the pipeline produced it (JPEG if it fails to load); the 4K image only once someone zooms in
+    const ext = D.img && D.img.webp ? "webp" : "jpg";
+    const get = (name, fmt) => { const im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = () => { if (dead) return; bcv.getContext("2d").drawImage(im, 0, 0, W, HT); base = true; if (!PERF.imagery_ms) PERF.imagery_ms = Math.round(performance.now() - PERF.t_img); PERF.imagery_file = name + "." + fmt; paint(); $("#imgnote").textContent = credit };
+      im.onerror = () => { if (fmt === "webp") return get(name, "jpg"); if (!base && LAND.length) generated("Imagery: generated fallback (satellite imagery could not be downloaded)") };
+      im.src = `imagery/${name}.${fmt}?${v}` };
     PERF.t_img = performance.now();
-    get("imagery/earth-2k.jpg?" + v, SMALL ? null : () => setTimeout(() => get("imagery/earth.jpg?" + v, null), 300));
+    get("earth-2k", ext);
+    fullRes = SMALL ? null : () => get("earth", ext);
   }
   // sharp imagery when zoomed in: NASA GIBS tiles (VIIRS, ~250-375 m per pixel), no key needed
   function tiles(on) {
@@ -101,6 +105,7 @@ async function makeGlobe(el) {
       g.polygonsData(adm.length ? LAND.concat(adm) : LAND).pointsData(pts).labelsData(labels);
       g.ringsData(LEVEL === "world" && !RM() ? scored().filter(c => CEN[c.id] && c.adjustment >= 6).map(c => ({ la: CEN[c.id][1], lo: CEN[c.id][0] })) : []);
       tiles(ALT < .45 && S.ct); setRot();
+      if (fullRes && ALT < 1.3) { const f = fullRes; fullRes = null; f() }      // sharper base image when zoomed in
     },
     recolor() { g.polygonCapColor(g.polygonCapColor()).polygonStrokeColor(g.polygonStrokeColor()) },
     fit() { g.width(el.clientWidth).height(el.clientHeight) },

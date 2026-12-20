@@ -62,6 +62,25 @@ def build(w=4096, h=2048):
         return daily, {"layer": layer, "date": day, "note": "daily mosaic"}
 
 
+FILES = ("earth.jpg", "earth-2k.jpg", "earth.webp", "earth-2k.webp", "meta.json")
+
+
+def webp_copies(out):
+    """WebP versions of both sizes (about a fifth to a quarter smaller at the same visual quality); the JPEGs stay as
+    the fallback. Returns True when both were written."""
+    try:
+        from PIL import Image
+        for src, dst, q in (("earth.jpg", "earth.webp", 76), ("earth-2k.jpg", "earth-2k.webp", 78)):
+            Image.open(os.path.join(out, src)).convert("RGB").save(os.path.join(out, dst), "WEBP", quality=q, method=4)
+        return True
+    except Exception as e:
+        log("webp copies skipped:", e)
+        for dst in ("earth.webp", "earth-2k.webp"):
+            if os.path.exists(os.path.join(out, dst)):
+                os.remove(os.path.join(out, dst))
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="dist/imagery")
@@ -75,7 +94,7 @@ def main():
         if cm and os.path.exists(os.path.join(a.cache, "earth.jpg")):
             age = (datetime.now(UTC) - datetime.fromisoformat(cm["generated"])).total_seconds() / 3600
             if age < a.max_age_hours:
-                for fn in ("earth.jpg", "earth-2k.jpg", "meta.json"):
+                for fn in FILES:
                     if os.path.exists(os.path.join(a.cache, fn)):
                         shutil.copy(os.path.join(a.cache, fn), os.path.join(a.out, fn))
                 log(f"imagery from cache ({age:.1f} h old)")
@@ -93,12 +112,13 @@ def main():
     except Exception as e:
         log("2k copy skipped:", e)
         shutil.copy(os.path.join(a.out, "earth.jpg"), os.path.join(a.out, "earth-2k.jpg"))
+    meta["webp"] = webp_copies(a.out)
     meta["generated"] = datetime.now(UTC).isoformat(timespec="seconds")
     meta["credit"] = "Imagery courtesy of NASA EOSDIS GIBS / Worldview"
     save_json(os.path.join(a.out, "meta.json"), meta)
     if a.cache:
         os.makedirs(a.cache, exist_ok=True)
-        for fn in ("earth.jpg", "earth-2k.jpg", "meta.json"):
+        for fn in FILES:
             if os.path.exists(os.path.join(a.out, fn)):
                 shutil.copy(os.path.join(a.out, fn), os.path.join(a.cache, fn))
     log("imagery written", meta)
