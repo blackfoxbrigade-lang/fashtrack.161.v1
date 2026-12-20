@@ -477,6 +477,20 @@ def run(args):
         shutil.copyfile(os.path.join(arch_dir, mo["month"] + ".json"), os.path.join(out, "archive", mo["month"] + ".json"))
     save_json(os.path.join(out, "archive.json"), {"generated": gen, **idx,
               "note": "Daily snapshots of what WWAM published. Nothing is back-filled or recalculated; days without a snapshot are gaps."})
+    # each country's events of the last 30 days, loaded when its Events tab opens (events.json holds only the latest
+    # 600 across all countries, about two days at the current volume)
+    cdir = os.path.join(out, "events", "countries")
+    shutil.rmtree(cdir, ignore_errors=True)
+    os.makedirs(cdir, exist_ok=True)
+    by_c = {}
+    for e in st.events:
+        if e.get("publish", True) and e["type"] not in ("drop", "unreviewed", "candidate") and e["ts"] >= now - 30 * 86400:
+            rec = evidence.lean({**e, "n_src": len(e.get("domains") or [1]), "evidence": evidence.status(e)})
+            for c in e["iso3"]:
+                by_c.setdefault(c, []).append(rec)
+    for c, lst in by_c.items():
+        lst.sort(key=lambda r: -r["ts"])
+        save_json(os.path.join(cdir, f"{c}.json"), {"generated": gen, "iso3": c, "days": 30, "events": lst[:400]})
     # permanent event records (headline, link and evidence metadata only) and the daily briefing, both by month
     ev_months = evidence.archive_events(os.path.join(arch_dir, "events"), events_out, gen, versions)
     brief = briefing.build(today, gen, rel["release_id"], scores, events_out, prev_snap, versions, now,

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0 — 20 Dec 2026
+
+* **Country event history**: a country's Events tab now lists its stories of the last 30 days (from a small
+  per-country file, `data/events/countries/<ISO3>.json`, loaded when the tab opens) instead of only those in the
+  latest 600 events overall, which at current volume reach back about two days.
+* Fixed: a language first reported after the day's eligibility check was missing from the language report until the
+  next day; it is now listed as "collecting" straight away.
+
 ## 1.10.0 — 20 Dec 2026
 
 * **Faster start-up** (optimisation): `countries.json`, which every visit downloads, no longer carries the full score

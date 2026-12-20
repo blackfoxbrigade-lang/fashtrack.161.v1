@@ -109,6 +109,8 @@ class LanguageTest(unittest.TestCase):
         t = st["transitions"][-1]
         self.assertEqual((t["from"], t["to"], t["language"]), ("suspended", "recovering", "fr"))
         self.assertIn("net corroboration", t["reason"])
+        st3 = languages.step(st, {"tr": {"kept": 1, "net_rate": 0}}, NOW + day * 86400 + 7200, {})    # first seen later the same day
+        self.assertEqual(st3["languages"]["tr"]["state"], "collecting")
         fr = [{"id": "f0", "ts": NOW, "iso3": ["TUN"], "type": "press", "lang": "fr"}]
         cfg = {"window_days": 30, "half_life_days": 10, "pressure_k": 5, "adjust_max_points": 25, "languages_enabled": ["en"]}
         ev = {**fr[0], "sev": 2, "domains": ["a.fr"], "title": "x", "url": "https://a.fr/x"}

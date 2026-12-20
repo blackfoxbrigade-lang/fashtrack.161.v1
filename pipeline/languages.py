@@ -142,6 +142,8 @@ def step(state, measures, now, cfg):
     day = datetime.fromtimestamp(now, UTC).date().isoformat()
     st = state or {"languages": {}, "transitions": [], "day": None}
     if st.get("day") == day:
+        for lang in measures:                                   # a language first seen after today's evaluation
+            st["languages"].setdefault(lang, {"state": "collecting", "days": 0})
         return st
     st["day"] = day
     for lang in sorted(set(measures) | set(st["languages"])):

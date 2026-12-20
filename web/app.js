@@ -143,6 +143,7 @@ function home() {
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
   const so = $("#sinceok"); if (so) so.onclick = () => { SINCE_OK = true; saveVisit(true); home() };
 }
+const CEV = {};    // each country's last 30 days of events (data/events/countries/ISO3.json), loaded when its Events tab opens
 let EXPL = null;   // the full score breakdowns (data/explain.json), loaded on first need and merged into D.c
 function fullExplain() {
   if (EXPL) return EXPL;
@@ -199,7 +200,11 @@ function openCountry(id, tab) {
   else if (tab === "Places") {
     h += `<div class="note">Local pressure counts reports tagged to a place only. There is no expert baseline below country level, so read it next to the country score (${c.score}).</div>` +
       (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span>${num(p.pressure)}</a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
-  } else if (tab === "Events") h += evHtml(D.ev.filter(e => e.iso3.includes(id)));
+  } else if (tab === "Events") {
+    const mine = CEV[id] || D.ev.filter(e => e.iso3.includes(id));
+    h += `<p class="meta">${CEV[id] ? `${mine.length} ${mine.length === 1 ? "story" : "stories"} in the last 30 days.` : "Latest stories; loading the last 30 days…"} Only headlines and links; each has an evidence page.</p>` + evHtml(mine, 120);
+    if (!CEV[id]) j(`data/events/countries/${id}.json` + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(o => { CEV[id] = (o && o.events) || []; if (FOCUS === id && /loading the last 30 days/.test($("#panel").textContent)) openCountry(id, "Events") }).catch(() => { CEV[id] = D.ev.filter(e => e.iso3.includes(id)) });
+  }
   else h += entList(ents);
   $("#panel").innerHTML = h; $$(".tabs button").forEach(b => b.onclick = () => openCountry(id, b.dataset.t));
 }
@@ -660,6 +665,7 @@ function apply(r) {
   PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
   REL.cur = r.rel; if (r.rel && !r.bad.length) REL.last_ok = r.rel;
   EXPL = null;      // breakdowns belong to a release
+  for (const k in CEV) delete CEV[k];
   for (const k in EVARCH) delete EVARCH[k];     // event detail shards belong to a release
   $("#corr").innerHTML = `Errors are fixed openly and subjects of a profile may respond; responses are published beside the profile. ${corrLink()}`;
   recolor(); renderLayers(); saveVisit();

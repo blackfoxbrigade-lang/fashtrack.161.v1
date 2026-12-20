@@ -129,6 +129,13 @@ Every event has a permanent page at `#/ev/YYYY-MM/<id>`. After an event leaves t
 record stays in `data/archive/events/YYYY-MM/<first character of id>.json` (same fields, plus `last_published` and
 `methodology_version`; headline, link and metadata only, never article text).
 
+## `data/events/countries/<ISO3>.json`
+
+Since 1.11.0, each country's published events of the last 30 days (`generated`, `iso3`, `days`, `events`; at most 400,
+newest first, same lean fields as `events.json`). `events.json` holds the latest 600 events across all countries,
+which is about two days at current volume, so a country's Events tab loads this file instead. Rewritten every run;
+a country with no events in 30 days has no file.
+
 ## `data/briefing.json`, `data/archive/briefings/YYYY-MM.json`, `feeds/briefing.xml`
 
 The daily briefing (1.3.0), built only from structured records: `summary` (sentences made of counts),
