@@ -52,6 +52,7 @@ jobs:
             head -c 400 /tmp/o.csv; echo; grep -m2 "^United States" /tmp/o.csv | tail -1; tail -n 2 /tmp/o.csv; echo
           done
       - name: GDELT single query
+        continue-on-error: true     # diagnostic only: the GDELT API is often unreachable from runners
         run: |
           curl -sS -D - -o /tmp/g.json -A "wwam-monitor/1.0" "https://api.gdeltproject.org/api/v2/doc/doc?query=journalist%20arrested%20sourcelang:english&mode=ArtList&format=json&maxrecords=5&timespan=6h" | head -20 || true
           head -c 500 /tmp/g.json; echo
