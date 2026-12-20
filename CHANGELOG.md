@@ -8,7 +8,7 @@
   Magazine, Ethiopia Insight, Radio Tamazuj (South Sudan), Iwacu (Burundi), The Chronicles (Rwanda), Mimi Mefo Info
   (Cameroon), Egyptian Streets, Doha News (Qatar), Tchadinfos (Chad, French), Guinéenews (Guinea, French), Burkina24
   (Burkina Faso, French), Divergentes (Nicaragua, Spanish) and Diario Rombe (Equatorial Guinea, Spanish). 205 feeds
-  in all. Nineteen other candidates were not added: ten refused automated requests (403), which WWAM never works
+  in all. Nineteen other candidates were not added: eight refused automated requests (403), which WWAM never works
   around, and the rest had no feed or an unreadable one.
 
 ## 1.13.0 — 20 Dec 2026
