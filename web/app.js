@@ -956,7 +956,7 @@ let LG = null, lgc = "", lgs = "", lgq = "";
 async function lgPage() {
   if (!LG) LG = await j("data/legislation.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => ({ bills: [], jurisdictions: [] }));
   const cats = LG.categories || {}, stages = LG.stages || {};
-  $("#lgstat").innerHTML = (LG.jurisdictions || []).map(jx => `${esc(jx.name)}: ${jx.bills} tracked bills · source <a class="up" href="${safe(jx.source_url || "https://www.parl.ca/legisinfo/")}" target="_blank" rel="noopener noreferrer">${esc(jx.source)}</a>${jx.ok ? "" : ` · <span class="err">last update failed; showing the previous copy</span>`}`).join("<br>") + (LG.fetched ? ` · checked ${esc(LG.fetched.replace("T", " "))} UTC` : "") || "No legislation data yet.";
+  $("#lgstat").innerHTML = (LG.jurisdictions || []).map(jx => `${esc(jx.name)}: ${jx.bills} tracked ${jx.bills === 1 ? "bill" : "bills"} · source <a class="up" href="${safe(jx.source_url || "https://www.parl.ca/legisinfo/")}" target="_blank" rel="noopener noreferrer">${esc(jx.source)}</a>${jx.ok ? "" : ` · <span class="err">last update failed; showing the previous copy</span>`}`).join("<br>") + (LG.fetched ? ` · checked ${esc(LG.fetched.replace("T", " "))} UTC` : "") || "No legislation data yet.";
   $("#lgcat").innerHTML = `<option value="">All subjects</option>` + Object.entries(cats).map(([k, v]) => `<option value="${esc(k)}" ${k === lgc ? "selected" : ""}>${esc(v)}</option>`).join("");
   $("#lgstage").innerHTML = `<option value="">All stages</option>` + Object.entries(stages).map(([k, v]) => `<option value="${esc(k)}" ${k === lgs ? "selected" : ""}>${esc(v)}</option>`).join("");
   $("#lgq").value = lgq;
