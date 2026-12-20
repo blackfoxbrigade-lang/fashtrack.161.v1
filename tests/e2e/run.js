@@ -271,6 +271,8 @@ async function release(page, mods) {
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");
+  await pg.selectOption("#ovsel", "institutions"); await pg.waitForTimeout(200);
+  ok(/Institution watch, 30 days/.test(await txt("#legend")) && /4\+/.test(await txt("#legend")), "institution watch map layer");
   // map playback over archived days (three days served for this check; the fixture build has one)
   { const fx = JSON.parse(require("fs").readFileSync(require("path").join(site, "data/archive/2026-12.json"), "utf8")), d0 = Object.keys(fx.days)[0], snap = fx.days[d0];
     const mk = (d, k) => ({ ...snap, date: d, countries: Object.fromEntries(Object.entries(snap.countries).map(([c, v]) => [c, [Math.min(100, v[0] + k), ...v.slice(1)]])) });

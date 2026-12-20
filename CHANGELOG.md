@@ -27,6 +27,8 @@
   0.945 for the overall score, 0.956 for the V-Dem baseline, and 0.09 for the recent event adjustment, which measures
   something different by design. The countries ranked most differently are listed as prompts to look, not as errors.
   RSF is not compared yet: the only machine-readable copy found ends in 2021.
+* **Institution watch map layer** (experimental, descriptive): colours countries by the number of reported actions
+  against institutions in 30 days; tooltips name the institutions.
 * **Faster start-up**: the 3D globe renderer and the pages opened less often (data, corrections, compare,
   legislation, profile review) moved into two modules that load on first use, so the script every visit downloads
   fell from 118 KB to 88 KB (40 KB to 29 KB compressed); phones on the 2D map never download the 3D code. Module URLs

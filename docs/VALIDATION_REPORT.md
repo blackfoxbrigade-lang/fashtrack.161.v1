@@ -1,4 +1,11 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.3.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.12.0
+
+**1.12.0 (20 Dec 2026):** 127 unit tests, 124 offline browser checks, 48 resilience checks (module download failures
+added) and 15 accessibility views pass with no serious or critical violations; static security checks and `pip-audit`
+pass (no known vulnerabilities in production dependencies); docs consistency and schema validation (9 schemas) pass;
+the daily restoration drill rebuilt the site offline from a backup. New measurements: start-up JavaScript 118 KB to
+88 KB (40 KB to 29 KB compressed); rank correlation with Freedom House 0.945 (overall), 0.956 (baseline), 0.09 (event
+adjustment), 170 countries. Status: PASS WITH LIMITATIONS.
 
 **1.3.0 (19 Dec 2026, 23:45 UTC):** 90 unit tests, 95 offline browser checks, 45 resilience checks and 15 accessibility
 views (briefing and event pages added) pass with no serious or critical violations; geography gate passes; docs
