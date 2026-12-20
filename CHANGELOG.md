@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.1 — 20 Dec 2026
+
+* **Quebec stage dates**: each bill's stages page is read (at most once a day, never again once assented) for the
+  dates of introduction, adoption in principle, committee, report and passage, recorded votes ("Vote: Pour 122,
+  Contre 0"), assent, statute chapter and coming into force. Bills adopted under the exceptional legislative
+  procedure (closure) are listed from that record whatever their title, and fast passage applies as elsewhere.
+
 ## 1.8.0 — 20 Dec 2026
 
 * **History from the daily archive** (directive 6.2, first views): a "Past dates" tab in Rankings shows every

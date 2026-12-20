@@ -323,7 +323,38 @@ QC_STAGES = [("sanction", "enacted"), ("adoption du principe", "second_reading")
              ("prise en considération", "committee"), ("adoption", "passed"), ("présentation", "introduced")]
 
 
-def quebec(cfg, cache=None):
+def quebec_detail(page):
+    """Stage dates, recorded votes, assent, statute chapter and coming into force from a Quebec bill's stages page."""
+    txt = re.sub(r"\s+", " ", _strip(re.sub(r"<[^>]+>", " | ", re.sub(r"<script.*?</script>|<style.*?</style>", "", page, flags=re.S))))
+    i, j = txt.find("Stages in the consideration of the Bill"), txt.find("Who may consult")
+    body = txt[i:j if j > i else None] if i >= 0 else ""
+    heads = ["Introduction", "Adoption in principle", "Committee stage", "Report stage", "Passage", "Assent", "Coming into force"]
+    pos = sorted((body.find(" " + h + " "), h) for h in heads if body.find(" " + h + " ") >= 0)
+    steps, det = [], {}
+    for k, (p0, h) in enumerate(pos):
+        seg = body[p0:pos[k + 1][0] if k + 1 < len(pos) else None]
+        for dm in re.finditer(r"Sitting held on (?:\| )?([A-Z][a-z]+ \d{1,2}, \d{4})(?:[ |]*\(([^)]*)\))?", seg):
+            steps.append({"date": _date_any(dm.group(1)), "stage": h, "event": h, "outcome": (dm.group(2) or "").strip(), "committee": "-"})
+        if h == "Assent":
+            a = re.search(r"Date of assent:(?: \|)? ([A-Z][a-z]+ \d{1,2}, \d{4})", seg)
+            c = re.search(r"Statutes of Québec:(?: \|)? ([^|]+)", seg)
+            if a:
+                det["assent"] = _date_any(a.group(1))
+                steps.append({"date": det["assent"], "stage": "Assent", "event": "Assent", "outcome": "", "committee": "-"})
+            if c:
+                det["chapter"] = "SQ " + c.group(1).strip()
+        if h == "Coming into force":
+            det["in_force"] = re.sub(r"[ |]+", " ", seg[len(h) + 1:]).strip()[:160] or None
+    det["introduced"] = next((x["date"] for x in steps if x["stage"] == "Introduction"), None)
+    det["passed"] = next((x["date"] for x in steps if x["stage"] == "Passage" and "Vote" in x["outcome"]), None) or \
+        next((x["date"] for x in steps if x["stage"] == "Passage"), None)
+    det["latest"] = max((x["date"] for x in steps if x["date"]), default=None)
+    det["exceptional"] = bool(re.search(r"procédure législative d.exception|exceptional legislative procedure", body, re.I))
+    det["steps"] = steps
+    return det
+
+
+def quebec(cfg, cache=None, previous=()):
     """Assemblée nationale du Québec: the session's bill list with the last stage completed (the Assembly's own
     wording, in French). Reproduction allowed for reasonable, non-commercial use, unaltered and credited
     (assnat.qc.ca terms of use). Stage dates are not on the list and are not tracked yet."""
@@ -335,6 +366,9 @@ def quebec(cfg, cache=None):
         raise ValueError("Quebec bill table not found (layout changed?)")
     sess = re.search(r"projets-loi-(\d+)-(\d+)\.html", url)
     sess = f"{sess.group(1)}-{sess.group(2)}" if sess else None
+    import time as _t
+    prev = {b["number"].replace("Bill ", ""): b for b in previous or []}
+    now, fetched = _t.time(), 0
     out = []
     for row in re.findall(r"<tr>(.*?)</tr>", tbl.group(0), re.S)[1:]:
         cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
@@ -343,15 +377,39 @@ def quebec(cfg, cache=None):
         number = _strip(cells[0])
         title = _strip((re.search(r'<span style="display:none;">(.*?)</span>', cells[1], re.S) or [None, ""])[1]) or _strip(cells[1])
         cats = categories(title)
-        if not number or not cats:
+        if not number:
             continue
         last = _strip(cells[3])
         stage = next((v for k, v in QC_STAGES if k in last.lower()), "introduced")
         link = re.search(r"href='(/en/travaux-parlementaires/projets-loi/projet-loi-[^']+)'", cells[1])
-        out.append({"jurisdiction": "CA-QC", "id": f"CA-QC-{sess}-{number}", "number": f"Bill {number}", "session": sess, "title": title, "long_title": title,
+        det = {}
+        if link:
+            old = prev.get(number)
+            if old and (old.get("stage") == "enacted" or now - old.get("detail_fetched", 0) < 86400):
+                det = old.get("detail") or {}
+            elif fetched < cfg.get("max_details", 30):
+                try:
+                    d = http_get("https://www.assnat.qc.ca" + link.group(1), timeout=40, retries=1)
+                    det, fetched = quebec_detail(d.decode("utf-8", "replace") if isinstance(d, bytes) else d), fetched + 1
+                    det["fetched"] = now
+                    _t.sleep(cfg.get("pause_seconds", 0.3))
+                except Exception as e:
+                    log("legislation CA-QC bill", number, "failed:", e)
+                    det = (old or {}).get("detail") or {}
+        days = _days(det["introduced"], det["assent"]) if det.get("introduced") and det.get("assent") else None
+        if fast(title, days):
+            cats = cats + ["fast_passage"]
+        if det.get("exceptional"):
+            cats = cats + ["expedited_procedure"]
+        if not cats:
+            continue
+        out.append({"jurisdiction": "CA-QC", "detail": det, "detail_fetched": det.get("fetched", 0), "days_to_assent": days,
+                    "procedure": ["exceptional legislative procedure"] if det.get("exceptional") else [],
+                    **({"chapter": det["chapter"]} if det.get("chapter") else {}), **({"in_force": det["in_force"]} if det.get("in_force") else {}),
+                    "events": det.get("steps", [])[-10:], "id": f"CA-QC-{sess}-{number}", "number": f"Bill {number}", "session": sess, "title": title, "long_title": title,
                     "type": _strip(cells[2]) or None, "status": f"Last stage completed: {last}" if last else None, "stage": stage, "categories": cats,
-                    "dates": {"introduced": None, "passed_house": None, "passed_senate": None, "royal_assent": None}, "latest": None,
-                    "sponsor": None, "sponsor_role": "Member of the National Assembly", "days_to_assent": None,
+                    "dates": {"introduced": det.get("introduced"), "passed_house": det.get("passed"), "passed_senate": None, "royal_assent": det.get("assent")},
+                    "latest": det.get("latest"), "sponsor": None, "sponsor_role": "Member of the National Assembly",
                     "url": "https://www.assnat.qc.ca" + link.group(1) if link else url})
     return out
 

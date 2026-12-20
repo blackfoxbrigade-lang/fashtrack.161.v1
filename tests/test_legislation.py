@@ -218,6 +218,18 @@ class QuebecTest(unittest.TestCase):
         self.assertTrue(out["Bill 7"]["url"].endswith("/projet-loi-7-44-1.html"))
         self.assertEqual((out["Bill 8"]["stage"], out["Bill 8"]["status"]), ("enacted", "Last stage completed: Sanction"))
 
+    def test_bill_page_stage_dates_vote_assent(self):
+        with open(os.path.join(os.path.dirname(__file__), "fixtures", "qc_bill_2_44_1.html"), encoding="utf-8") as f:
+            d = L.quebec_detail(f.read())
+        self.assertEqual((d["introduced"], d["passed"], d["assent"], d["chapter"]), ("2026-12-04", "2026-12-11", "2026-12-11", "SQ 2026, chapitre 22"))
+        self.assertIn("Vote: Pour 122, Contre 0", " ".join(x["outcome"] for x in d["steps"]))
+        self.assertFalse(d["exceptional"])
+        detail_page = QC_HTML.replace("Étude détaillée en commission", "Adoption")
+        with mock.patch.object(L, "http_get", side_effect=lambda url, **k: detail_page if "projets-loi-" in url else
+                               open(os.path.join(os.path.dirname(__file__), "fixtures", "qc_bill_2_44_1.html"), encoding="utf-8").read()), mock.patch("time.sleep"):
+            out = {b["number"]: b for b in L.quebec({})}
+        self.assertEqual((out["Bill 7"]["days_to_assent"], out["Bill 7"]["dates"]["royal_assent"]), (7, "2026-12-11"))
+
     def test_missing_table_is_an_error(self):
         with mock.patch.object(L, "http_get", return_value="<html>maintenance</html>"), self.assertRaises(ValueError):
             L.quebec({})
