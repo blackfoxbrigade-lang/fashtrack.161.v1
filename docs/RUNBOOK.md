@@ -138,8 +138,20 @@ stays live until a valid one replaces it.
 **Roll back the code.** `git revert <commit>` on `main` and push; the push triggers a new build and deploy within about
 7 minutes. Never force-push `main`.
 
+**State guard.** Before each run saves its state, `scripts/check_state.py` compares it with the state it started from:
+every JSON file must parse, no archived day, briefing or event record may disappear, no country's score history may
+get shorter, and the event store may not collapse. If any check fails the "Save state" step fails, the previous state
+stays on the `data` branch and nothing is deployed; the step's log lists the problems.
+
+**Daily backups and restoration drill.** The `backup-and-restore-drill` workflow (04:17 UTC daily, or run it by hand)
+keeps a copy of the `data` branch as a workflow artifact for 30 days (`wwam-state-<run id>`, a `.tar.gz`), then proves
+the copy works: it unpacks it into an empty directory, rebuilds the site offline from it, and checks the result with
+the publish gate, the JSON Schemas and the state guard. To restore from it, download the artifact, unpack it into
+`state/` and push it to `data` with the commands of the "Save state" step.
+
 **Roll back the data.** State lives on the `data` branch as one commit. GitHub keeps the previous force-pushed commits
-reachable for a while (`git reflog` is not available remotely), so keep your own backup:
+reachable for a while (`git reflog` is not available remotely); the daily artifacts above cover 30 days. For a longer
+copy of your own:
 `git fetch origin data && git bundle create wwam-data-$(date +%F).bundle origin/data`. To restore, check the bundle out
 into `state/`, then push it to `data` with the same commands the "Save state" step uses.
 

@@ -2,6 +2,11 @@
 
 ## 1.11.0 — 20 Dec 2026
 
+* **Safer state** (operations): a state guard runs before every save and refuses to replace the stored state if
+  archived days, briefings or event records, or any country's score history, would be lost, or if a file is
+  unreadable; the previous state is then kept and nothing is deployed. A new daily workflow keeps a 30-day backup of
+  the state and runs a restoration drill (offline rebuild from the backup alone, checked by the publish gate, the
+  schemas and the guard).
 * **Nova Scotia and Newfoundland and Labrador legislatures** (tenth and eleventh). Nova Scotia: the session's
   status table (type, status, last activity, sponsor's party), with stage dates from each bill's status page,
   fetched only when its status changes, at most 8 per run and 10 seconds apart as the site's robots.txt asks;

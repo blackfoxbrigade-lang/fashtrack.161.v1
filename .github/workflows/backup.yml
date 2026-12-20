@@ -1,0 +1,47 @@
+name: backup-and-restore-drill
+# Daily copy of the `data` branch (state, history, archive) kept as a workflow artifact for 30 days, then a restoration
+# drill: the copy is unpacked into an empty directory, the pipeline runs on it offline, and the result must pass the
+# publish gate, the JSON Schemas and the state guard. A failure here means the backup could not rebuild the site.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: data
+          path: state
+      - name: Pack the state
+        run: |
+          rm -rf state/.git
+          tar -czf "wwam-state-$(date -u +%F).tar.gz" -C state .
+          ls -l wwam-state-*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wwam-state-${{ github.run_id }}
+          path: wwam-state-*.tar.gz
+          retention-days: 30
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Restoration drill (offline rebuild from the backup alone)
+        run: |
+          mkdir -p /tmp/restore /tmp/drill/data
+          tar -xzf wwam-state-*.tar.gz -C /tmp/restore
+          python -m pipeline.run --state /tmp/restore --out /tmp/drill/data --no-network
+          python scripts/healthcheck.py /tmp/drill/data --min-sources-ok 0 --max-age-hours 2
+          python scripts/validate_schemas.py /tmp/drill
+          python scripts/check_state.py state /tmp/restore
+          echo "restored: $(python -c "import json;d=json.load(open('/tmp/drill/data/countries.json'));print(len(d['countries']),'countries')"), archive days: $(ls /tmp/restore/archive/*.json | wc -l) month file(s)"

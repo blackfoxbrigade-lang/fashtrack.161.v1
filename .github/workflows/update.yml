@@ -72,7 +72,7 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: hf-base-ml-v2
-      - run: mkdir -p state dist
+      - run: mkdir -p state dist && cp -a state /tmp/state_prev    # the previous state, for the guard before saving
       - run: python -m unittest discover -s tests
       - run: python scripts/validate_entities.py config/entities.json
 
@@ -92,9 +92,11 @@ jobs:
         run: python -m pipeline.imagery --out dist/imagery --cache state/imagery
         continue-on-error: true
 
-      # Keep state as ONE commit, force-pushed, so the repository never grows. Saved even if the gate below fails.
+      # Keep state as ONE commit, force-pushed, so the repository never grows. Saved even if the gate below fails,
+      # but never if the guard finds that archived records or history would be lost (the previous state is kept).
       - name: Save state
         run: |
+          python scripts/check_state.py /tmp/state_prev state
           cd state
           date +%s > last_run.txt
           echo "${{ github.sha }}" > last_sha.txt

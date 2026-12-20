@@ -26,7 +26,7 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 5.1 | Multi-method validation | Partial | Cross-model comparison, geography stress tests, blind holdouts (AI-labelled, stated as such), cross-language agreement with accidental rate | Time-, publisher- and event-separated splits; translation consistency | EVALUATION.md |
 | 5.2 | Classifier optimisation | Partial | Rules + zero-shot cascade; classical baselines benchmarked; INT8 rejected by measurement | SetFit / small fine-tuned encoders (needs training data without manual labels) | MODEL_COMPARISON.md |
 | 5.3 | CPU optimisation | Partial | Float32 tuned threads, cache, backlog, interleaving by country and outlet, rules-only fallback, degraded status shown | ONNX Runtime benchmark | `bench-nli.yml` |
-| 6.1 | Permanent historical archive | Partial | Daily score snapshots, event records (sharded), briefings; storage forecast | Indicator-level and coverage history in snapshots; restoration drill | Archive tests |
+| 6.1 | Permanent historical archive | Partial | Daily score snapshots (with indicator contributions and coverage counts), event records (sharded), briefings; storage forecast; state guard against loss; daily 30-day backups with a restoration drill | Longer-term off-site copies | Archive tests, `StateGuardTest`, `backup.yml` |
 | 6.2 | Historical interface | Partial | Past-dates ranking with day selector and CSV; change-since-a-day map layer; compare chart; briefing archive by date | Map playback and side-by-side maps once enough days exist | e2e |
 | 6.3 | Deterioration and recovery | Infrastructure | Model D shadow; recovery shown separately | Needs 28 days of history (mid-January 2027) | Simulations |
 | 6.4 | Early warning | Not started | — | Experimental only, after 6.3 has history; activity notices before warnings | — |
@@ -52,4 +52,4 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 12 | Research exports | Partial | CSV, JSON, GeoJSON (places), Atom (global, per country, briefing), citations, release manifest, JSON Schemas checked in CI | Research packages | `validate_schemas.py` |
 | 13 | Organisation profiles | Done (workflow) | Owner one-click approval; nothing published automatically | Relationship graph (documented links only) | Approval tests |
 | 14 | Frontend modularisation | Partial | `web/modules/evidence.js` split out (classic script, shared scope, no build step) | Further modules (map renderers, rankings, legislation) | e2e |
-| 15–24 | Operations, qualification, sequencing | Partial | Pinned actions, timeouts, health checks, live check, release verification | Restoration drill, full scenario list (section 16) | RUNBOOK.md |
+| 15–24 | Operations, qualification, sequencing | Partial | Pinned actions, timeouts, health checks, live check, release verification, state guard, daily backup and restoration drill | Full scenario list (section 16) | RUNBOOK.md |
