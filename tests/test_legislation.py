@@ -79,3 +79,41 @@ class ApprovalTest(unittest.TestCase):
                      "```json\n" + json.dumps({"id": "y-hun", "name": "Y", "type": "group", "iso3": "HUN", "sources": ["https://e.org"], "home_address": "1 Main Street"}) + "\n```"]:
             code, ents = self.run_script(body)
             self.assertEqual((code, ents), (2, []), body[:40])
+
+ON_HTML = """<div class="view-content"><div>
+<div class="views-row"><div class="views-field views-field-field-frontend-title"><h2 class="field-content"><a href="/en/legislative-business/bills/parliament-44/session-1/bill-90" hreflang="en">Bill 90, Protecting Ontario Act, 2026</a></h2></div>
+<div class="field field--name-field-full-name-by-last-name field--type-string">Minister, Example</div>
+<table><tr><thead><th>Date</th><th>Bill stage</th><th>Event</th><th>Outcome</th><th>Committee</th></thead></tr><tbody>
+<tr><td>March 5, 2026</td><td>Royal Assent</td><td>Royal Assent received</td><td>-</td><td>-</td>
+<tr><td>March 4, 2026</td><td>Third Reading</td><td><a href='/en/legislative-business/votes-search/parliament-44/session-1/bill-90-vote-third-reading'>Vote</a></td><td>Carried</td><td>-</td>
+<tr><td>March 3, 2026</td><td>Second Reading</td><td>Time allocated</td><td>-</td><td>-</td>
+<tr><td>March 2, 2026</td><td>First Reading</td><td>Vote</td><td>Carried</td><td>-</td>
+</tbody></table></div>
+<div class="views-row"><div class="views-field"><h2 class="field-content"><a href="/en/legislative-business/bills/parliament-44/session-1/bill-91" hreflang="en">Bill 91, Freedom of Information Amendment Act, 2026</a></h2></div>
+<table><tbody><tr><td>April 9, 2026</td><td>Second Reading</td><td>Ordered referred to Standing Committee</td><td>-</td><td>Standing Committee on Justice Policy</td>
+<tr><td>April 1, 2026</td><td>First Reading</td><td>Vote</td><td>Carried</td><td>-</td></tbody></table></div>
+<div class="views-row"><h2 class="field-content"><a href="/en/legislative-business/bills/parliament-44/session-1/bill-92" hreflang="en">Bill 92, Pickle Appreciation Day Act, 2026</a></h2>
+<table><tbody><tr><td>April 2, 2026</td><td>First Reading</td><td>Vote</td><td>Carried</td><td>-</td></tbody></table></div>
+</div></div>"""
+
+
+class OntarioTest(unittest.TestCase):
+    def test_parse_stages_procedure_and_votes(self):
+        with mock.patch.object(L, "http_get", return_value=ON_HTML):
+            bills = {b["number"]: b for b in L.ontario({})}
+        self.assertEqual(set(bills), {"Bill 90", "Bill 91"})                       # Bill 92: no subject, no limited debate
+        b90 = bills["Bill 90"]
+        self.assertEqual((b90["stage"], b90["dates"]["introduced"], b90["dates"]["passed_house"], b90["dates"]["royal_assent"]),
+                         ("enacted", "2026-03-02", "2026-03-04", "2026-03-05"))
+        self.assertEqual(b90["categories"], ["expedited_procedure"])               # listed from the procedural record
+        self.assertEqual(b90["procedure"], ["time allocation"])
+        self.assertTrue(any(e.get("record", "").endswith("bill-90-vote-third-reading") for e in b90["events"]))
+        self.assertEqual([e["date"] for e in b90["events"]], sorted(e["date"] for e in b90["events"]))
+        self.assertEqual((b90["id"], b90["sponsor"], b90["url"]), ("CA-ON-44-1-90", "Minister, Example",
+                                                                  "https://www.ola.org/en/legislative-business/bills/parliament-44/session-1/bill-90"))
+        self.assertEqual((bills["Bill 91"]["stage"], bills["Bill 91"]["categories"]), ("committee", ["information"]))
+
+    def test_layout_change_is_an_error_not_an_empty_list(self):
+        with mock.patch.object(L, "http_get", return_value="<html><body>Maintenance</body></html>"), self.assertRaises(ValueError):
+            L.ontario({})
+

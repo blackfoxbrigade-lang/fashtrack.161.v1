@@ -13,7 +13,7 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 3.1 | Event-level multilingual corroboration | Done | `pipeline/languages.py`: anchored one-to-one matching in any other language, same-topic matches never counted, accidental rate by ±17-day date shift | Semantic multilingual similarity (needs a CPU-cheap model; measure first) | `LanguageTest` (6 scenarios: unrelated same-country, one-to-many, syndication, different cities, Cyrillic, accidental) |
 | 3.2 | Language eligibility stability and versioning | Done | 7-state machine with logged transitions; `language_eligibility_version`; English-only comparable changes | — | State-machine test; `scripts/sim_language_gate.py` calibration published in LANGUAGES.md |
 | 3.2 | Independent version identifiers | Done | Release manifest: methodology + fingerprint, structural baseline, classifier, geography, language eligibility, source config, schema, release id | — | Release tests |
-| 3.3 | Confidence redesign | Done | Seven separately measured evidence dimensions (panel, compare, CSV); "coverage confidence" renamed reporting coverage | Rankings column; calibrated numeric uncertainty where supported | e2e "evidence dimensions" check |
+| 3.3 | Confidence redesign | Done | Seven separately measured evidence dimensions (panel, compare, rankings, CSV); "coverage confidence" renamed reporting coverage | Calibrated numeric uncertainty where supported | e2e "evidence dimensions" check |
 | 3.4 | Model C validation | Infrastructure | Shadow mode daily; 20 controlled scenarios incl. feed expansion, true-event sensitivity, coups; stricter adoption rule | Interim review 2 Jan 2027; recommendation not before 16 Jan 2027; Freedom House / RSF comparison | `scripts/compare_models.py` (deterministic) |
 | 3.5 | Legacy outlet counts | Done | Flag in explanations; lower-bound series in `experimental.json`; originals kept | Expires by 18 Jan 2027 | Fixture run |
 | 3.6 | Documentation consistency | Done | `scripts/check_docs.py` in CI; fixed feed counts, version, methodology 1.3 | Extend to more claims as found | CI |
@@ -32,7 +32,7 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 6.4 | Early warning | Not started | — | Experimental only, after 6.3 has history; activity notices before warnings | — |
 | 6.5 | Recovery tracking | Partial | Recovery tags, announced vs implemented, never offset | Adoption / implementation / reversal stages | Indicator tests |
 | 7.1 | Federal Canada legislation | Partial | Bills, stages, categories, Royal Assent | Bill text, votes, coming-into-force, regulations | Legislation tests |
-| 7.2 | Provinces and territories | Not started | — | Ontario first: verify ola.org access from Actions | — |
+| 7.2 | Provinces and territories | Partial | Ontario adapter (`legislation.ontario`): stages, official steps, recorded-vote links, time allocation and closure from the procedural record | Alberta, Quebec, British Columbia and the rest, each after verifying access and terms | `OntarioTest` |
 | 7.3 | Municipal pilot (Waterloo Region) | Not started | — | Council agendas and minutes; privacy filtering of residents' details | — |
 | 7.4 | International legislation | Not started | Adapter architecture exists (`legislation.collect`) | UK, US, EU, Germany, France, Australia, NZ | — |
 | 8 | Institutional capture monitor | Not started | — | Experimental subsystem; documented interference only | — |
@@ -41,15 +41,15 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 | 10.2 | Language expansion | Partial | 10 collection languages | Further languages by source availability and CPU cost | — |
 | 10.3 | Geographic quality | Partial | Gazetteer rules, ambiguity fixtures (Georgia, London, Waterloo, Cambridge, Victoria…), geography gate | Kenya counties; boundary versioning | `geo_eval.py --gate` |
 | 11.1–11.3 | Explore / Monitor / Research modes | Partial | Map, 2D, table, profiles; briefing, watchlist, since-last-visit; data, archive, evidence, citations | Grouped navigation by mode; regional profiles | e2e |
-| 11.4 | Daily briefing | Partial | Deterministic global briefing, archive, Atom, print, JSON, cite | Regional, country, watchlist, weekly and monthly versions | Briefing tests, e2e |
+| 11.4 | Daily briefing | Partial | Deterministic global briefing with seven-day summary and watchlist section; archive, Atom, print, JSON, cite | Regional, country and monthly versions | Briefing tests, e2e |
 | 11.5 | Since last visit | Done | Local snapshot; mark as read; disable; clear | Preferred indicators | e2e |
 | 11.6 | Watchlist and saved research | Partial | Countries; JSON export/import; clear | Saved searches, events, collections | e2e |
-| 11.7 | Advanced search | Partial | country, indicator, place, after, before, outlets, source, lang, evidence | Shareable search URLs, saved searches, exports of results | e2e |
+| 11.7 | Advanced search | Partial | country, indicator, place, after, before, outlets, source, lang, evidence; shareable URLs, saved searches, CSV export | institution:, stage: and search across legislation | e2e |
 | 11.8–11.9 | Profiles and comparison | Partial | Tabs, explanation, evidence dimensions; compare 2–5 with CSV and warnings | Regional profiles; printable comparison | e2e |
 | 11.10 | Map layers | Partial | Overall, structural, pressure, each indicator, reporting coverage, recovery | Layers only where validated data exists | e2e |
 | 11.11 | Mobile and PWA | Partial | Responsive, offline release, reduced motion | Bottom navigation, font size, data-saving mode | e2e mobile checks |
 | 11.12 | Accessibility and localisation | Partial | axe on 15 views, keyboard, table mode | Manual WCAG checks (person needed); French interface | a11y.js |
-| 12 | Research exports | Partial | CSV, JSON, Atom (global, per country, briefing), citations, release manifest | GeoJSON, schemas/OpenAPI, research packages | — |
+| 12 | Research exports | Partial | CSV, JSON, GeoJSON (places), Atom (global, per country, briefing), citations, release manifest | Schemas/OpenAPI, research packages | — |
 | 13 | Organisation profiles | Done (workflow) | Owner one-click approval; nothing published automatically | Relationship graph (documented links only) | Approval tests |
-| 14 | Frontend modularisation | Not started | `web/app.js` single file | Split into modules without a build step | — |
+| 14 | Frontend modularisation | Partial | `web/modules/evidence.js` split out (classic script, shared scope, no build step) | Further modules (map renderers, rankings, legislation) | e2e |
 | 15–24 | Operations, qualification, sequencing | Partial | Pinned actions, timeouts, health checks, live check, release verification | Restoration drill, full scenario list (section 16) | RUNBOOK.md |

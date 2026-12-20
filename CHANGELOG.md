@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 — 20 Dec 2026
+
+* **Ontario legislature** (directive 7.2, first province): the Legislative Assembly of Ontario's current-bills page,
+  every 6 hours, with Ontario's own stages (no Senate; "passed, awaiting Royal Assent" added). Each bill keeps its
+  official steps with links to recorded votes. Bills whose debate was limited by time allocation or closure are
+  listed from the Assembly's procedural record whatever their title, labelled as ordinary parliamentary tools recorded
+  for transparency. On the sampled page: 49 of 234 bills tracked, 34 of them listed for time allocation or closure.
+  Excerpts used under the Assembly's permission for fair, non-commercial use with credit; robots.txt allows the bill
+  pages. Descriptive only, never scored. Both legislatures are now in the source registry with their terms.
+* **News searches can be shared and saved**: the address keeps the filter (`#/news/<filter>`), searches can be saved
+  in the browser (exported with the settings), and the filtered list downloads as CSV with links to each event's
+  evidence page.
+* **Rankings show the evidence behind each score**: reporting coverage, corroboration and missing expert baselines.
+* **Briefing**: a seven-day summary (developments by indicator, most reported countries with a coverage caution,
+  comparable 7-day score changes once a week of history exists) and a section for the reader's watchlist.
+* **Open data**: `data/places.geojson` (provinces and cities as GeoJSON points).
+* **Front end split begins** (directive 14): the evidence explorer, briefing, citations and local settings moved to
+  `web/modules/evidence.js`, loaded as a classic script with no build step; service worker v11 caches it.
+* Fixed: a news filter typed just before opening an event could overwrite the event's address.
+
 ## 1.3.1 — 20 Dec 2026
 
 Dependency and infrastructure upgrades (owner-approved).

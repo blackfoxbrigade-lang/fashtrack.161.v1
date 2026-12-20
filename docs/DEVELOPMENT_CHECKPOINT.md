@@ -23,7 +23,7 @@ status of the external directive: IMPLEMENTATION_MATRIX.md.
    recommendation is possible under the criteria in COVERAGE_BIAS.md.
 2. From mid-January 2027 (28 days of history): publish model D's deterioration/recovery flag as a separate signal.
 3. Rank-correlation check against Freedom House and RSF yearly scores (inputs never used in scoring).
-4. Ontario legislature adapter (directive 7.2): probe ola.org access from Actions first, then stage mapping.
+4. Next legislature adapters (Alberta, Quebec, British Columbia): probe access and terms with diagnose.yml first, as for Ontario.
 5. History page with a timeline slider once 30 archived days exist.
 6. GDELT translingual GKG for coverage counts in non-English media (counts only until performance can be measured).
 

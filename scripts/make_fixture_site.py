@@ -38,11 +38,20 @@ def main(site):
         # a fictional bill, so the legislation page can be tested offline
         os.makedirs(os.path.join(d, "state"), exist_ok=True)
         from pipeline import legislation
-        json.dump({"fetched": now, "jurisdictions": [{"id": "CA-federal", "name": "Canada (federal Parliament)", "source": "LEGISinfo, Parliament of Canada", "ok": True, "bills": 1}],
+        json.dump({"fetched": now, "jurisdictions": [{"id": "CA-federal", "name": "Canada (federal Parliament)", "source": "LEGISinfo, Parliament of Canada", "ok": True, "bills": 1},
+                                                       {"id": "CA-ON", "name": "Ontario (Legislative Assembly)", "source": "Legislative Assembly of Ontario", "source_url": "https://www.ola.org/en/legislative-business/bills/current", "ok": True, "bills": 1}],
                    "bills": [{"jurisdiction": "CA-federal", "id": "CA-45-1-C-999", "number": "C-999", "session": "45-1", "title": "Example Emergency Powers Act (fictional test bill)",
                               "long_title": "An Act respecting example emergency powers", "type": "House Government Bill", "status": "At consideration in committee in the House of Commons",
                               "stage": "committee", "categories": ["emergency_powers"], "dates": {"introduced": "2026-12-01"}, "latest": "2026-12-10", "sponsor": None,
-                              "sponsor_role": None, "url": "https://www.parl.ca/legisinfo/en/bills"}],
+                              "sponsor_role": None, "url": "https://www.parl.ca/legisinfo/en/bills"},
+                             {"jurisdiction": "CA-ON", "id": "CA-ON-44-1-998", "number": "Bill 998", "session": "44-1", "title": "Example Streets Act, 2026 (fictional test bill)",
+                              "long_title": "Example Streets Act, 2026 (fictional test bill)", "type": None, "status": "Royal Assent: Royal Assent received", "stage": "enacted",
+                              "categories": ["expedited_procedure"], "dates": {"introduced": "2026-11-02", "royal_assent": "2026-12-05"}, "latest": "2026-12-05",
+                              "sponsor": "Example, Member", "sponsor_role": "Member of Provincial Parliament", "procedure": ["closure", "time allocation"],
+                              "events": [{"date": "2026-11-02", "stage": "First Reading", "event": "Vote", "outcome": "Carried", "committee": "-"},
+                                         {"date": "2026-11-20", "stage": "Second Reading", "event": "Time allocated", "outcome": "", "committee": "-"},
+                                         {"date": "2026-12-05", "stage": "Royal Assent", "event": "Royal Assent received", "outcome": "", "committee": "-"}],
+                              "url": "https://www.ola.org/en/legislative-business/bills/current"}],
                    "categories": {k: v[0] for k, v in legislation.CATEGORIES.items()}, "stages": {"committee": "In committee or report stage", "enacted": "Royal Assent"},
                    "note": "fixture"}, open(os.path.join(d, "state", "legislation.json"), "w"))
         json.dump(ENTITY, open(os.path.join(d, "entities.json"), "w"))

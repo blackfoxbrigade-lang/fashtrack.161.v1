@@ -1278,11 +1278,15 @@
   "legislation": {
     "enabled": true,
     "jurisdictions": [
-      "CA-federal"
+      "CA-federal",
+      "CA-ON"
     ],
     "every_hours": 6,
     "CA-federal": {
       "url": "https://www.parl.ca/legisinfo/en/bills/json"
+    },
+    "CA-ON": {
+      "url": "https://www.ola.org/en/legislative-business/bills/current"
     }
   },
   "languages": {

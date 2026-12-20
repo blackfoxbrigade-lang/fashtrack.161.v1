@@ -234,6 +234,7 @@ async function release(page, mods) {
   await pg.check("#histon");
   await hash("#/news"); await pg.fill("#newsq", ""); await hash("#/legislation"); await pg.waitForTimeout(500);
   ok(/C-999/.test(await txt("#lgt")) && /Emergency powers/.test(await txt("#lgt")) && /never scored|nothing here is scored/i.test(await txt("#legislation")), "legislation page lists tracked bills with stage and subject");
+  { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Ontario/.test(lt) && /Procedural record: closure, time allocation/.test(lt) && /Steps \(3\)/.test(lt) && /Legislative Assembly of Ontario/.test(await txt("#lgstat")), "Ontario bills show the procedural record and their steps"); }
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");
