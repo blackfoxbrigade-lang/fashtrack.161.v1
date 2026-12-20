@@ -315,7 +315,14 @@ def run(args):
                    **evidence.fields(e, now, sc, legacy_ids)} for e in pub]
 
     out = args.out
-    save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})
+    # the app loads countries.json on every visit; the full score breakdown (indicators, recency, limits, reasons) is
+    # in explain.json, loaded when someone opens a country's Explain tab, compares, or opens an event page
+    save_json(os.path.join(out, "countries.json"), {"generated": gen, "explain": "data/explain.json", "countries": {
+        c: {**{k: v for k, v in s.items() if k != "explain"},
+            "explain": {"methodology_version": s["explain"].get("methodology_version"),
+                        "dimensions": {k: v for k, v in (s["explain"].get("dimensions") or {}).items() if k != "counts"}}}
+        for c, s in scores.items()}})
+    save_json(os.path.join(out, "explain.json"), {"generated": gen, "countries": {c: s["explain"] for c, s in scores.items()}})
     save_json(os.path.join(out, "places.json"), {"generated": gen, "places": places})
     # the app loads this list on every visit, so it carries only what lists and filters need (empty fields omitted);
     # each event's full evidence record (outlets, copies, scoring contribution, geography basis) is in the monthly

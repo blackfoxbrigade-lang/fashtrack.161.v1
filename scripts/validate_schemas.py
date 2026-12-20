@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAIRS = {"events": "data/events.json", "countries": "data/countries.json", "places": "data/places.json", "release": "data/release.json",
-         "briefing": "data/briefing.json", "legislation": "data/legislation.json", "languages": "data/languages.json"}
+         "briefing": "data/briefing.json", "explain": "data/explain.json", "legislation": "data/legislation.json", "languages": "data/languages.json"}
 
 
 def main(site):

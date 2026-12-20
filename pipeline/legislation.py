@@ -488,6 +488,110 @@ def saskatchewan(cfg, cache=None):
     return out
 
 
+def _nb_stage(status):
+    t = (status or "").lower()
+    if "royal assent" in t or "assent" in t:
+        return "enacted"
+    if "defeated" in t or "negatived" in t:
+        return "defeated"
+    if "third reading" in t:
+        return "passed"
+    if "committee" in t:
+        return "committee"
+    if "second reading" in t:
+        return "second_reading"
+    return "introduced"
+
+
+def new_brunswick(cfg, cache=None):
+    """Legislative Assembly of New Brunswick: the bill list (newest first), read page by page until the session changes
+    (at most `max_pages`). Each bill shows its introduction date, type, sponsor and current status."""
+    base = "https://www.legnb.ca"
+    url = cfg.get("url", base + "/en/legislation/bills")
+    out, sess0 = [], None
+    for page in range(1, cfg.get("max_pages", 6) + 1):
+        raw = http_get(url + (f"?page={page}" if page > 1 else ""), timeout=60, retries=2, cache=cache if page == 1 else None)
+        html_ = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+        items = re.findall(r'<article class="list-item bill-list-item">(.*?)</article>', html_, re.S)
+        if not items:
+            if page == 1:
+                raise ValueError("New Brunswick bill list not found (layout changed?)")
+            break
+        stop = False
+        for it in items:
+            link = re.search(r'href="(/en/legislation/bills/(\d+)/(\d+)/(\d+)/[^"]*)"', it)
+            if not link:
+                continue
+            sess = f"{link.group(2)}-{link.group(3)}"
+            sess0 = sess0 or sess
+            if sess != sess0:
+                stop = True
+                break
+            meta = {_strip(a).rstrip(":"): _strip(b) for a, b in re.findall(r"<li>\s*<span>(.*?)</span>\s*<span>(.*?)</span>", it, re.S)}
+            title = _strip((re.search(r'class="bill-title">(.*?)</span>', it, re.S) or [None, ""])[1])
+            intro = meta.get("Introduced", "")
+            m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", intro)
+            intro_iso = f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}" if m else None
+            status = meta.get("Status", "")
+            cats = categories(title)
+            if not cats:
+                continue
+            stage = _nb_stage(status)
+            out.append({"jurisdiction": "CA-NB", "id": f"CA-NB-{sess}-{link.group(4)}", "number": f"Bill {link.group(4)}", "session": sess, "title": title,
+                        "long_title": title, "type": meta.get("Bill Type"), "status": status or None, "stage": stage, "categories": cats,
+                        "dates": {"introduced": intro_iso, "passed_house": None, "passed_senate": None, "royal_assent": None}, "latest": intro_iso,
+                        "sponsor": meta.get("Sponsored by"), "sponsor_role": "Member of the Legislative Assembly", "days_to_assent": None,
+                        "events": [{"date": intro_iso, "stage": "First reading", "event": "Introduced", "outcome": "", "committee": "-"}] if intro_iso else [],
+                        "url": base + link.group(1)})
+        if stop:
+            break
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
+def nunavut(cfg, cache=None):
+    """Legislative Assembly of Nunavut: the table of bills before the Assembly with the date of every stage (notice,
+    readings, committee reports, assent). Nunavut has a consensus government, without parties."""
+    url = cfg.get("url", "https://assembly.nu.ca/bills-and-legislation")
+    raw = http_get(url, timeout=60, retries=2, cache=cache)
+    page = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S)
+    out = []
+    small = {"a", "an", "and", "the", "to", "of", "for", "in", "on", "no"}
+    for r in rows:
+        cells = re.findall(r'<td headers="([^"]+)"[^>]*>(.*?)</td>', r, re.S)
+        if not cells:
+            continue
+        c = {h.replace("view-", "").replace("-table-column", ""): v for h, v in cells}
+        head = c.get("title", "")
+        num = re.search(r"BILL\s+(\d+)", head)
+        tl = _strip((re.search(r"<a [^>]*>(.*?)</a>", head, re.S) or [None, ""])[1]) or _strip(re.sub(r"BILL\s+\d+", "", head))
+        if not num or not tl:
+            continue
+        title = " ".join(w if i and w.lower() in small else w.capitalize() for i, w in enumerate(tl.lower().split()))
+        get = lambda k, c=c: (re.search(r'datetime="(\d{4}-\d{2}-\d{2})', c.get(k, "")) or [None, None])[1]  # noqa: E731
+        d = {"first": get("field-first-reading"), "second": get("field-second-reading"), "committee": get("field-reported") or get("field-reported-whole"),
+             "third": get("field-third-reading"), "assent": get("field-date-of-assent")}
+        days = _days(d["first"], d["assent"]) if d["first"] and d["assent"] else None
+        cats = categories(title) + (["fast_passage"] if fast(title, days) else [])
+        if not cats:
+            continue
+        steps = [(k, d[v]) for k, v in (("First reading", "first"), ("Second reading", "second"), ("Committee", "committee"), ("Third reading", "third"),
+                                        ("Assent", "assent")) if d[v]]
+        stage = "enacted" if d["assent"] else "passed" if d["third"] else "committee" if d["committee"] else "second_reading" if d["second"] else "introduced"
+        pdf = re.search(r'href="([^"]+\.pdf)"', head)
+        out.append({"jurisdiction": "CA-NU", "id": f"CA-NU-{num.group(1)}-{d['first'] or ''}", "number": f"Bill {num.group(1)}", "session": None, "title": title,
+                    "long_title": title, "type": None, "status": steps[-1][0] if steps else None, "stage": stage, "categories": cats,
+                    "dates": {"introduced": d["first"], "passed_house": d["third"], "passed_senate": None, "royal_assent": d["assent"]},
+                    "latest": steps[-1][1] if steps else None, "sponsor": None, "sponsor_role": None, "days_to_assent": days,
+                    "events": [{"date": v, "stage": k, "event": k, "outcome": "", "committee": "-"} for k, v in steps],
+                    "url": ("https://assembly.nu.ca" + pdf.group(1)) if pdf and pdf.group(1).startswith("/") else url})
+    if not rows:
+        raise ValueError("Nunavut bill table not found (layout changed?)")
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
 QC_STAGES = [("sanction", "enacted"), ("adoption du principe", "second_reading"), ("consultations", "second_reading"), ("étude détaillée", "committee"),
              ("prise en considération", "committee"), ("adoption", "passed"), ("présentation", "introduced")]
 
@@ -594,7 +698,9 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
             "CA-BC": ("British Columbia (Legislative Assembly)", "Legislative Assembly of British Columbia", british_columbia, "https://www.leg.bc.ca/"),
             "CA-QC": ("Quebec (National Assembly)", "Assemblée nationale du Québec", quebec, "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/index.html"),
             "CA-MB": ("Manitoba (Legislative Assembly)", "Legislative Assembly of Manitoba", manitoba, "https://www.gov.mb.ca/legislature/business/billstatus.pdf"),
-            "CA-SK": ("Saskatchewan (Legislative Assembly)", "Legislative Assembly of Saskatchewan", saskatchewan, "https://www.legassembly.sk.ca/legislative-business/bills/")}
+            "CA-SK": ("Saskatchewan (Legislative Assembly)", "Legislative Assembly of Saskatchewan", saskatchewan, "https://www.legassembly.sk.ca/legislative-business/bills/"),
+            "CA-NB": ("New Brunswick (Legislative Assembly)", "Legislative Assembly of New Brunswick", new_brunswick, "https://www.legnb.ca/en/legislation/bills"),
+            "CA-NU": ("Nunavut (Legislative Assembly)", "Legislative Assembly of Nunavut", nunavut, "https://assembly.nu.ca/bills-and-legislation")}
 
 
 def transient(j):

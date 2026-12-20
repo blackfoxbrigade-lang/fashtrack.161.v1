@@ -42,6 +42,7 @@ async function openEvent(id, mo) {
   go("map"); $("#panel").innerHTML = `<p class="meta">Loading evidence…</p>`;
   const r = id && /^[\w-]{6,40}$/.test(id) ? await findEvent(id, mo) : null;
   if (!r) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a></div><h2>Event not found</h2><p class="meta">This event is not in the published window or the monthly event archive. Archived events are kept from 19 December 2026.</p>`; return }
+  if ((r.e.scoring || {}).counts) await fullExplain();      // the indicator breakdown is needed for the share of points
   const e = r.e, c3 = (e.iso3 || [])[0], c = D.c[c3], sco = e.scoring || {}, ind = c && c.explain && c.explain.indicators && c.explain.indicators[e.type];
   const mon = new Date(e.ts * 1000).toISOString().slice(0, 7), perm = location.href.split("#")[0] + `#/ev/${mon}/${e.id}`;
   if (location.hash !== `#/ev/${mon}/${e.id}`) history.replaceState(null, "", `#/ev/${mon}/${e.id}`);

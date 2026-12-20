@@ -56,7 +56,7 @@ async function release(page, mods) {
   await hash("#/c/PAK");
   let t = await txt("#panel");
   ok(/Pakistan/.test(t) && /Things to watch/.test(t), "country panel via hash route");
-  await pg.click('.tabs button[data-t="Explain"]'); t = await txt("#panel");
+  await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForFunction(() => /Indicator/.test(document.querySelector("#panel").textContent), null, { timeout: 5000 }); t = await txt("#panel");
   ok(/How this score is built/.test(t) && /Methodology/.test(t) && /Indicator/.test(t), "Explain tab shows the score breakdown");
   ok(/Evidence behind this score/.test(t) && /Source diversity/.test(t) && /not blended into one confidence figure/.test(t), "Explain tab shows separately measured evidence dimensions");
   ok(/Observed since|Change/.test(t) || /Observed since/.test(await txt("#panel .score")), "trend text states the real observation period");
@@ -251,7 +251,7 @@ async function release(page, mods) {
   ok(/Nothing here is published/.test(await txt("#review")) && ((await pg.locator("#revlist .story").count()) === 0 || (await pg.locator('#revlist a[href*="labels=profile-approval"]').count()) >= 1), "review queue explains approval and links to the prefilled issue");
   await hash("#/corrections"); t = await txt("#corrpage");
   ok(/Corrections log/.test(t) && /Human review/.test(t) && /(private channel has not been set up|Private)/.test(t), "corrections page explains the process and the log");
-  await hash("#/c/PAK"); await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForTimeout(500);
+  await hash("#/c/PAK"); await pg.click('.tabs button[data-t="Explain"]'); await pg.waitForFunction(() => /Coverage behind this score/.test(document.querySelector("#panel").textContent), null, { timeout: 5000 }); await pg.waitForTimeout(300);
   ok(/coverage-balanced estimate/i.test(await txt("#panel")) && /Coverage behind this score/.test(await txt("#panel")), "Explain tab shows coverage and the experimental estimate");
 
   // mobile

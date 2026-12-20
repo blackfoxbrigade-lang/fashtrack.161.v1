@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/explain.schema.json",
+ "title": "WWAM score breakdowns (data/explain.json)",
+ "type": "object",
+ "required": [
+  "generated",
+  "countries"
+ ],
+ "properties": {
+  "generated": {
+   "type": "string"
+  },
+  "countries": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Z]{3}$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "methodology_version",
+     "indicators"
+    ],
+    "properties": {
+     "methodology_version": {
+      "type": "string"
+     },
+     "indicators": {
+      "type": "object"
+     },
+     "limits": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "reasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "recency": {
+      "type": "object"
+     },
+     "dimensions": {
+      "type": "object"
+     }
+    }
+   }
+  }
+ }
+}

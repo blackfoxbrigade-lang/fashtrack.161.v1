@@ -34,7 +34,18 @@ releases; removing or renaming a listed field is a breaking change recorded in t
 | `geo/places/<ISO3>.json` | Every gazetteer province and city ≥ 15,000 people in a country |
 | `geo/places/_index.json` | Every province and city ≥ 100,000 worldwide (search index) |
 
+## `data/explain.json`
+
+Full score breakdowns per country (since 1.10.0): `indicators`, `recency`, `corroboration`, `limits`, `reasons`,
+`baseline_source`, `calculated`, `methodology_version` and `dimensions` with counts. Loaded by the app only when
+someone opens a country's Explain tab, compares countries, or opens an event page.
+
 ## `data/countries.json`
+
+**Since 1.10.0** each country's `explain` here holds only `methodology_version` and `dimensions` (without counts);
+the full breakdown moved to `data/explain.json` under the same field names. This roughly halves the file every visit
+downloads.
+
 
 ```json
 {"generated": "2026-12-18T20:39:00+00:00",
@@ -136,7 +147,7 @@ country score), `events`, `sources`, `by_type`, `watch`.
 ## `data/legislation.json`
 
 Tracked bills (descriptive, never scored). `jurisdictions`: one entry per legislature with `source`, `source_url`,
-`ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-QC`, `CA-BC`, `CA-AB`, `CA-SK`, `CA-MB`), `id`, `number`, `session`, `title`, `stage`
+`ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-QC`, `CA-BC`, `CA-AB`, `CA-SK`, `CA-MB`, `CA-NB`, `CA-NU`), `id`, `number`, `session`, `title`, `stage`
 (`introduced`, `second_reading`, `committee`, `third_reading`, `passed`, `enacted`, `defeated`, `not_proceeded`),
 `status` (the official wording), `categories` (subjects from the title; `expedited_procedure` for Ontario bills with
 time allocation or closure in the procedural record; `fast_passage` for bills with 3 days or fewer from first reading

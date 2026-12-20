@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.10.0 — 20 Dec 2026
+
+* **Faster start-up** (optimisation): `countries.json`, which every visit downloads, no longer carries the full score
+  breakdown; it keeps scores, trends, evidence dimensions and things to watch (about half the size). The breakdown
+  (indicators, recency, limits, reasons for changes) moved to `data/explain.json`, loaded the first time someone opens
+  a country's Explain tab or an event page. Same field names; documented in docs/API.md, with a new schema.
+* **New Brunswick and Nunavut legislatures** (eighth and ninth): New Brunswick's bill list is read page by page until
+  the session changes (introduction date, type, sponsor, status; reuse permitted for research and reporting, not as
+  an official version). Nunavut's table gives every stage date; no reuse terms are published, so only factual
+  metadata is used, with credit.
+* Probed and not added: Yukon's site answers automated requests with a bot challenge (not worked around); the
+  Northwest Territories' page failed to load from GitHub's runners; Nova Scotia's bill page moved; Prince Edward
+  Island offers only a search form; Newfoundland and Labrador's progress table is not in the page. Each needs another
+  route first.
+
 ## 1.9.0 — 20 Dec 2026
 
 * **Manitoba and Saskatchewan legislatures** (sixth and seventh): both publish bill status only as PDF tables, now

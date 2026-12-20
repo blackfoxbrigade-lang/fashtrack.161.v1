@@ -143,6 +143,14 @@ function home() {
   <h3>Latest stories</h3>${evHtml(D.ev, 5)}`;
   const so = $("#sinceok"); if (so) so.onclick = () => { SINCE_OK = true; saveVisit(true); home() };
 }
+let EXPL = null;   // the full score breakdowns (data/explain.json), loaded on first need and merged into D.c
+function fullExplain() {
+  if (EXPL) return EXPL;
+  return EXPL = j("data/explain.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(o => {
+    for (const [k, v] of Object.entries((o && o.countries) || {})) if (D.c[k]) D.c[k].explain = { ...v, dimensions: (D.c[k].explain || {}).dimensions || v.dimensions };
+    return true;
+  }).catch(() => { EXPL = null; return false });
+}
 function explainHtml(id, c) {
   const x = c.explain, by = D.meta && D.meta.baseline && D.meta.baseline.year;
   let h = `<h3>How this score is built</h3><div class="kv"><span>${c.has_baseline ? "Baseline (V-Dem " + esc(by) + ")" : "Baseline (no expert data: neutral prior)"}</span><b>${c.baseline}</b><span>Recent-event adjustment</span><b>${c.adjustment >= 0 ? "+" : ""}${c.adjustment}</b><span>Overall score</span><b>${c.score}</b></div>`;
@@ -152,7 +160,7 @@ function explainHtml(id, c) {
     h += `<h3>Evidence behind this score</h3><div class="kv">${Object.entries(L).map(([k, l]) => `<span>${l}</span><b>${esc(dm[k])}</b>`).join("")}</div><div class="meta">Each dimension is measured separately; they are not blended into one confidence figure. Data freshness: updated ${D.gen ? ago(D.gen) : "unknown"}.</div>` }
   if (x && x.limits && x.limits.length) h += `<div class="note">${x.limits.map(esc).join(" ")}</div>`;
   if (x) h += citeHtml(`${cname(id)}: country assessment`, location.href.split("#")[0] + "#/c/" + id + "/Explain", "c-" + id);
-  if (x) h += `<div class="meta">Methodology ${esc(x.methodology_version)} · calculated ${esc(x.calculated)} · <a class="up" href="data/countries.json">machine-readable breakdown</a></div>`;
+  if (x) h += `<div class="meta">Methodology ${esc(x.methodology_version)} · calculated ${esc(x.calculated)} · <a class="up" href="data/explain.json">machine-readable breakdown</a></div>`;
   return h;
 }
 let EXP = null;
@@ -184,7 +192,10 @@ function openCountry(id, tab) {
     if (xt.length) h += `<h3>Other indicators <span class="meta">(experimental, descriptive, not part of the score)</span></h3><div class="chips">${xt.map(([k, n]) => `<a class="tag" href="#/news" data-q="country:${esc(id)} indicator:${esc(k)}">${esc(XTAG[k] || k)} ${n}</a>`).join(" ")}</div>`;
     if (rec.implemented || rec.announced) h += `<h3>Recovery signals, 30 days</h3><div class="meta">${rec.implemented} implemented (for example prisoners freed, bans lifted or struck down)${rec.announced ? `, ${rec.announced} announced but not yet carried out` : ""}. Shown separately: recovery never cancels out abuses in the score.</div>`;
     h += `<h3>Things to watch</h3>${watchHtml(c.watch)}`;
-  } else if (tab === "Explain") { h += explainHtml(id, c) + covHtml(id) + `<div id="expx"></div>`; expBlock(id, c) }
+  } else if (tab === "Explain") {
+    if (!(c.explain && c.explain.indicators)) { h += `<p class="meta">Loading the score breakdown…</p>`; fullExplain().then(ok => { if (ok && FOCUS === id && /Loading the score breakdown/.test($("#panel").textContent)) openCountry(id, "Explain") }) }
+    else { h += explainHtml(id, c) + covHtml(id) + `<div id="expx"></div>`; expBlock(id, c) }
+  }
   else if (tab === "Places") {
     h += `<div class="note">Local pressure counts reports tagged to a place only. There is no expert baseline below country level, so read it next to the country score (${c.score}).</div>` +
       (pls.sort((a, b) => b.pressure - a.pressure).map(p => `<a class="wl" href="${placeHref(p.id, p.iso3)}"><span><b>${esc(p.name)}</b><span class="lvlp">${esc(KIND[p.kind])}</span><br><span class="meta">${p.events} events · ${p.sources} outlets</span></span><span></span>${num(p.pressure)}</a>`).join("") || `<p class="meta">No places have enough reports yet (needs 2+ events from 2+ outlets).</p>`);
@@ -618,7 +629,7 @@ async function loadRelease(first) {
   const out = {}, bad = [];
   if (rel && rel.datasets) {
     // only what the page needs on load; the archive and experimental models are fetched on demand
-    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates/.test(u)).map(async ([u, info]) => {
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }
@@ -648,6 +659,7 @@ function apply(r) {
   if (o["imagery/meta.json"]) D.img = o["imagery/meta.json"]; if (o["site.json"]) D.site = o["site.json"];
   PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
   REL.cur = r.rel; if (r.rel && !r.bad.length) REL.last_ok = r.rel;
+  EXPL = null;      // breakdowns belong to a release
   for (const k in EVARCH) delete EVARCH[k];     // event detail shards belong to a release
   $("#corr").innerHTML = `Errors are fixed openly and subjects of a profile may respond; responses are published beside the profile. ${corrLink()}`;
   recolor(); renderLayers(); saveVisit();
@@ -824,7 +836,7 @@ function stories() {
 /* ---------- data page ---------- */
 function dataPage() {
   const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
-    ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/places.geojson", "Provinces and cities as GeoJSON points (for GIS tools)"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
+    ["data/countries.json", "Country scores, trends and evidence dimensions"], ["data/explain.json", "Full score breakdowns: indicators, recency, limits, reasons for changes"], ["data/places.json", "Provinces and cities"], ["data/places.geojson", "Provinces and cities as GeoJSON points (for GIS tools)"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
     ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
     ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (score snapshots in data/archive/YYYY-MM.json; event records in data/archive/events/YYYY-MM/<first character of id>.json; briefings in data/archive/briefings/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["schemas/countries.schema.json", "JSON Schemas for the datasets (also events, places, release, briefing, legislation, languages)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"], ["data/languages.json", "Languages: which are scored, and the automated evidence for each"], ["data/briefing.json", "Today's daily briefing (earlier days in data/archive/briefings/)"], ["feeds/briefing.xml", "Atom feed of daily briefings"], ["#/review", "Profile review queue: organisation drafts awaiting the owner's approval"],
     ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
@@ -933,7 +945,7 @@ async function lgPage() {
     const cnt = {}; (LG.bills || []).forEach(b => cnt[b.stage] = (cnt[b.stage] || 0) + 1);
     $("#lgsum").innerHTML = Object.entries(stages).filter(([k]) => cnt[k]).map(([k, v]) => `<span class="tag">${esc(v.split(" (")[0])}: ${cnt[k]}</span>`).join(" ");
     $("#lgt").innerHTML = `<caption class="sr">Tracked bills</caption><tr><th scope="col">Bill</th><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Subjects</th><th scope="col">Introduced</th><th scope="col">Latest step</th></tr>` +
-      (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(({ "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec", "CA-MB": "Manitoba", "CA-SK": "Saskatchewan" })[b.jurisdiction] || b.jurisdiction)}${b.type ? " · " + esc(b.type) : ""}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span>${(b.procedure || []).length ? `<br><span class="meta">Procedural record: ${b.procedure.map(esc).join(", ")}</span>` : ""}${b.days_to_assent != null ? `<br><span class="meta">First reading to Royal Assent: ${b.days_to_assent} day${b.days_to_assent === 1 ? "" : "s"}</span>` : ""}${b.in_force ? `<br><span class="meta">Comes into force: ${esc(b.in_force)}</span>` : ""}${b.chapter ? `<br><span class="meta">Statute: ${esc(b.chapter)} (coming into force not tracked)</span>` : ""}${(b.events || []).length ? `<details><summary class="meta">Steps (${b.events.length})</summary><ul class="meta">${b.events.slice().reverse().map(x => `<li>${esc(x.date)}: ${esc(x.stage)} · ${x.record ? `<a class="up" href="${safe(x.record)}" target="_blank" rel="noopener noreferrer">${esc(x.event)}</a>` : esc(x.event)}${x.outcome ? " (" + esc(x.outcome) + ")" : ""}${x.committee && x.committee !== "-" ? " · " + esc(x.committee) : ""}</li>`).join("")}</ul></details>` : ""}</td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
+      (rows.map(b => `<tr><td><a class="up" href="${safe(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.number)}</a><br><span class="meta">${esc(b.session)}</span></td><td>${esc(b.title)}${b.title !== b.long_title ? `<br><span class="meta">${esc(b.long_title.slice(0, 160))}</span>` : ""}<br><span class="meta">${esc(({ "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec", "CA-MB": "Manitoba", "CA-SK": "Saskatchewan", "CA-NB": "New Brunswick", "CA-NU": "Nunavut" })[b.jurisdiction] || b.jurisdiction)}${b.type ? " · " + esc(b.type) : ""}${b.sponsor ? " · sponsor " + esc(b.sponsor) : ""}</span>${(b.procedure || []).length ? `<br><span class="meta">Procedural record: ${b.procedure.map(esc).join(", ")}</span>` : ""}${b.days_to_assent != null ? `<br><span class="meta">First reading to Royal Assent: ${b.days_to_assent} day${b.days_to_assent === 1 ? "" : "s"}</span>` : ""}${b.in_force ? `<br><span class="meta">Comes into force: ${esc(b.in_force)}</span>` : ""}${b.chapter ? `<br><span class="meta">Statute: ${esc(b.chapter)} (coming into force not tracked)</span>` : ""}${(b.events || []).length ? `<details><summary class="meta">Steps (${b.events.length})</summary><ul class="meta">${b.events.slice().reverse().map(x => `<li>${esc(x.date)}: ${esc(x.stage)} · ${x.record ? `<a class="up" href="${safe(x.record)}" target="_blank" rel="noopener noreferrer">${esc(x.event)}</a>` : esc(x.event)}${x.outcome ? " (" + esc(x.outcome) + ")" : ""}${x.committee && x.committee !== "-" ? " · " + esc(x.committee) : ""}</li>`).join("")}</ul></details>` : ""}</td><td><b>${esc((stages[b.stage] || b.stage).split(" (")[0])}</b><br><span class="meta">${esc(b.status || "")}</span></td><td>${b.categories.map(c => `<span class="tag">${esc(cats[c] || c)}</span>`).join(" ")}</td><td>${esc(b.dates.introduced || "")}</td><td>${esc(b.latest || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="meta">No bills match.</td></tr>`);
   }
 }
 

@@ -267,3 +267,36 @@ class PrairiesTest(unittest.TestCase):
         self.assertEqual(out["Bill 640"]["type"], "Private Members' Public Bills")
         self.assertEqual(out["Bill 640"]["sponsor"].split(",")[0], "Conway")
 
+
+NB_PAGE = """<nav>x</nav><div class="list">
+<article class="list-item bill-list-item"><a href="/en/legislation/bills/61/3/21/spending-accountability-act"><span class="bill-number">Bill No. 21</span>
+<span class="bill-title">Spending Accountability Act</span><ul class="bill-list-item-meta"><li><span><i></i>Introduced:</span> <span>12/8/2026</span></li>
+<li><span><i></i>Bill Type:</span> <span>Private Member's Public Bill</span></li><li><span><i></i>Sponsored by:</span> <span>Margaret JOHNSON</span></li>
+<li><span><i></i>Status:</span> <span>Second Reading (Motion Defeated)</span></li></ul></a></article>
+<article class="list-item bill-list-item"><a href="/en/legislation/bills/61/3/5/emergency-measures-act"><span class="bill-title">Emergency Measures Amendment Act</span>
+<ul><li><span>Introduced:</span> <span>11/4/2026</span></li><li><span>Status:</span> <span>Royal Assent</span></li></ul></a></article>
+<article class="list-item bill-list-item"><a href="/en/legislation/bills/61/2/40/old-elections-act"><span class="bill-title">Elections Act</span></a></article></div>"""
+
+NU_PAGE = """<table><tbody><tr class="odd"><td headers="view-title-table-column" class="views-field"><strong>BILL 7<br><a href="/sites/default/files/b7.pdf">AN ACT TO AMEND THE ACCESS TO INFORMATION AND PROTECTION OF PRIVACY ACT</a></strong></td>
+<td headers="view-field-first-reading-table-column"><time datetime="2026-10-23T09:00:00Z">October 23, 2026</time></td>
+<td headers="view-field-second-reading-table-column"><time datetime="2026-10-26T17:00:00Z">October 26, 2026</time></td>
+<td headers="view-field-reported-table-column"></td><td headers="view-field-third-reading-table-column"></td><td headers="view-field-date-of-assent-table-column"></td></tr></tbody></table>"""
+
+
+class AtlanticNorthTest(unittest.TestCase):
+    def test_new_brunswick_current_session_only(self):
+        with mock.patch.object(L, "http_get", return_value=NB_PAGE):
+            out = {b["number"]: b for b in L.new_brunswick({"max_pages": 1})}
+        self.assertEqual(set(out), {"Bill 21", "Bill 5"})                        # bill 40 is from the previous session
+        self.assertEqual((out["Bill 21"]["stage"], out["Bill 21"]["dates"]["introduced"], out["Bill 21"]["sponsor"]), ("defeated", "2026-12-08", "Margaret JOHNSON"))
+        self.assertEqual((out["Bill 5"]["stage"], out["Bill 5"]["session"]), ("enacted", "61-3"))
+
+    def test_nunavut_stage_dates(self):
+        with mock.patch.object(L, "http_get", return_value=NU_PAGE):
+            out = L.nunavut({})
+        self.assertEqual(len(out), 1)
+        b = out[0]
+        self.assertEqual((b["number"], b["stage"], b["dates"]["introduced"]), ("Bill 7", "second_reading", "2026-10-23"))
+        self.assertEqual(b["title"], "An Act to Amend the Access to Information and Protection of Privacy Act")
+        self.assertEqual(b["url"], "https://assembly.nu.ca/sites/default/files/b7.pdf")
+

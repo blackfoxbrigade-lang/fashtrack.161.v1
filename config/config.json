@@ -1281,10 +1281,12 @@
       "CA-federal",
       "CA-ON",
       "CA-QC",
-      "CA-AB",
       "CA-BC",
+      "CA-AB",
+      "CA-SK",
       "CA-MB",
-      "CA-SK"
+      "CA-NB",
+      "CA-NU"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1309,6 +1311,13 @@
     },
     "CA-SK": {
       "url": "https://www.legassembly.sk.ca/legislative-business/bills/"
+    },
+    "CA-NB": {
+      "url": "https://www.legnb.ca/en/legislation/bills",
+      "max_pages": 6
+    },
+    "CA-NU": {
+      "url": "https://assembly.nu.ca/bills-and-legislation"
     }
   },
   "languages": {

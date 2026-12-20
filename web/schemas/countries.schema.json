@@ -156,10 +156,10 @@
        }
       },
       "required": [
-       "methodology_version",
-       "indicators"
+       "methodology_version"
       ],
-      "additionalProperties": true
+      "additionalProperties": true,
+      "description": "Since 1.10.0 only methodology_version and dimensions are here; the full breakdown is in data/explain.json."
      }
     },
     "required": [
