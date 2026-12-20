@@ -9,6 +9,30 @@ from pipeline import indicators, scoring
 NOW = 1_800_000_000
 
 
+class InstitutionWatchTest(unittest.TestCase):
+    POS = {"Erdogan fires central bank governor": ["central_bank"], "Trump fires BLS chief after weak jobs report": ["statistics"],
+           "Poland's government takes over public broadcaster": ["public_media"], "Tunisia's president dissolves Supreme Judicial Council": ["judiciary"],
+           "Hungary's parliament votes to strip Constitutional Court of powers": ["judiciary"], "Guatemala prosecutors raid electoral tribunal": ["electoral_body"],
+           "Israel's government moves to fire attorney general": ["prosecution"], "Peru's Congress removes ombudsman": ["oversight_body"],
+           "Musk's DOGE fires thousands of federal workers": ["civil_service"], "Tunisia's Saied suspends parliament": ["legislature"],
+           "Supreme Court justices were removed by decree": ["judiciary"], "Protesters storm parliament in Belgrade": ["legislature"],
+           "Electoral commission chief sacked ahead of vote": ["electoral_body"]}
+    NEG = ["President to dissolve parliament, Fiji heads to election", "'These are homes, not commercial strip malls': Judge sides with Rutherford County",
+           "Maduro's lawyer urges US judge to grant ousted Venezuelan president immunity", "Congress Leader Arrested in Thiruvananthapuram",
+           "Central bank governor says inflation is easing", "Supreme Court hears challenge to election law",
+           "Supreme Court judge removed from case"]
+
+    def test_actions_against_institutions(self):
+        for t, want in self.POS.items():
+            self.assertEqual(indicators.institutions(t), want, t)
+        for t in self.NEG:
+            self.assertEqual(indicators.institutions(t), [], t)
+
+    def test_country_summary_counts_institutions(self):
+        ev = [{"ts": NOW, "iso3": ["TUR"], "type": "courts", "inst": ["central_bank"]}, {"ts": NOW, "iso3": ["TUR"], "type": "courts", "inst": ["central_bank"]}]
+        self.assertEqual(indicators.country_summary(ev, NOW)["TUR"]["institutions"], {"central_bank": 2})
+
+
 class IndicatorTest(unittest.TestCase):
     def test_tags(self):
         self.assertIn("emergency_powers", indicators.tag("Myanmar junta extends state of emergency")[0])

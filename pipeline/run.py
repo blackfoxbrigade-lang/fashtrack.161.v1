@@ -237,6 +237,7 @@ def run(args):
     # descriptive tags and recovery signals, recomputed from each stored headline every run (never scored)
     for e in st.events:
         e["tags"], e["recovery"] = indicators.tag(classify.strip_site_suffix(e["title"]))
+        e["inst"] = indicators.institutions(classify.strip_site_suffix(e["title"]))
     # non-English stories enter scores only for languages that pass the automated evidence gate (pipeline/languages.py)
     lang_cfg = cfg.get("languages", {})
     lang_gate = languages.gate(st.events, now, lang_cfg)
@@ -258,6 +259,8 @@ def run(args):
     for c, s in scores.items():
         s["indicators_extra"] = extra.get(c, {}).get("tags", {})
         s["recovery"] = extra.get(c, {}).get("recovery", {"implemented": 0, "announced": 0})
+        if extra.get(c, {}).get("institutions"):
+            s["institutions"] = extra[c]["institutions"]           # institution watch, 30 days (experimental, descriptive)
     fp = scoring.fingerprint(sc, (st.baseline or {}).get("year"))
     for h in st.history.values():
         for rec in h:
@@ -309,7 +312,8 @@ def run(args):
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
                    "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", []),
                    "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None),
-                   "tags": e.get("tags", []), "recovery": e.get("recovery"), **({"lang": e["lang"]} if e.get("lang") else {}),
+                   "tags": e.get("tags", []), "recovery": e.get("recovery"), **({"inst": e["inst"]} if e.get("inst") else {}),
+                   **({"lang": e["lang"]} if e.get("lang") else {}),
                    "place_names": [gaz.by_id[p].get("n") or gaz.by_id[p].get("name") or p for p in e.get("places", []) if p in gaz.by_id][:6],
                    **({"followups": fups[e["id"]], "n_followups": len(fups[e["id"]])} if e["id"] in fups else {}),
                    **({"follows": earlier[e["id"]][:5]} if e["id"] in earlier else {}),

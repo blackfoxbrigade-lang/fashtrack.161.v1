@@ -43,6 +43,46 @@ TAGS = {
                                 r"term limits? (?:scrapped|abolished|extended|removed)", r"(?:extends?|extended) (?:his|her|their|presidential) (?:term|rule)")),
 }
 
+# Institution watch (experimental, descriptive): a headline names an action against a specific institution
+# (dismissal, purge, suspension, abolition, takeover, raid, court packing, stripping of powers). The action and the
+# institution must sit next to each other ("X fires the central bank governor", "electoral tribunal raided"), so
+# ordinary news about an institution does not count. Normal constitutional steps are not listed (dissolving a
+# parliament ahead of an election is not; suspending or storming one is). Never scored; a match is a report of an
+# action, not a finding that the action was improper.
+INSTITUTIONS = {
+    "judiciary": ("Courts and judges", r"judges?|judiciary|judicial council|supreme judicial council|supreme court|constitutional court|high court|chief justice|top court|justices"),
+    "electoral_body": ("Electoral bodies", r"elections? (?:commission(?:ers?)?|board|council|authority|tribunal|body|chief)|electoral (?:commission(?:ers?)?|council|board|authority|tribunal|body)"),
+    "prosecution": ("Prosecutors", r"(?:chief |public |special |top )?prosecutors?(?: general)?|attorneys? general|prosecutor's office"),
+    "oversight_body": ("Auditors, ombudspersons and anti-corruption bodies",
+                       r"auditors?[- ]general|ombuds(?:man|person|men)|anti-?corruption (?:agency|commission|bureau|body|chief|office|watchdog)|inspectors? general|ethics (?:watchdog|office|commission(?:er)?)"),
+    "central_bank": ("Central bank", r"central bank(?: governor| chief| head)?|(?:fed|federal reserve) (?:chair|governor)s?"),
+    "public_media": ("Public broadcaster and media regulator", r"public broadcaster|state broadcaster|media regulator|broadcasting (?:authority|council|regulator)"),
+    "statistics": ("Statistics office", r"statistics (?:office|agency|bureau|chief)|chief statistician|(?:bls|labou?r statistics) (?:chief|head|commissioner)"),
+    "civil_service": ("Civil service", r"civil serv(?:ants?|ice)|public servants?|federal (?:workers|employees)|government (?:workers|employees)"),
+    "legislature": ("Legislature", r"parliament|legislature|national assembly"),
+}
+_AUX = r"(?:(?:is|are|was|were|has been|have been|being|to be|will be|set to be)\s+)?"
+_PASSIVE = (r"(?:fired|dismissed|sacked|removed|ousted|purged|suspended|abolished|dissolved|replaced|packed|defunded|raided|stripped of (?:\w+ )?powers?"
+            r"|placed under (?:\w+ )?control|taken over|shut down|disbanded|forced out|forced to resign)(?!\s+from (?:the |a )?(?:case|trial|hearing|panel|bench))")
+_ACTIVE = (r"(?:fires?|firing|dismiss(?:es)?|dismissing|sacks?|sacking|removes?|removing|ousts?|ousting|purges?|purging|suspends?|suspending"
+           r"|abolish(?:es)?|abolishing|dissolves?|dissolving|replaces?|replacing|packs?|packing|defunds?|defunding|raids?|raiding|disbands?|disbanding"
+           r"|shuts? down|takes? over|taking over|strips?|stripping)")
+_ROLE = r"(?:\s+(?:chief|head|chair\w*|president|members?|governor|director|commissioners?|judges?))?"   # "election commission chief sacked"
+_GAP = r"(?:[\w'’.-]+\s+){0,3}?"                       # up to three words, never across a colon or a quote mark
+_INST_RX = {}
+for _k, (_, _t) in INSTITUTIONS.items():
+    if _k == "legislature":                              # only suspension, closure or storming; dissolution before elections is normal
+        _INST_RX[_k] = re.compile(r"\b(?:(?:suspend\w*|shut\w* down|storm\w*|clos\w*)\s+(?:the\s+)?(?:" + _t + r")|(?:" + _t + r")\s+" + _AUX
+                                  + r"(?:suspended|shut down|stormed|closed))\b", re.I)
+    else:
+        _INST_RX[_k] = re.compile(r"\b(?:(?:" + _t + r")" + _ROLE + r"\s+" + _AUX + _PASSIVE + r"|" + _ACTIVE + r"\s+" + _GAP + r"(?:the\s+)?(?:" + _t + r"))\b", re.I)
+
+
+def institutions(title):
+    """Institutions a headline reports an action against (see INSTITUTIONS); [] for most headlines."""
+    return [k for k, rx in _INST_RX.items() if rx.search(title or "")]
+
+
 RECOVERY = P(r"(?:releas\w*|free[sd]?|freeing|pardon\w*|acquit\w*) (?:\S+ ){0,4}?(?:journalists?|reporters?|activists?|dissidents?|political prisoners?|prisoners of conscience|opposition (?:leaders?|figures?|politicians?)|critics?|protesters?|bloggers?)",
              r"political prisoners? (?:released|freed)", r"(?:journalists?|activists?|dissidents?|opposition leaders?|protesters?|critics?|bloggers?) (?:released|freed|acquitted|pardoned)",
              r"conviction (?:overturned|quashed)", r"(?:ban|law|decree|restrictions?|curfew|state of emergency|martial law|emergency) (?:lifted|repealed|scrapped|struck down|overturned|ended|revoked)",
@@ -70,13 +110,15 @@ def country_summary(events, now, window_days=30):
     for e in events:
         if e["ts"] < cut or e["type"] in ("drop", "unreviewed", "candidate"):
             continue
-        tags, rec = e.get("tags") or [], e.get("recovery")
-        if not tags and not rec:
+        tags, rec, inst = e.get("tags") or [], e.get("recovery"), e.get("inst") or []
+        if not tags and not rec and not inst:
             continue
         for c in e["iso3"]:
-            r = out.setdefault(c, {"tags": {}, "recovery": {"implemented": 0, "announced": 0}})
+            r = out.setdefault(c, {"tags": {}, "recovery": {"implemented": 0, "announced": 0}, "institutions": {}})
             for t in tags:
                 r["tags"][t] = r["tags"].get(t, 0) + 1
+            for t in inst:
+                r["institutions"][t] = r["institutions"].get(t, 0) + 1
             if rec:
                 r["recovery"][rec] += 1
     return out

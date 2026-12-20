@@ -56,7 +56,8 @@ def fields(e, now, sc, legacy_ids=()):
     return out
 
 
-LEAN_FIELDS = ("id", "ts", "iso3", "places", "type", "sev", "title", "url", "source", "n_src", "evidence", "ideo", "tags", "recovery", "lang", "n_followups")
+LEAN_FIELDS = ("id", "ts", "iso3", "places", "type", "sev", "title", "url", "source", "n_src", "evidence", "ideo", "tags", "inst", "recovery", "lang",
+               "n_followups")
 
 
 def lean(e):
@@ -65,7 +66,7 @@ def lean(e):
 
 
 ARCH_FIELDS = ("id", "ts", "updated", "iso3", "places", "place_names", "type", "sev", "title", "url", "source", "n_src", "n_syndicated", "n_articles",
-               "evidence", "basis", "scoring", "legacy_outlet_count", "country_from", "place_from", "tags", "ideo", "recovery", "lang", "domains",
+               "evidence", "basis", "scoring", "legacy_outlet_count", "country_from", "place_from", "tags", "inst", "ideo", "recovery", "lang", "domains",
                "syndicated_domains", "followups", "follows")
 
 

@@ -88,6 +88,23 @@
      },
      "n_followups": {
       "type": "integer"
+     },
+     "inst": {
+      "type": "array",
+      "items": {
+       "enum": [
+        "central_bank",
+        "civil_service",
+        "electoral_body",
+        "judiciary",
+        "legislature",
+        "oversight_body",
+        "prosecution",
+        "public_media",
+        "statistics"
+       ]
+      },
+      "description": "Institution watch (since 1.11.0; experimental, descriptive)"
      }
     },
     "required": [

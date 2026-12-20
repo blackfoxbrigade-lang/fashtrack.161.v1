@@ -19,7 +19,8 @@ HEADLINES = [("Police detain journalists in Lahore, Pakistan over protest covera
              ("Election postponed in Zimbabwe amid opposition arrests", 2),
              ("Journalists beaten at rally in Nairobi, Kenya", 2),
              ("Constitutional court ruling curbs opposition in Hungary, critics say", 2),
-             ("Electoral commission bars candidates in Hungary", 2)]
+             ("Electoral commission bars candidates in Hungary", 2),
+             ("Electoral commission chief sacked as opposition leaders detained in Lahore, Pakistan", 1)]
 ENTITY = [{"id": "example-defence-league", "name": "Example Defence League", "type": "group", "iso3": "HUN", "ideology": [],
            "summary": "Fictional organisation used only to test the layout.", "sources": ["https://example.org/a"],
            "reviewed_by": "Test Reviewer", "reviewed_on": "2026-12-01"}]

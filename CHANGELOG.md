@@ -2,6 +2,13 @@
 
 ## 1.11.0 — 20 Dec 2026
 
+* **Institution watch** (experimental, descriptive, never scored): headlines that report an action against a named
+  institution (courts and judges, electoral bodies, prosecutors, auditors and anti-corruption bodies, the central bank,
+  the public broadcaster, the statistics office, the civil service, the legislature), such as a dismissal, purge,
+  suspension, takeover, raid or court packing, are marked; the action and the institution must appear together.
+  Shown per country (30 days) on the country page, on event pages, and searchable with `institution:`. Dissolving a
+  parliament before an election and removal from a case are not counted. Matched 3 of about 2,700 sampled real
+  headlines, all correctly.
 * **Safer state** (operations): a state guard runs before every save and refuses to replace the stored state if
   archived days, briefings or event records, or any country's score history, would be lost, or if a file is
   unreadable; the previous state is then kept and nothing is deployed. A new daily workflow keeps a 30-day backup of

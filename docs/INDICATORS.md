@@ -29,6 +29,22 @@ repression (the tag only says the subject came up). Relationship to the scored i
 example "assembly" stories are usually also "violence" or "courts"); the scored indicator decides the score, the tag
 only describes.
 
+## Institution watch (experimental, since 1.11.0)
+
+A headline is listed against an institution only when it names an action against that institution right next to it:
+dismissal, purge, suspension, abolition or dissolution, replacement, court packing, defunding, a raid, being stripped of
+powers, being placed under control or taken over ("X fires the central bank governor", "electoral tribunal raided",
+"judges dismissed"). Institutions: courts and judges, electoral bodies, prosecutors, auditors / ombudspersons /
+anti-corruption bodies, the central bank, the public broadcaster and media regulator, the statistics office, the civil
+service, and the legislature. For a legislature only suspension, closure or storming counts: dissolving a parliament
+ahead of an election is a normal constitutional step. Being removed from a case, trial or panel is not counted.
+
+What it is not: not a score (nothing here changes any number), not a finding that an action was improper (a judge can
+be removed lawfully), and not complete (a headline that does not name both the action and the institution is missed).
+On about 2,700 real headlines sampled in December 2026 it matched 3, all correctly described; the patterns and their
+negative examples are in `tests/test_indicators.py` (`InstitutionWatchTest`). Shown per country for 30 days on the
+country page, on each event's evidence page, and searchable with `institution:` in News.
+
 ## Democratic recovery signals
 
 Counted separately and shown separately; recovery never cancels out abuses. Implemented changes (prisoners freed,

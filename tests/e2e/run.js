@@ -235,6 +235,9 @@ async function release(page, mods) {
   ok((await pg.locator(".story").count()) >= 1 && (await pg.$$eval(".story .meta", m => m.every(x => /Pakistan/.test(x.textContent)))), "news region: filter (UN sub-region in quotes)");
   await hash("#/c/PAK"); await pg.waitForTimeout(400);
   ok(/Southern Asia/.test(await txt("#panel .lvl")), "country page names its UN sub-region");
+  ok(/Institution watch, 30 days/.test(await txt("#panel")) && /Electoral bodies 1/.test(await txt("#panel")), "country page shows the institution watch");
+  await hash("#/news/institution%3Aelectoral"); await pg.waitForTimeout(400);
+  ok((await pg.locator(".story").count()) === 1 && /Electoral commission chief/i.test(await txt(".story")), "news institution: filter");
   await hash("#/news/country%3ATurkey"); await pg.waitForTimeout(300); ok((await pg.inputValue("#newsq")) === "country:Turkey" && (await pg.$$eval(".story .meta", m => m.every(x => /Turkey/.test(x.textContent)))), "a shared news link restores its filter");
   // daily briefing
   await hash("#/briefing"); await pg.waitForTimeout(500); const bt = await txt("#briefing");
