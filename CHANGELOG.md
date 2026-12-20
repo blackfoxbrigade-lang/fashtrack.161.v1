@@ -7,6 +7,12 @@
   developments over 7 and 30 days by indicator (with how many were independently corroborated), the most significant
   reports linked to their evidence pages, the institution watch and other descriptive indicators, and the limits that
   apply. Print, download (JSON) and citation formats included; shareable at `#/c/<ISO3>/Brief`.
+* **Research package**: the Data page offers the whole release as one ZIP (`data/wwam-release.zip`: all datasets, the
+  daily archives, schemas, and a README with release id, licence, citation and SHA-256 checksums); `CITATION.cff`
+  added to the repository.
+* Fixed: opening a data file in the browser (CSV, JSON, feed) could replace the copy of the page kept for offline use,
+  so the app might not open offline afterwards. The service worker now stores only the page itself. A resilience test
+  reproduces the old behaviour and checks the fix.
 * **Search finds bills**: the search box also lists tracked bills (number, title, legislature, stage); choosing one
   opens the legislation page filtered to it.
 * **Releases are automatic** (owner-approved): when CI passes on a new version, the `release` workflow tags it and

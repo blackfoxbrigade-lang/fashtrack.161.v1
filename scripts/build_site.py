@@ -14,6 +14,9 @@ shutil.copytree(root / "web", dist, dirs_exist_ok=True)
 from stamp_assets import stamp  # noqa: E402
 
 stamp(dist)
+from research_package import build as research_package  # noqa: E402
+
+research_package(dist)          # data/wwam-release.zip, when the pipeline has written dist/data
 site = os.environ.get("SITE_URL", "").rstrip("/")
 (dist / "robots.txt").write_text("User-agent: *\nAllow: /\n" + (f"Sitemap: {site}/sitemap.xml\n" if site else ""))
 if site:

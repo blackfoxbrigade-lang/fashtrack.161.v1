@@ -194,6 +194,17 @@ const LOSABLE = GLOBE.replace('if(k==="controls")return()=>ctl;', 'if(k==="contr
     await ctx.setOffline(false);
   });
 
+  await scenario("opening a data file does not replace the offline page", { ctx: { serviceWorkers: "allow" } }, async (pg, ctx) => {
+    await pg.goto(base); await ready(pg);
+    await pg.evaluate(() => navigator.serviceWorker.ready); await pg.waitForTimeout(500);
+    await pg.reload(); await ready(pg); await pg.waitForTimeout(800);
+    await pg.goto(base + "data/meta.json"); await pg.waitForTimeout(400);           // the last page opened online is a data file
+    await ctx.setOffline(true);
+    await pg.goto(base); await ready(pg); await pg.waitForTimeout(600);
+    ok(/Offline/.test(await pg.locator("#bar").innerText().catch(() => "")), "after opening a data file, the app still opens offline");
+    await ctx.setOffline(false);
+  });
+
   await scenario("service worker cache ownership", { ctx: { serviceWorkers: "allow" }, init: `if (window.caches) { caches.open("another-app-cache"); caches.open("wwam-v8") }` }, async (pg) => {
     await pg.goto(base); await ready(pg);
     await pg.evaluate(() => navigator.serviceWorker.ready); await pg.waitForTimeout(1000);

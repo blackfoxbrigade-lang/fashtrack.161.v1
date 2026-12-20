@@ -72,10 +72,13 @@ def main(site):
                    "largest_rank_differences": [{"iso3": "PAK", "name": "Pakistan", "wwam_score": 39, "percentile_gap": -20.0,
                                                  "direction": "WWAM ranks it as lower risk than Freedom House does"}], "note": "fixture"},
                   open(os.path.join(d, "state", "external.json"), "w"))
-        return run.main(["--fixture", os.path.join(d, "items.json"), "--entities", os.path.join(d, "entities.json"),
+        code = run.main(["--fixture", os.path.join(d, "items.json"), "--entities", os.path.join(d, "entities.json"),
                          "--out", os.path.join(site, "data"), "--state", os.path.join(d, "state"),
                          "--config", os.path.join(ROOT, "config", "config.json"),
                          "--seed-gazetteer", os.path.join(ROOT, "config", "gazetteer_seed.json")])
+        from research_package import build as research_package
+        research_package(site)
+        return code
 
 
 if __name__ == "__main__":

@@ -257,6 +257,8 @@ async function release(page, mods) {
     await p2.click("#sinceok"); await p2.waitForTimeout(200); ok(!/Since your last visit/.test(await p2.locator("#panel").innerText()), "mark as read hides the since-last-visit section");
     await p2.close() }
   await hash("#/data"); await pg.waitForTimeout(200); ok(/Stored in your browser/.test(await txt("#data")), "data page explains local storage");
+  { const z = await pg.evaluate(() => fetch("data/wwam-release.zip").then(async r => ({ ok: r.ok, sig: new Uint8Array(await r.arrayBuffer()).slice(0, 2).join(",") })));
+    ok(/wwam-release\.zip/.test(await txt("#dl")) && z.ok && z.sig === "80,75", "data page offers the whole release as a ZIP (research package)"); }
   await pg.waitForSelector("#extcmp table", { timeout: 5000 }).catch(() => null);
   ok(/External comparison/.test(await txt("#data")) && /Overall risk score\s+0\.90/.test(await txt("#extcmp")) && /never an input/.test(await txt("#extcmp")), "data page shows the external comparison statistics");
   await pg.uncheck("#histon"); ok(await pg.evaluate(() => localStorage.getItem("wwam.visit") === null && localStorage.getItem("wwam.nohist") === "1"), "turning visit history off deletes it");

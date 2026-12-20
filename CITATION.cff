@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: "World Wide Authoritarianism Monitor (WWAM)"
+message: "If you use WWAM data, cite the data release you used (its id is in data/release.json and in the README of data/wwam-release.zip)."
+type: dataset
+authors:
+  - name: "World Wide Authoritarianism Monitor"
+repository-code: "https://github.com/blackfoxbrigade-lang/fashtrack.161.v1"
+url: "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/"
+license: CC-BY-SA-4.0
+keywords:
+  - democracy
+  - authoritarianism
+  - civil liberties
+  - press freedom
+  - open data

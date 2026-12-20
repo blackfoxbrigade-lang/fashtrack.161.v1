@@ -136,6 +136,13 @@ Events carry `inst` (institutions a headline reports an action against: `judicia
 country in `countries.json` carries `institutions` (counts over 30 days) when not empty. Descriptive only, never
 scored; criteria in docs/INDICATORS.md.
 
+## `data/wwam-release.zip` (research package)
+
+The whole release as one ZIP, rebuilt at every deploy: every dataset listed in `data/release.json` plus the manifest
+itself, the daily score and briefing archives, the CSV and GeoJSON exports and the JSON Schemas, under `wwam/`, with a
+`README.txt` giving the release id, methodology, licence, citation and the SHA-256 of every file. The event archive
+shards are not included (use `data/archive/events/`). `CITATION.cff` in the repository describes how to cite WWAM.
+
 ## `data/validation_external.json` (since 1.12.0)
 
 Rank agreement between WWAM and Freedom House's Freedom in the World scores (political rights plus civil liberties,

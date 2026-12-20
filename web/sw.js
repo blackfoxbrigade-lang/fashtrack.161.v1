@@ -1,7 +1,7 @@
 /* Service worker: offline app shell and the last verified data release.
    Every cache name starts with "wwam:<scope path>:" so this site never touches caches of other apps on the same
    origin (all GitHub Pages projects of an account share one origin). Bump VERSION to refresh the shell. */
-const VERSION = "v12";
+const VERSION = "v13";
 const SCOPE = new URL(self.registration.scope).pathname;
 const PFX = "wwam:" + SCOPE + ":";
 const C = { shell: PFX + "shell-" + VERSION, data: PFX + "data", geo: PFX + "geo", img: PFX + "img" };
@@ -54,6 +54,7 @@ self.addEventListener("fetch", e => {
   const u = new URL(r.url);
   if (u.origin !== location.origin || !u.pathname.startsWith(SCOPE)) return;        // other sites and other apps: untouched
   const p = u.pathname.slice(SCOPE.length);
+  if (r.mode === "navigate" && p !== "" && p !== "index.html") return;            // opening a download (CSV, ZIP, feed): plain network, never stored as the page
   if (r.mode === "navigate") {
     // the page itself, including the bare directory URL the installed app starts from
     e.respondWith(networkFirst(r, C.shell, new URL("index.html", self.registration.scope).href).catch(() => caches.match(new URL("./", self.registration.scope).href)));

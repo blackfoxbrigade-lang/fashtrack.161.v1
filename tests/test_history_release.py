@@ -212,3 +212,33 @@ class ReleaseNotesTest(unittest.TestCase):
         self.assertEqual(release_notes.notes("1.1.0", text), "* old")
         self.assertIsNone(release_notes.notes("1.3.0", text))
         self.assertIsNone(release_notes.notes("1.2", text.replace("1.2.0", "1.20.0")))
+
+
+class ResearchPackageTest(unittest.TestCase):
+    def test_zip_has_manifest_datasets_archives_and_checksummed_readme(self):
+        import hashlib
+        import zipfile
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+        import research_package
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "data", "archive", "briefings"))
+            os.makedirs(os.path.join(d, "schemas"))
+            files = {"data/countries.json": b'{"countries": {}}', "data/archive/2026-12.json": b"{}", "data/archive/briefings/2026-12.json": b"{}",
+                     "data/countries.csv": b"iso3\n", "schemas/countries.schema.json": b"{}", "data/secret.txt": b"not listed"}
+            for p, b in files.items():
+                with open(os.path.join(d, p), "wb") as f:
+                    f.write(b)
+            with open(os.path.join(d, "data", "release.json"), "w") as f:
+                json.dump({"release_id": "r1", "generated": "2026-12-20T00:00:00+00:00", "methodology_version": "1.3",
+                           "datasets": {"data/countries.json": {}, "data/missing.json": {}}}, f)
+            out = research_package.build(d)
+            z = zipfile.ZipFile(out)
+            names = set(z.namelist())
+            self.assertTrue({"wwam/README.txt", "wwam/data/release.json", "wwam/data/countries.json", "wwam/data/archive/2026-12.json",
+                             "wwam/data/archive/briefings/2026-12.json", "wwam/data/countries.csv", "wwam/schemas/countries.schema.json"} <= names)
+            self.assertNotIn("wwam/data/secret.txt", names)
+            readme = z.read("wwam/README.txt").decode()
+            self.assertIn("Release: r1", readme)
+            self.assertIn(hashlib.sha256(files["data/countries.json"]).hexdigest() + "  data/countries.json", readme)
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(research_package.build(d))                       # nothing to package without a release
