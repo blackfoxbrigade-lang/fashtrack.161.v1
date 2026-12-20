@@ -30,6 +30,17 @@ jobs:
             curl -sS -L -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -o "$f" -w "$u status=%{http_code} type=%{content_type} size=%{size_download}\n" "$u" || true
             echo "$u" > "$f.url"; head -c 600 "$f"; echo; echo ----
           done
+      - name: British Columbia bill data (LIMS API used by leg.bc.ca)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/samples/legis
+          curl -sS -m 60 -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -H "Content-Type: application/json" \
+            -d '{"query":"query { allParliaments(condition: { active: true }, orderBy: NUMBER_DESC, first: 1) { nodes { number id sessionsByParliamentId(condition: { active: true }, orderBy: NUMBER_DESC, first: 1) { nodes { number id annotation } } } } }"}' \
+            -o /tmp/samples/legis/bc-graphql.json -w "graphql status=%{http_code}\n" https://api.lims.leg.bc.ca/graphql || true
+          head -c 600 /tmp/samples/legis/bc-graphql.json; echo
+          SID=$(python3 -c "import json;d=json.load(open('/tmp/samples/legis/bc-graphql.json'));print(d['data']['allParliaments']['nodes'][0]['sessionsByParliamentId']['nodes'][0]['id'])" || echo "")
+          echo "session id: $SID"
+          if [ -n "$SID" ]; then curl -sS -m 60 -A "WWAM/1.1" -o /tmp/samples/legis/bc-pob.json -w "pob status=%{http_code}\n" "https://api.lims.leg.bc.ca/pdms/bills/progress-of-bills/$SID" || true; head -c 1500 /tmp/samples/legis/bc-pob.json; echo; fi
       - name: Push samples to the `samples` branch
         run: |
           cd /tmp/samples && git init -q -b samples && git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
