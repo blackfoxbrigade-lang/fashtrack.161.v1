@@ -298,6 +298,11 @@ def run(args):
     cands = entities.suggest_candidates(st.events, [e["name"] for e in ent_ok] + [a for e in ent_ok for a in e.get("aliases", [])], now)
     st.review = [r for r in st.review if r.get("origin") == "llm"][-200:] + [{**c, "origin": "rules"} for c in cands]
 
+    fups = evidence.followups(st.events)
+    earlier = {}
+    for eid, lst in fups.items():
+        for f in lst:
+            earlier.setdefault(f["id"], []).append(eid)
     pub = [e for e in st.events if e.get("publish", True) and e["type"] not in ("drop", "unreviewed") and e["ts"] >= now - 14 * 86400][:600]
     events_out = [{"id": e["id"], "ts": e["ts"], "iso3": e["iso3"], "places": e.get("places", []), "type": e["type"], "sev": e["sev"],
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
@@ -305,12 +310,18 @@ def run(args):
                    "country_from": e.get("cfrom"), "place_from": e.get("place_from") or ("headline" if e.get("places") else None),
                    "tags": e.get("tags", []), "recovery": e.get("recovery"), **({"lang": e["lang"]} if e.get("lang") else {}),
                    "place_names": [gaz.by_id[p].get("n") or gaz.by_id[p].get("name") or p for p in e.get("places", []) if p in gaz.by_id][:6],
+                   **({"followups": fups[e["id"]], "n_followups": len(fups[e["id"]])} if e["id"] in fups else {}),
+                   **({"follows": earlier[e["id"]][:5]} if e["id"] in earlier else {}),
                    **evidence.fields(e, now, sc, legacy_ids)} for e in pub]
 
     out = args.out
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "countries": scores})
     save_json(os.path.join(out, "places.json"), {"generated": gen, "places": places})
-    save_json(os.path.join(out, "events.json"), {"generated": gen, "events": events_out})
+    # the app loads this list on every visit, so it carries only what lists and filters need (empty fields omitted);
+    # each event's full evidence record (outlets, copies, scoring contribution, geography basis) is in the monthly
+    # archive shard data/archive/events/YYYY-MM/<first character of id>.json, written below in the same run
+    save_json(os.path.join(out, "events.json"), {"generated": gen, "detail": "data/archive/events/YYYY-MM/<first character of id>.json",
+                                                 "events": [evidence.lean(e) for e in events_out]})
     save_json(os.path.join(out, "entities.json"), {"generated": gen, "entities": ent_out})
     # social: keep a rolling 30-day history of aggregate rates (per 1,000 posts) so one noisy sample isn't the story
     sh_path = os.path.join(args.state, "social_history.json")

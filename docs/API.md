@@ -101,6 +101,12 @@ Public corrections log, from `config/corrections.json`: `{date, scope, summary, 
 | `scoring` | `counts` (true/false), `reason` when false, `severity`, `corroboration_factor`, `recency_factor` and `weight` (= their product; the share of a capped, non-linear adjustment is approximate) |
 | `legacy_outlet_count` | Present when the event was merged before 1.2 and its outlet count may include syndicated copies |
 
+**Since 1.5.0 `events.json` is the lean list the app loads on every visit** (`id`, `ts`, `iso3`, `places`, `type`, `sev`,
+`title`, `url`, `source`, `n_src`, `evidence`, and `ideo`, `tags`, `recovery`, `lang`, `n_followups` only when not
+empty; about 45 % smaller). The other fields in this table, plus `followups` (later reports that may be related:
+`id`, `ts`, `title`, `url`, `source`, `kind` = reversal, confirmation, dispute or correction; automatic matches, never
+a resolution) and `follows`, are in each event's archive record, written in the same run.
+
 Every event has a permanent page at `#/ev/YYYY-MM/<id>`. After an event leaves the 14-day window its last published
 record stays in `data/archive/events/YYYY-MM/<first character of id>.json` (same fields, plus `last_published` and
 `methodology_version`; headline, link and metadata only, never article text).

@@ -44,6 +44,25 @@ class EvidenceTest(unittest.TestCase):
         self.assertFalse(evidence.legacy_count(ev(1, domains=["a", "b"], syndicated=["c"], titles_n=["x"], articles=3)))
         self.assertFalse(evidence.legacy_count(ev(1)))
 
+    def test_followups_need_names_and_a_development(self):
+        base = [ev(100, title="Police detain journalist Mourad Zeghidi in Tunis", ts=NOW - 10 * 86400),
+                ev(101, title="Protests over cost of living in Sfax", ts=NOW - 9 * 86400)]
+        later = [ev(102, title="Tunisian court releases journalist Mourad Zeghidi after nine days", ts=NOW - 86400),      # reversal, 2 names
+                 ev(103, title="Court releases unnamed protesters", ts=NOW - 86400),                                       # no shared names
+                 ev(104, title="Mourad Zeghidi detained again", ts=NOW - 2 * 86400),                                        # names, no development cue
+                 ev(105, title="Interior ministry denies Mourad Zeghidi was mistreated", ts=NOW - 3 * 86400),             # dispute
+                 ev(106, title="Mourad Zeghidi released, lawyer says", ts=NOW - 10 * 86400 + 3600)]                        # same story within 12 h
+        fu = evidence.followups(base + later + [ev(200 + i, title=f"ordinary words: journalist court releases mourad zeghidi? no, {i}") for i in range(0)])
+        self.assertEqual([(x["id"], x["kind"]) for x in fu["e100"]], [("e105", "dispute"), ("e102", "reversal")])
+        self.assertNotIn("e101", fu)
+        self.assertTrue(all("_a" not in e for e in base + later))
+        self.assertEqual(evidence.followup_kind("Media Freedom under attack"), None)                                     # 'Freed' only as a word
+        self.assertEqual(evidence.followup_kind("Activist freed after two years"), "reversal")
+        lean = evidence.lean({**ev(1), "n_src": 1, "evidence": "single_report", "recovery": None, "tags": [], "scoring": {"counts": True}})
+        self.assertNotIn("scoring", lean)
+        self.assertNotIn("recovery", lean)
+        self.assertNotIn("tags", lean)
+
     def test_event_archive_upserts_and_keeps_no_article_text(self):
         with tempfile.TemporaryDirectory() as d:
             e = {**ev(1), "n_src": 1, "evidence": "single_report", "summary": "article text must not be archived"}

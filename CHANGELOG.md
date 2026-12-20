@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 — 20 Dec 2026
+
+* **Possible follow-up reports** (directive 4.4): a later report on the same country that shares at least two proper
+  names with an earlier event and whose headline signals a development (release or reversal, confirmation such as a
+  conviction, a denial, or a correction) is linked on both events' evidence pages and flagged in the news list.
+  Ordinary words in Title Case headlines are told apart from names by checking whether the word also appears in lower
+  case anywhere in the corpus; names that dominate a country's coverage (more than 8 events and 5 %) are ignored.
+  These are candidates to check: nothing is marked resolved and no score changes. None yet on live data (five days
+  of history); near misses on live data were correctly rejected.
+* **Lighter start-up** (optimisation): `events.json` now carries only what lists and filters need, with empty fields
+  left out (422 KB → about 230 KB uncompressed); each event's full evidence record loads from its monthly archive
+  shard when its page opens. Data-contract change documented in docs/API.md (same field names, now in the archive
+  record).
+* Probes for the British Columbia and Alberta legislatures added to the diagnose workflow (next adapters).
+
 ## 1.4.0 — 20 Dec 2026
 
 * **Ontario legislature** (directive 7.2, first province): the Legislative Assembly of Ontario's current-bills page,

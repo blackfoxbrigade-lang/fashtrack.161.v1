@@ -56,8 +56,17 @@ def fields(e, now, sc, legacy_ids=()):
     return out
 
 
+LEAN_FIELDS = ("id", "ts", "iso3", "places", "type", "sev", "title", "url", "source", "n_src", "evidence", "ideo", "tags", "recovery", "lang", "n_followups")
+
+
+def lean(e):
+    """The fields the app's lists and filters use; empty values are left out (a missing field means none)."""
+    return {k: e[k] for k in LEAN_FIELDS if k in e and e[k] not in (None, [], "")}
+
+
 ARCH_FIELDS = ("id", "ts", "updated", "iso3", "places", "place_names", "type", "sev", "title", "url", "source", "n_src", "n_syndicated", "n_articles",
-               "evidence", "basis", "country_from", "place_from", "tags", "recovery", "lang", "domains", "syndicated_domains")
+               "evidence", "basis", "scoring", "legacy_outlet_count", "country_from", "place_from", "tags", "ideo", "recovery", "lang", "domains",
+               "syndicated_domains", "followups", "follows")
 
 
 def shard(eid):
@@ -96,4 +105,74 @@ def archive_events(d, events_out, generated, versions):
     for mo in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if os.path.isdir(os.path.join(d, mo)):
             out += [f"{mo}/{fn}" for fn in sorted(os.listdir(os.path.join(d, mo))) if fn.endswith(".json")]
+    return out
+
+
+# ---- possible follow-up reports (directive 4.4): linked for readers, never used to resolve or rescore anything ----
+import re as _re  # noqa: E402
+
+FOLLOWUP = {
+    "reversal": r"releas\w*|freed|acquit\w*|overturn\w*|struck down|strikes down|quash\w*|revers\w*|withdr[ae]w\w*|drops? charges|"
+                r"charges dropped|"
+                r"lift\w* (?:the )?(?:ban|curfew|state of emergency|emergency|restrictions?)|reinstat\w*|restor\w*|pardon\w*|"
+                r"back(?:s|ed)? down|u-turn|scrap\w*",
+    "confirmation": r"convict\w*|sentenc\w*|upheld|uphold\w*|found guilty|charged|indict\w*|confirm\w*|ruled|verdict",
+    "dispute": r"den(?:y|ies|ied)|disput\w*|rejects? (?:claims?|reports?|allegations?)|refut\w*|false|misleading",
+    "correction": r"retract\w*|correction|corrected|clarif\w*",
+}
+_FU = {k: _re.compile(r"\b(?:" + v + r")\b", _re.I) for k, v in FOLLOWUP.items()}
+
+
+def followup_kind(title):
+    for k, rx in _FU.items():
+        if rx.search(title or ""):
+            return k
+    return None
+
+
+def followups(events, max_days=60, min_gap_hours=12, limit=5):
+    """Later reports that share concrete anchors with an earlier event (same country; at least two shared proper names;
+    ordinary words, numbers, places and names frequent in that country's coverage do not count) and whose headline
+    signals a development: reversal, confirmation, dispute or correction. Returns {event id: [later reports]}.
+    These are candidates for readers to check, never a resolution: nothing is rescored or marked resolved."""
+    from .languages import _stem, anchors
+    ev = [e for e in events if e.get("type") not in ("drop", "unreviewed", "candidate")]
+    # Title Case headlines capitalise ordinary words; a word that also appears in lower case anywhere in the corpus is
+    # an ordinary word, not a name (proper names such as Okorocha or Comey almost never do)
+    ordinary = {_stem(w) for e in ev for w in _re.findall(r"(?<![\w'’])[a-zà-ÿ][\w-]{3,}", e.get("title", ""))}
+    by_c, freq = {}, {}
+    for e in ev:
+        a = anchors(e)
+        a["names"] = a["names"] - ordinary
+        e["_a"] = a
+        for c in e["iso3"]:
+            by_c.setdefault(c, []).append(e)
+            for n in a["names"]:
+                freq[(c, n)] = freq.get((c, n), 0) + 1
+    out = {}
+    for c, lst in by_c.items():
+        lst.sort(key=lambda e: e["ts"])
+        common = {n for (cc, n), k in freq.items() if cc == c and k > max(8, 0.05 * len(lst))}
+        for i, e in enumerate(lst):
+            ea = e["_a"]
+            names_e = ea["names"] - common
+            for f in lst[i + 1:]:
+                dt = f["ts"] - e["ts"]
+                if dt < min_gap_hours * 3600:
+                    continue
+                if dt > max_days * 86400:
+                    break
+                if e.get("cluster") and e.get("cluster") == f.get("cluster"):
+                    continue
+                kind = followup_kind(f["title"])
+                if not kind or followup_kind(e["title"]) == kind == "confirmation":
+                    continue
+                fa = f["_a"]
+                strong = len(names_e & (fa["names"] - common))          # places can come from an outlet's home city, so names only
+                if strong >= 2:
+                    lst_out = out.setdefault(e["id"], [])
+                    if len(lst_out) < limit and all(x["id"] != f["id"] for x in lst_out):
+                        lst_out.append({"id": f["id"], "ts": f["ts"], "title": f["title"], "url": f["url"], "source": f["source"], "kind": kind})
+    for e in ev:
+        e.pop("_a", None)
     return out

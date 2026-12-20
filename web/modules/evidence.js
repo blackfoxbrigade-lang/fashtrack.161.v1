@@ -8,6 +8,7 @@ const EVS = { corroborated: "Independently corroborated", syndicated_only: "One 
 const BASIS = { rules: "deterministic rules", model: "rules, then the English zero-shot model", "multilingual model": "multilingual zero-shot model (no English rules)" };
 const CFROM = { headline: "named in the headline", headline_place: "a place named in the headline", article_location: "the article's location (GDELT)", outlet: "the outlet's home country" };
 const EVARCH = {};
+const FUK = { reversal: "Possible reversal or release", confirmation: "Possible confirmation", dispute: "Disputed or denied", correction: "Correction or retraction" };
 let BR = null, BRD = null, SINCE_OK = false, VISIT_SAVED = false;
 const rq = () => REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "";
 const dstr = ts => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
@@ -22,16 +23,19 @@ function citeHtml(title, url, key) {
     "Plain text": `${title}. World Wide Authoritarianism Monitor (WWAM), release ${rel}, methodology ${mv}. ${url} (retrieved ${acc}). Automated assessment from news reports and expert indices; read with the stated limitations.` };
   return `<details class="cite noprint"><summary>Cite this</summary>${Object.entries(f).map(([k, v]) => `<div class="meta">${k}</div><pre>${esc(v)}</pre>`).join("")}</details>`;
 }
+async function shardEvent(id, m) {
+  if (!/^\d{4}-\d{2}$/.test(m)) return null;
+  const sh = /[a-z0-9]/i.test(id[0]) ? id[0].toLowerCase() : "_", k = m + "/" + sh;
+  if (!EVARCH[k]) EVARCH[k] = await j(`data/archive/events/${k}.json` + rq()).catch(() => ({ events: {}, failed: true }));
+  return (EVARCH[k].events || {})[id] || null;
+}
 async function findEvent(id, mo) {
-  const e = (D.ev || []).find(x => x.id === id); if (e) return { e, live: true };
+  // the events list carries only what lists need; the full evidence record is in the month's archive shard
+  const e = (D.ev || []).find(x => x.id === id);
+  if (e) { const full = await shardEvent(id, new Date(e.ts * 1000).toISOString().slice(0, 7)); return { e: { ...e, ...(full || {}) }, live: true, partial: !full } }
   let months = mo ? [mo] : [];
   if (!months.length) { const idx = await j("data/archive.json" + rq()).catch(() => null); months = ((idx && idx.months) || []).map(m => m.month).reverse().slice(0, 4) }
-  for (const m of months) {
-    if (!/^\d{4}-\d{2}$/.test(m)) continue;
-    const sh = /[a-z0-9]/i.test(id[0]) ? id[0].toLowerCase() : "_", k = m + "/" + sh;
-    if (!EVARCH[k]) EVARCH[k] = await j(`data/archive/events/${k}.json` + rq()).catch(() => ({ events: {} }));
-    const x = (EVARCH[k].events || {})[id]; if (x) return { e: x, live: false };
-  }
+  for (const m of months) { const x = await shardEvent(id, m); if (x) return { e: x, live: false } }
   return null;
 }
 async function openEvent(id, mo) {
@@ -47,7 +51,7 @@ async function openEvent(id, mo) {
   let h = `<div class="bc"><a href="#/map">World</a> › ${c3 ? `<a href="#/c/${esc(c3)}">${esc(cname(c3))}</a> › ` : ""}Event</div>${shareBtn()}
   <h2 style="font-size:19px;padding-right:84px"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(e.title)}</a> <span class="meta" style="font-size:12px;font-weight:400">(opens the publisher)</span></h2>
   <div class="chips"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> <span class="evs">${esc(EVS[e.evidence] || e.evidence || "evidence not recorded")}</span>${e.recovery ? ` <span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span>` : ""}${e.lang ? ` <span class="tag">${esc(e.lang.toUpperCase())} · machine-classified</span>` : ""}</div>
-  ${r.live ? "" : `<div class="note">Archived record, last published ${esc((e.last_published || "").slice(0, 10))}. This event has left the 14-day news window; its details are as last published.</div>`}
+  ${r.partial ? `<div class="note">The full evidence record could not be loaded (offline?); showing the summary only.</div>` : ""}${r.live ? "" : `<div class="note">Archived record, last published ${esc((e.last_published || "").slice(0, 10))}. This event has left the 14-day news window; its details are as last published.</div>`}
   <h3>Reporting</h3><div class="kv"><span>First reported</span><b>${dstr(e.ts)}</b><span>Last update</span><b>${dstr(e.updated || e.ts)}</b><span>Independent outlets (${e.n_src || 1})</span><b>${out}</b>
   <span>Syndicated copies (${e.n_syndicated || 0})</span><b>${(e.syndicated_domains || []).map(esc).join(", ") || "none"}</b><span>Articles collected</span><b>${e.n_articles || 1}</b></div>
   <div class="meta">${esc(EVS[e.evidence] || "")}${e.evidence === "single_report" ? ": one outlet so far; nothing here has been confirmed by another source." : e.evidence === "syndicated_only" ? ": copies of one report are not independent confirmation." : e.evidence === "corroborated" ? ": two or more outlets reported it independently. This describes reporting, not proof." : ""}${e.legacy_outlet_count ? " Merged before syndicated copies were told apart (methodology 1.2): the outlet count may include copies." : ""}</div>
@@ -55,6 +59,8 @@ async function openEvent(id, mo) {
   <span>Places</span><b>${(e.places || []).map((p, i) => PL[p] ? `<a href="${placeHref(p, c3)}">${esc(PL[p].name)}</a>` : esc((e.place_names || [])[i] || p)).join(", ") || "country level only"}</b><span>Place assigned from</span><b>${esc(e.place_from || "not recorded")}</b></div>
   <h3>Classification</h3><div class="kv"><span>Indicator</span><b>${esc(COMP[e.type] || TYPE[e.type] || e.type)}</b><span>Decided by</span><b>${esc(BASIS[e.basis] || e.basis || "not recorded")}</b><span>Severity (1–3)</span><b>${e.sev}</b>${(e.tags || []).length ? `<span>Descriptive tags</span><b>${e.tags.map(esc).join(", ")}</b>` : ""}</div>
   <h3>Contribution to the score</h3>${sco.counts === undefined ? `<p class="meta">Not recorded for this event.</p>` : sco.counts ? `<div class="kv"><span>Counts toward</span><b>${esc(cname(c3))}, ${esc(COMP[e.type])}</b><span>Weight</span><b>${sco.severity} severity × ${sco.corroboration_factor} corroboration × ${sco.recency_factor} recency = ${sco.weight}</b>${share != null ? `<span>Approximate share of this indicator's event points</span><b>${share} of ${ind.event_points} points</b>` : ""}</div><div class="meta">The share is a proportional attribution of a capped, non-linear adjustment: an approximation for explanation, not an exact marginal effect. Recency halves the weight every ${(c && c.explain && c.explain.recency && c.explain.recency.half_life_days) || 10} days.</div>` : `<p>Does not count toward any score: ${esc(sco.reason || "")}.</p>`}
+  ${(e.followups || []).length ? `<h3>Later reports that may be related</h3><p class="meta">Matched automatically (same country, at least two shared names, a headline that signals a development). Not confirmed: check them before relying on them. Nothing is marked resolved and no score changes because of them.</p>${e.followups.map(f => `<div class="ev"><span class="tag">${esc(FUK[f.kind] || f.kind)}</span> <span class="src">${dstr(f.ts)} · ${esc(f.source)} · <a class="up" href="#/ev/${esc(f.id)}">evidence</a></span><br><span class="hl"><a href="${safe(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}</a></span></div>`).join("")}` : ""}
+  ${(e.follows || []).length ? `<p class="meta">This report may follow up ${e.follows.map(x => `<a class="up" href="#/ev/${esc(x)}">an earlier event</a>`).join(", ")} (automatic match, not confirmed).</p>` : ""}
   <div class="note">Classified and placed automatically; no person has reviewed this event. Disputes, corrections and retractions are not detected automatically. ${corrLink()}. Methodology ${esc(e.methodology_version || (c && c.explain && c.explain.methodology_version) || "")}.</div>
   <p class="noprint"><button type="button" class="share" style="position:static" id="evdl">Download (JSON)</button> <button type="button" class="share" style="position:static" id="evpr">Print</button></p>
   ${citeHtml(e.title, perm, "ev-" + e.id)}`;

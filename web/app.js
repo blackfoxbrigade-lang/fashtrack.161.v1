@@ -632,6 +632,7 @@ function apply(r) {
   if (o["imagery/meta.json"]) D.img = o["imagery/meta.json"]; if (o["site.json"]) D.site = o["site.json"];
   PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
   REL.cur = r.rel; if (r.rel && !r.bad.length) REL.last_ok = r.rel;
+  for (const k in EVARCH) delete EVARCH[k];     // event detail shards belong to a release
   $("#corr").innerHTML = `Errors are fixed openly and subjects of a profile may respond; responses are published beside the profile. ${corrLink()}`;
   recolor(); renderLayers(); saveVisit();
 }
@@ -779,7 +780,7 @@ function stories() {
     l.forEach(e => {
       const d = new Date(e.ts * 1000).toISOString().slice(0, 10); if (nsort === "new" && d !== day) { day = d; h += `<div class="day">${d}</div>` }
       const where = [...(e.places || []).filter(p => PL[p] && PL[p].kind === "city").map(p => PL[p].name), ...e.iso3.map(cname)].join(", ");
-      h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> ${e.recovery ? `<span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span> ` : ""}${e.lang ? `<span class="tag" title="Classified by a multilingual model">${esc(e.lang.toUpperCase())} · machine-classified${D.lang && !(D.lang.scored || []).includes(e.lang) ? ", not yet in scores" : ""}</span> ` : ""}<span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}${e.evidence ? ` · <span class="evs">${esc(EVS[e.evidence] || e.evidence)}</span> · <a class="up" href="#/ev/${esc(e.id)}">evidence</a>` : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
+      h += `<div class="story"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> ${e.recovery ? `<span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span> ` : ""}${e.lang ? `<span class="tag" title="Classified by a multilingual model">${esc(e.lang.toUpperCase())} · machine-classified${D.lang && !(D.lang.scored || []).includes(e.lang) ? ", not yet in scores" : ""}</span> ` : ""}<span class="meta">${esc(where)} · ${ago(e.ts)} · ${esc(e.source)}${e.n_src > 1 ? " · " + e.n_src + " outlets" : ""}${e.evidence ? ` · <span class="evs">${esc(EVS[e.evidence] || e.evidence)}</span>${e.n_followups ? ` · <span class="evs">later report${e.n_followups > 1 ? "s" : ""} may be related</span>` : ""} · <a class="up" href="#/ev/${esc(e.id)}">evidence</a>` : ""}</span><h4 class="hl"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h4>${(e.ideo || []).length ? `<span class="src">Mentions: ${esc(e.ideo.join(", "))}</span>` : ""}</div>`;
     });
     $("#stories").innerHTML = h || `<p class="meta">No stories match.</p>`;
     const nc2 = $("#newscount"); if (nc2) nc2.textContent = l.length + " of " + D.ev.length + " stories shown.";
