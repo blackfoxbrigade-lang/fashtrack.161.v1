@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+* **21 new sources for under-covered, high-risk countries**, chosen from the coverage gaps WWAM measures and checked
+  by the diagnose workflow: Zerkalo (Belarus, Russian), Asia-Plus (Tajikistan), Kun.uz and Gazeta.uz (Uzbekistan),
+  Kloop (Kyrgyzstan, Russian), Eurasianet and JAMnews (Central Asia and the Caucasus), Laotian Times, The Vietnamese
+  Magazine, Ethiopia Insight, Radio Tamazuj (South Sudan), Iwacu (Burundi), The Chronicles (Rwanda), Mimi Mefo Info
+  (Cameroon), Egyptian Streets, Doha News (Qatar), Tchadinfos (Chad, French), Guinéenews (Guinea, French), Burkina24
+  (Burkina Faso, French), Divergentes (Nicaragua, Spanish) and Diario Rombe (Equatorial Guinea, Spanish). 205 feeds
+  in all. Nineteen other candidates were not added: ten refused automated requests (403), which WWAM never works
+  around, and the rest had no feed or an unreadable one.
+
 ## 1.13.0 — 20 Dec 2026
 
 * **Country briefs**: every country page has a Brief tab, a printable and citable one-page summary assembled in the

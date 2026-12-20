@@ -45,7 +45,7 @@ what it does today, measured accuracy and performance, known weaknesses, a prior
 
 ```mermaid
 flowchart LR
-  S["184 RSS feeds · GDELT GKG<br/>Bluesky counts · ACLED (opt.)<br/>V-Dem baseline"] --> I["Ingest<br/>parallel, conditional GET,<br/>dedupe, quarantine"]
+  S["205 RSS feeds · GDELT GKG<br/>Bluesky counts · ACLED (opt.)<br/>V-Dem baseline"] --> I["Ingest<br/>parallel, conditional GET,<br/>dedupe, quarantine"]
   I --> C["Classify<br/>rules + local AI model"] --> G["Place<br/>headline · outlet · dateline"]
   G --> M["Cluster<br/>near-duplicates"] --> SC["Score<br/>countries · places"] --> Q{"Publish<br/>gate"} --> W["Static site<br/>GitHub Pages"]
 ```
