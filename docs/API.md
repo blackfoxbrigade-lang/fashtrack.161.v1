@@ -136,6 +136,14 @@ Events carry `inst` (institutions a headline reports an action against: `judicia
 country in `countries.json` carries `institutions` (counts over 30 days) when not empty. Descriptive only, never
 scored; criteria in docs/INDICATORS.md.
 
+## `data/validation_external.json` (since 1.12.0)
+
+Rank agreement between WWAM and Freedom House's Freedom in the World scores (political rights plus civil liberties,
+inverted so that higher means less free), recomputed weekly: `overall_score`, `structural_baseline` and
+`event_adjustment` each give Spearman's `rho`, an approximate 95% interval `ci95` and `n`; `largest_rank_differences`
+lists up to 10 countries (`iso3`, `name`, `wwam_score`, `percentile_gap`, `direction`). Freedom House's values are used
+in memory and not republished. Never an input to any score.
+
 ## `geo/regions.json`
 
 Each country's UN M49 region and sub-region (`countries`: `{ISO3: [region, sub-region]}`, plus `regions`, `source`,

@@ -10,7 +10,8 @@ from datetime import UTC, datetime
 SCHEMA_VERSION = "2.0"
 REQUIRED = ["countries.json", "events.json", "places.json", "meta.json"]
 OPTIONAL = ["entities.json", "activity.json", "social.json", "corrections.json", "coverage.json", "archive.json", "experimental.json",
-            "sources.json", "legislation.json", "review_candidates.json", "languages.json", "briefing.json", "explain.json"]
+            "sources.json", "legislation.json", "review_candidates.json", "languages.json", "briefing.json", "explain.json",
+            "validation_external.json"]
 
 
 def short_hash(*parts):

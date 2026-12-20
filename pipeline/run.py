@@ -17,6 +17,7 @@ from . import (
     entities,
     evidence,
     exports,
+    external,
     geo,
     indicators,
     languages,
@@ -428,6 +429,12 @@ def run(args):
               "reference_headlines": exp["reference_headlines"], "pooled_rate": exp["pooled_rate"],
               "countries": {c: {k: {kk: vv for kk, vv in v.items() if kk in ("points", "state", "z", "factor", "low", "high")} for k, v in m.items()}
                             for c, m in exp["countries"].items()}})
+    # external comparison with Freedom House (weekly; statistics only, never an input; pipeline/external.py)
+    ext_path = os.path.join(args.state, "external.json")
+    ext = external.run(scores, now, load_json(ext_path, None), gen) if net else load_json(ext_path, None)
+    if ext:
+        save_json(ext_path, ext)
+        save_json(os.path.join(out, "validation_external.json"), {k: v for k, v in ext.items() if k != "computed_ts"})
     # source registry with live health (last success, consecutive failures, items this run)
     reg = load_json(os.path.join(os.path.dirname(args.config), "source_registry.json"), {"sources": []})
     hm = {h["name"]: h for h in health}

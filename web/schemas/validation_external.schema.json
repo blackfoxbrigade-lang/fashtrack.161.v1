@@ -1,0 +1,166 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/validation_external.schema.json",
+ "title": "WWAM external comparison (data/validation_external.json)",
+ "description": "Rank agreement with Freedom House; statistics only, never an input to any score (since 1.12.0)",
+ "type": "object",
+ "required": [
+  "computed",
+  "reference",
+  "reference_year",
+  "countries_compared",
+  "overall_score",
+  "structural_baseline",
+  "event_adjustment",
+  "largest_rank_differences",
+  "note"
+ ],
+ "properties": {
+  "computed": {
+   "type": "string"
+  },
+  "reference": {
+   "type": "string"
+  },
+  "reference_url": {
+   "type": "string"
+  },
+  "reference_year": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "countries_compared": {
+   "type": "integer",
+   "minimum": 10
+  },
+  "overall_score": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "rho",
+    "ci95",
+    "n"
+   ],
+   "properties": {
+    "rho": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "ci95": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 10
+    }
+   }
+  },
+  "structural_baseline": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "rho",
+    "ci95",
+    "n"
+   ],
+   "properties": {
+    "rho": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "ci95": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 10
+    }
+   }
+  },
+  "event_adjustment": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "rho",
+    "ci95",
+    "n"
+   ],
+   "properties": {
+    "rho": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "ci95": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 10
+    }
+   }
+  },
+  "largest_rank_differences": {
+   "type": "array",
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "required": [
+     "iso3",
+     "name",
+     "wwam_score",
+     "percentile_gap",
+     "direction"
+    ],
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "wwam_score": {
+      "type": "number"
+     },
+     "percentile_gap": {
+      "type": "number"
+     },
+     "direction": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "note": {
+   "type": "string"
+  }
+ },
+ "additionalProperties": false
+}

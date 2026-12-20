@@ -64,6 +64,7 @@ Runner-to-runner variation is large; these are single measurements, not averages
 | Classifier accuracy (real headlines, AI-assigned labels) | Precision 0.44 to 0.67, recall 0.37 to 0.57, wide intervals | INSUFFICIENT EVIDENCE |
 | AI pass | float32 fixes the throughput swings; INT8 rejected (recall 0) | PASS WITH LIMITATIONS |
 | Geographic accuracy on real headlines | not measured | INSUFFICIENT EVIDENCE |
+| External agreement (Freedom House 2025 scores, 20 Dec 2026, 170 countries) | Rank correlation of the overall score 0.945 (95% about 0.92 to 0.96); structural baseline 0.956; recent event adjustment 0.09 (about −0.07 to 0.25). Agreement comes mostly from the V-Dem baseline; the event adjustment is close to independent of yearly expert scores, as designed. Largest rank differences: India and the United States (WWAM higher risk), Central African Republic, Gambia and Somalia (WWAM lower risk) | PASS (validity check, never an input) |
 | Restricted data | ACLED never republished; headlines and links only; social data aggregate | PASS |
 | Profiles of people | none published; human review still required | HUMAN REVIEW REQUIRED (for any future profile) |
 

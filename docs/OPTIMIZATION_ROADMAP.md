@@ -41,7 +41,7 @@ ENGINEERING REVIEW REQUIRED, HUMAN REVIEW REQUIRED, INSUFFICIENT EVIDENCE, BLOCK
 | R1 | Decide on model C after 14 days of shadow comparison (from 2 Jan 2027) | Largest known bias: duplicated and syndicated coverage | Live coverage and experimental data |
 | R2 | Enable INT8 if `bench-nli` shows decision agreement ≥ 0.99 and no loss on labelled sets | 1.5–3x more candidates judged per run | Benchmark results |
 | R3 | Deterioration/recovery signal from model D as a separate, labelled indicator | Distinguish sudden change from level | 28 days of history (mid-January 2027) |
-| R4 | External comparison: rank correlation with Freedom House and RSF indices (not used as inputs) | Validity check that does not reuse V-Dem | Licences allow comparison; yearly data |
+| R4 | ~~External comparison~~ Freedom House done in 1.12.0 (weekly, statistics only). RSF still open: the Our World in Data copy ends in 2021, before RSF's 2022 method change | Validity check that does not reuse V-Dem | RSF data with clear reuse terms |
 | R5 | More languages (Russian, Turkish, Persian, Chinese, Hindi) through the same gate; GDELT translingual GKG for coverage counts | English dominance | Verified feeds; the gate opening for the first five languages |
 | R6 | Legislative monitor: Ontario and other provinces, coming-into-force dates, more countries | Directive v1.7 | Machine-readable sources per legislature |
 | R7 | Boundary dataset versioning; Kenya counties | Out-of-date provinces | New admin-1 source with a compatible licence |

@@ -3535,6 +3535,23 @@
    "scored": false
   },
   {
+   "id": "freedomhouse-owid",
+   "name": "Freedom House, Freedom in the World scores (via Our World in Data)",
+   "url": "https://freedomhouse.org/report/freedom-world",
+   "type": "external comparison",
+   "coverage": "About 195 countries, yearly",
+   "language": "n/a",
+   "access": "OWID grapher CSV, once a week",
+   "licence": "Freedom House's terms (OWID: third-party data stays under the provider's terms); used only to compute statistics",
+   "redistribution": "Not republished: only rank correlations and the countries ranked most differently",
+   "attribution": "Freedom House; Our World in Data",
+   "collection": "Weekly (2 requests)",
+   "rate_limit": "2 requests a week",
+   "failure_behaviour": "Previous statistics kept",
+   "reliability": "Expert survey, yearly; a validity check, never an input",
+   "scored": false
+  },
+  {
    "id": "un-m49",
    "name": "UN M49 regions (via lukes/ISO-3166-Countries-with-Regional-Codes)",
    "url": "https://unstats.un.org/unsd/methodology/m49/",

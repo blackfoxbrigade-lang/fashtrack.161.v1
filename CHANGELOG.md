@@ -6,6 +6,13 @@
   for "Change since a past day": a slider over the archived days and a Play button that steps through them in order
   (slower with reduced motion). Each day shows exactly what was published that day; days without a snapshot are
   skipped, never filled in, and a day scored with an earlier methodology is labelled as such.
+* **External comparison with Freedom House** (validity check, never an input): once a week WWAM ranks its country
+  scores against Freedom House's latest Freedom in the World scores (political rights plus civil liberties, read from
+  Our World in Data's copy and kept only in memory) and publishes only the statistics, on the Data page and in
+  `data/validation_external.json`. First result on live scores (170 countries, Freedom House 2025): rank correlation
+  0.945 for the overall score, 0.956 for the V-Dem baseline, and 0.09 for the recent event adjustment, which measures
+  something different by design. The countries ranked most differently are listed as prompts to look, not as errors.
+  RSF is not compared yet: the only machine-readable copy found ends in 2021.
 * **Faster start-up**: the 3D globe renderer and the pages opened less often (data, corrections, compare,
   legislation, profile review) moved into two modules that load on first use, so the script every visit downloads
   fell from 118 KB to 88 KB (40 KB to 29 KB compressed); phones on the 2D map never download the 3D code. Module URLs
