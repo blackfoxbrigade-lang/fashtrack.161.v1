@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1 — 20 Dec 2026
+
+Dependency and infrastructure upgrades (owner-approved).
+
+* GitHub Actions, all pinned to commit SHAs: checkout 4 → 7.0.1, setup-python 5 → 7.1.0, setup-node 4 → 7.2.0,
+  cache 4 → 6.1.0, upload-artifact 4 → 7.0.2, upload-pages-artifact 3 → 5.0.1, deploy-pages 4 → 5.0.1 (all now run on
+  Node 24). The site has no dotfiles, so upload-pages-artifact's exclusion of hidden files changes nothing.
+* Node.js for browser tests and geography builds: 20 (end of life since April 2026) and 22 → 24 LTS.
+* Python packages: Pillow < 14 (tested with 13.0), websockets < 18 (tested with 17.4; the synchronous client WWAM uses
+  is unchanged), numpy ≥ 2.4.6 for development tools. The model evaluation workflow now installs the same pinned
+  AI requirements as production.
+
 ## 1.3.0 — 19 Dec 2026
 
 Evidence layer and monitoring tools (WWAM master directive, sections 4.1, 4.5, 11.4–11.6 and 12, first parts).
