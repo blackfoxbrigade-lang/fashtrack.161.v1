@@ -21,7 +21,9 @@ jobs:
       - name: Gazetteer from data branch
         run: git fetch --depth 1 origin data && mkdir -p state && git show origin/data:gazetteer.json > state/gazetteer.json || true
       - name: Probe candidate feeds and save real headlines
-        run: BLIND_OFFSET_HOURS=${{ github.event.inputs.blind_offset_hours || 30 }} python scripts/probe_feeds.py config/feed_candidates.json /tmp/samples
+        env:
+          BLIND_OFFSET_HOURS: ${{ github.event.inputs.blind_offset_hours || 30 }}
+        run: python scripts/probe_feeds.py config/feed_candidates.json /tmp/samples
       - name: Legislation sources (LEGISinfo, openparliament.ca, Legislative Assembly of Ontario)
         run: |
           mkdir -p /tmp/samples/legis

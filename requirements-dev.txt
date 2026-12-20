@@ -6,3 +6,5 @@ numpy>=2.4.6,<3
 shapely>=2,<3
 pycountry>=23
 jsonschema>=4.20,<5
+pyyaml>=6,<7
+pip-audit>=2.7,<3

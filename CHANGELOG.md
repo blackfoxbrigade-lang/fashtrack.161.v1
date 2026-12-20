@@ -6,6 +6,12 @@
   for "Change since a past day": a slider over the archived days and a Play button that steps through them in order
   (slower with reduced motion). Each day shows exactly what was published that day; days without a snapshot are
   skipped, never filled in, and a day scored with an earlier methodology is labelled as such.
+* **Security checks in CI** (`scripts/check_security.py`, see SECURITY.md): strict CSP, no inline scripts or
+  handlers, links from data sanitised, new-tab links with `noopener`, the bundled 3D library checked against a pinned
+  SHA-256, actions pinned to commit SHAs, token permissions declared, no event text written straight into workflow
+  scripts, no committed secrets; plus `pip-audit` of the production dependencies (no known vulnerabilities today).
+  It found one issue, now fixed: a manual-run input of the diagnose workflow was written into a shell command instead
+  of being passed through the environment (only people with write access could set it).
 * **Monthly briefing**: the briefing has a "This month so far" section (developments, corroboration, recovery, by
   indicator, most reported countries, and score changes since the month's first archived day when the methodology is
   the same).
