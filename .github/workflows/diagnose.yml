@@ -27,7 +27,7 @@ jobs:
       - name: Legislation sources (LEGISinfo, openparliament.ca, Legislative Assembly of Ontario)
         run: |
           mkdir -p /tmp/samples/legis
-          for u in "https://ourworldindata.org/grapher/political-rights-score-fh.csv?v=1&csvType=full&useColumnShortNames=false" "https://ourworldindata.org/grapher/civil-liberties-score-fh.csv?v=1&csvType=full&useColumnShortNames=false" "https://ourworldindata.org/grapher/press-freedom-rsf.csv?v=1&csvType=full&useColumnShortNames=false" "https://ourworldindata.org/grapher/press-freedom-index-rsf.csv?v=1&csvType=full&useColumnShortNames=false" "https://ourworldindata.org/grapher/political-rights-score-fh.metadata.json" "https://ourworldindata.org/grapher/press-freedom-rsf.metadata.json"; do
+          for u in "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Forg%20%3ForgLabel%20WHERE%20%7B%20VALUES%20%3Fname%20%7B%20%22NATO%22%40en%20%22Collective%20Security%20Treaty%20Organization%22%40en%20%22Shanghai%20Cooperation%20Organisation%22%40en%20%22BRICS%22%40en%20%7D%20%3Forg%20rdfs%3Alabel%20%3Fname%20.%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22.%20%7D%20%7D" "https://efile.fara.gov/bulk/zip/FARA_All_ForeignPrincipals.csv.zip" "https://efile.fara.gov/bulk/zip/FARA_All_Registrants.csv.zip" "https://efile.fara.gov/robots.txt" "https://www.fara.gov/robots.txt"; do
             f=/tmp/samples/legis/$(echo "$u" | md5sum | cut -c1-8)
             curl -sS -L -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -o "$f" -w "$u status=%{http_code} type=%{content_type} size=%{size_download}\n" "$u" || true
             echo "$u" > "$f.url"; head -c 600 "$f"; echo; echo ----
