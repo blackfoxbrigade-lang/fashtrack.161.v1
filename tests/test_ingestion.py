@@ -133,3 +133,20 @@ class AIPassBudgetTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeedRepairTest(unittest.TestCase):
+    def test_broken_feed_is_repaired_not_lost(self):
+        from pipeline.sources import parse_feed
+        bad = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss><channel><item><title>Tom &amp; Jerry & friends&nbsp;caf&eacute; \x0b&bogus;</title>'
+               '<link>https://x.example/a?b=1&c=2</link><pubDate>Sat, 19 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>')
+        for data in (bad, bad.encode("utf-8")):
+            out = parse_feed(data)
+            self.assertEqual(len(out), 1)
+            self.assertEqual(out[0]["title"], "Tom & Jerry & friends café &bogus;")
+            self.assertEqual(out[0]["url"], "https://x.example/a?b=1&c=2")
+
+    def test_valid_feed_parsed_unchanged(self):
+        from pipeline.sources import parse_feed
+        ok = "<rss><channel><item><title>A &amp; B</title><link>https://x.example/1</link></item></channel></rss>"
+        self.assertEqual(parse_feed(ok), [{"title": "A & B", "url": "https://x.example/1", "ts": None}])

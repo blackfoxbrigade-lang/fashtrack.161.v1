@@ -43,9 +43,34 @@ def _first(el, *names):
     return None
 
 
+_CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+_ENT = re.compile(r"&(?:([A-Za-z][A-Za-z0-9]{1,31})|#[0-9]{1,7}|#x[0-9A-Fa-f]{1,6});|&")
+
+
+def repair_xml(xml_text):
+    """Make a slightly broken feed parseable: drop characters XML forbids, escape bare ampersands and turn HTML-only
+    named entities (&nbsp;, &eacute; ...) into numeric references. Used only after a normal parse fails."""
+    from html.entities import name2codepoint
+    s = xml_text.decode("utf-8", "replace") if isinstance(xml_text, bytes) else xml_text
+    s = re.sub(r"^\s*<\?xml[^>]*\?>", "", _CTRL.sub("", s))
+
+    def ent(m):
+        name = m.group(1)
+        if m.group(0) == "&":
+            return "&amp;"
+        if name is None or name in ("amp", "lt", "gt", "quot", "apos"):
+            return m.group(0)
+        return f"&#{name2codepoint[name]};" if name in name2codepoint else "&amp;" + m.group(0)[1:]
+    return _ENT.sub(ent, s)
+
+
 def parse_feed(xml_text):
-    """Parse RSS 2.0 / Atom into [{title,url,ts}]."""
-    root = ET.fromstring(xml_text)
+    """Parse RSS 2.0 / Atom into [{title,url,ts}]; a feed with stray control characters, bare ampersands or HTML
+    entities is repaired and parsed again rather than lost."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        root = ET.fromstring(repair_xml(xml_text))
     out = []
     for it in root.iter():
         if it.tag.split("}")[-1] not in ("item", "entry"):

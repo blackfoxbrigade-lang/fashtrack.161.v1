@@ -13,6 +13,8 @@
 * Fixed: opening a data file in the browser (CSV, JSON, feed) could replace the copy of the page kept for offline use,
   so the app might not open offline afterwards. The service worker now stores only the page itself. A resilience test
   reproduces the old behaviour and checks the fix.
+* **Sturdier feed reading**: a feed with stray control characters, bare ampersands or HTML-only entities (such as
+  `&nbsp;`) is repaired and read instead of being dropped for the run (France 24's feed was failing this way).
 * **Search finds bills**: the search box also lists tracked bills (number, title, legislature, stage); choosing one
   opens the legislation page filtered to it.
 * **Releases are automatic** (owner-approved): when CI passes on a new version, the `release` workflow tags it and
