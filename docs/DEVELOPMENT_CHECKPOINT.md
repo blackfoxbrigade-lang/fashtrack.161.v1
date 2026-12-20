@@ -1,6 +1,6 @@
 # Development checkpoint
 
-Last updated: 19 December 2026, end of the 1.3.0 work session (live, all checks passing). Requirement-by-requirement
+Last updated: 20 December 2026, 1.11.0 (live, all checks passing). Requirement-by-requirement
 status of the external directive: IMPLEMENTATION_MATRIX.md.
 
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`.
@@ -11,7 +11,7 @@ status of the external directive: IMPLEMENTATION_MATRIX.md.
 
 ## Outstanding defects and open items
 
-1. Kenya and other out-of-date admin-1 boundaries (L8).
+1. Out-of-date admin-1 boundaries outside Kenya and the DR Congo, which were replaced from geoBoundaries (L8).
 2. Pre-1.2 events keep inflated outlet counts until they age out (by 18 Jan 2027); flagged per country with a
    lower-bound series in `data/experimental.json` since 1.2.2.
 3. Manual accessibility checks (ACCESSIBILITY.md).
@@ -23,9 +23,12 @@ status of the external directive: IMPLEMENTATION_MATRIX.md.
    recommendation is possible under the criteria in COVERAGE_BIAS.md.
 2. From mid-January 2027 (28 days of history): publish model D's deterioration/recovery flag as a separate signal.
 3. Rank-correlation check against Freedom House and RSF yearly scores (inputs never used in scoring).
-4. Next legislature adapters (Alberta, Quebec, British Columbia): probe access and terms with diagnose.yml first, as for Ontario.
+4. Legislatures: 11 of 14 Canadian legislatures are monitored. Prince Edward Island (search webform only), Yukon (bot
+   challenge) and the Northwest Territories (403 to automated requests) need another route; none is worked around.
 5. History page with a timeline slider once 30 archived days exist.
-6. GDELT translingual GKG for coverage counts in non-English media (counts only until performance can be measured).
+6. Watch the first Nova Scotia detail fetches (8 bill pages per 6-hour cycle) and the institution watch's first live
+   matches; check the daily backup-and-restore-drill runs.
+7. GDELT translingual GKG for coverage counts in non-English media (counts only until performance can be measured).
 
 ## Added in 1.2.2 and 1.3.0
 
