@@ -120,6 +120,11 @@ Each place: `id`, `name`, `kind` (`city` / `province`), `iso3`, `country`, `lat`
 (a city's province), `pressure` (0–100 local pressure from reports tagged here; **no expert baseline**, read next to the
 country score), `events`, `sources`, `by_type`, `watch`.
 
+## `data/places.geojson`
+
+The same provinces and cities as GeoJSON points (WGS84, `[lng, lat]`), with `local_pressure`, `events_30d` and
+`sources_30d`. Points are gazetteer locations, not event locations or verified boundaries (1.3.2).
+
 ## `data/meta.json`
 
 `generated`, `version`, `seconds` (run time), `counts` (raw items, new events, classifier and AI-pass counts),

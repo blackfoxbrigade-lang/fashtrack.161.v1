@@ -343,6 +343,7 @@ def run(args):
                       + exports.DIMENSIONS + ["generated"])
     exports.write_csv(os.path.join(out, "events.csv"), exports.events_rows(events_out),
                       ["id", "date_utc", "iso3", "places", "type", "severity", "source", "n_sources", "evidence", "counts_in_score", "title", "url"])
+    save_json(os.path.join(out, "places.geojson"), exports.places_geojson(places, gen))
     exports.write_csv(os.path.join(out, "places.csv"), exports.places_rows(places),
                       ["id", "name", "kind", "iso3", "lat", "lng", "local_pressure", "events_30d", "sources_30d"])
     with open(os.path.join(os.path.dirname(out.rstrip("/")) or ".", "feed.xml"), "w", encoding="utf-8") as f:
@@ -452,6 +453,7 @@ def run(args):
     ev_months = evidence.archive_events(os.path.join(arch_dir, "events"), events_out, gen, versions)
     brief = briefing.build(today, gen, rel["release_id"], scores, events_out, prev_snap, versions, now,
                            load_json(os.path.join(out, "legislation.json"), {}), corr, health, cov, st.history)
+    brief["week"] = briefing.weekly(scores, events_out, now)
     briefing.save(os.path.join(arch_dir, "briefings"), brief)
     save_json(os.path.join(out, "briefing.json"), brief)
     for rel_path in [f"events/{x}" for x in ev_months] + [f"briefings/{mo}.json" for mo in briefing.months(os.path.join(arch_dir, "briefings"))]:

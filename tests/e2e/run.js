@@ -80,6 +80,7 @@ async function release(page, mods) {
   await pg.screenshot({ path: shots + "/desktop-entity.png" });
 
   await hash("#/rankings"); ok(await pg.locator("#rank").isVisible() && !(await pg.locator("#map").isVisible()), "rankings view visible, map view hidden");
+  ok(/Evidence \(30 days\)/.test(await txt("#rt")) && /reporting, /.test(await txt("#rt")), "rankings show the evidence behind each score");
   ok((await pg.locator("#rt tr.r").count()) === 2, "rankings: 2 country rows");
   await pg.click('#rtabs button:has-text("Provinces")'); ok((await pg.locator("#rt tr.r").count()) === 2, "rankings: places tab");
   await pg.click('#rtabs button:has-text("Groups")'); ok((await pg.locator("#rt tr.r").count()) === 1, "rankings: profiles tab");
@@ -203,6 +204,10 @@ async function release(page, mods) {
   await pg.fill("#newsq", "evidence:corroborated"); await pg.waitForTimeout(200);
   const nCor = await pg.locator(".story").count(), evsTxt = await pg.locator(".story .evs").allTextContents();
   ok(nCor >= 1 && evsTxt.every(t => /Independently corroborated/.test(t)), "news filter evidence:corroborated (" + nCor + " stories)");
+  await pg.click("#nsave"); await pg.waitForTimeout(150); ok(/evidence:corroborated/.test(await txt("#nsaved")), "a search can be saved in this browser");
+  await pg.waitForTimeout(500); ok(/#\/news\/evidence%3Acorroborated$/.test(pg.url()), "the address keeps the news filter so it can be shared");
+  { const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#ncsv")]); const csv = fs.readFileSync(await dl.path(), "utf8");
+    ok(/^"id","date_utc","countries","indicator","evidence"/.test(csv) && csv.trim().split("\n").length === nCor + 1, "filtered news downloads as CSV with evidence links"); }
   // evidence explorer: permanent event URL, contribution, limitations, citation
   await pg.locator(".story a.up", { hasText: "evidence" }).first().click(); await pg.waitForTimeout(400);
   let et = await txt("#panel");
@@ -212,8 +217,10 @@ async function release(page, mods) {
   await hash("#/ev/2026-01/arch0001"); await pg.waitForTimeout(400); et = await txt("#panel");
   ok(/Archived record/.test(et) && /Archived fixture headline/.test(et) && /Single report/.test(et), "archived events open from the monthly event archive");
   await hash("#/ev/2026-01/nosuchevent"); await pg.waitForTimeout(400); ok(/Event not found/.test(await txt("#panel")), "unknown event id says not found");
+  await hash("#/news/country%3ATurkey"); await pg.waitForTimeout(300); ok((await pg.inputValue("#newsq")) === "country:Turkey" && (await pg.$$eval(".story .meta", m => m.every(x => /Turkey/.test(x.textContent)))), "a shared news link restores its filter");
   // daily briefing
   await hash("#/briefing"); await pg.waitForTimeout(500); const bt = await txt("#briefing");
+  ok(/The last 7 days/.test(bt) && /independently corroborated/.test(bt), "briefing includes the seven-day summary");
   ok(await pg.locator("#briefing").isVisible() && /New developments, last 24 hours/.test(bt) && /Reporting gaps/.test(bt) && /No sentence is written by a model/.test(bt) && (await pg.locator("#brbody .ev").count()) >= 1, "daily briefing page renders from structured records");
   // since your last visit (stored only in this browser)
   await pg.evaluate(() => fetch("data/countries.json").then(r => r.json()).then(j => localStorage.setItem("wwam.visit", JSON.stringify({ at: Math.floor(Date.now() / 1000) - 7 * 86400, s: Object.fromEntries(Object.entries(j.countries).map(([k, v]) => [k, v.score - 4])) }))));

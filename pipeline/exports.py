@@ -60,3 +60,15 @@ def atom_feed(events, now, site_url, title="World Wide Authoritarianism Monitor"
                 f"<summary>{escape(e['type'].title())} · {escape(', '.join(e['iso3']))} · reported by {escape(e['source'])}</summary>", "</entry>"]
     out.append("</feed>")
     return "\n".join(out)
+
+
+def places_geojson(places, gen):
+    """Provinces and cities with local pressure as GeoJSON points (WGS84). Points mark the gazetteer location of the
+    place, not a verified boundary or the exact location of any event."""
+    return {"type": "FeatureCollection", "generated": gen,
+            "note": "Points are gazetteer locations (GeoNames, CC BY), not event locations or boundaries. Local pressure has no expert baseline.",
+            "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(p["lng"], 4), round(p["lat"], 4)]},
+                          "properties": {"id": p["id"], "name": p["name"], "kind": p["kind"], "iso3": p["iso3"], "local_pressure": p["pressure"],
+                                         "events_30d": p["events"], "sources_30d": p["sources"]}}
+                         for p in places if p.get("lat") is not None and p.get("lng") is not None]}
+

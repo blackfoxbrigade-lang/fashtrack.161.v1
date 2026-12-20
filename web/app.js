@@ -100,6 +100,7 @@ function route() {
   if (a === "p") { const c3 = /^[A-Z]{3}$/.test(r[0] || "") && r.length > 1 ? r[0] : null, id = decodeURIComponent(c3 ? r.slice(1).join("/") : r.join("/")); return openPlace(id, c3) }
   if (a === "e" && ENT[b]) return openEntity(b);
   if (a === "ev" && r[0]) return /^\d{4}-\d{2}$/.test(r[0]) ? openEvent(r[1], r[0]) : openEvent(r[0]);
+  if (a === "news" && r.length) nq = b;
   if (a === "briefing") BRD = /^\d{4}-\d{2}-\d{2}$/.test(r[0] || "") ? r[0] : null;
   if (a === "compare" && r[0]) CMP = [...new Set(decodeURIComponent(r[0]).split(",").filter(c => /^[A-Z]{3}$/.test(c)))].slice(0, 5);
   if (VIEWS[a] && a !== "map") return go(VIEWS[a]);
@@ -723,10 +724,10 @@ function rk() {
   let html = "";
   if (rtab === "Countries") {
     let rows = scored(); if (lf === "Severe and high") rows = rows.filter(c => c.score >= 65); if (lf === "Rising") rows = rows.filter(c => chg(c) && chg(c).v > 0);
-    $("#rmeta").textContent = "Overall risk 0 to 100 from baseline plus recent events. Change uses the longest window with comparable daily observations (7 days, 30 days or 12 weeks). Select a row to open it on the map.";
+    $("#rmeta").textContent = "Overall risk 0 to 100 from baseline plus recent events. Change uses the longest window with comparable daily observations (7 days, 30 days or 12 weeks). Evidence shows how much reporting reaches WWAM and how much of it is corroborated: little reporting is not evidence of calm. Select a row to open it on the map.";
     $("#rc").innerHTML = ["All", "Severe and high", "Rising"].map(t => `<button class="${t === lf ? "on" : ""}">${t}</button>`).join("");
     $$("#rc button").forEach(b => b.onclick = () => { lf = b.textContent; rk() });
-    html = `<tr><th scope="col">#</th>${th("name", "Country")}${th("score", "Score")}<th scope="col">Top concern</th>${th("chg", "Change")}</tr>` + (sortBy(rows, sk).map((c, i) => { const top = Object.entries(c.components).sort((a, b) => b[1] - a[1])[0]; return `<tr class="r" data-h="#/c/${esc(c.id)}" tabindex="0"><td>${i + 1}</td><td><b>${esc(c.name)}</b></td><td>${pill(c.score, true)}</td><td class="meta">${COMP[top[0]]}</td><td class="chg">${chgTxt(c) || "n/a"}</td></tr>` }).join("") || `<tr><td colspan="5" class="meta">${lf === "Rising" ? "No rising countries yet: changes need at least 7 days of comparable observations." : "No countries match."}</td></tr>`);
+    html = `<tr><th scope="col">#</th>${th("name", "Country")}${th("score", "Score")}<th scope="col">Top concern</th>${th("chg", "Change")}<th scope="col">Evidence (30 days)</th></tr>` + (sortBy(rows, sk).map((c, i) => { const top = Object.entries(c.components).sort((a, b) => b[1] - a[1])[0], dm = (c.explain && c.explain.dimensions) || {}; return `<tr class="r" data-h="#/c/${esc(c.id)}" tabindex="0"><td>${i + 1}</td><td><b>${esc(c.name)}</b></td><td>${pill(c.score, true)}</td><td class="meta">${COMP[top[0]]}</td><td class="chg">${chgTxt(c) || "n/a"}</td><td class="meta">${c.has_baseline ? "" : "no expert baseline · "}${esc(dm.reporting_coverage ? dm.reporting_coverage + " reporting, " + dm.corroboration : "n/a")}</td></tr>` }).join("") || `<tr><td colspan="5" class="meta">${lf === "Rising" ? "No rising countries yet: changes need at least 7 days of comparable observations." : "No countries match."}</td></tr>`);
   } else if (rtab === "Provinces and cities") {
     $("#rmeta").textContent = "Local pressure from reports tagged to each place. No expert baseline exists below country level.";
     $("#rc").innerHTML = "";
@@ -742,7 +743,7 @@ function rk() {
 }
 
 /* ---------- news ---------- */
-let nf = "All", nc = "", nq = "", nsort = "new";
+let nf = "All", nc = "", nq = "", nsort = "new", SHOWN = [];
 function stories() {
   const types = ["All", ...new Set(D.ev.map(e => e.type))], ids = [...new Set(D.ev.flatMap(e => e.iso3))].sort((a, b) => cname(a).localeCompare(cname(b)));
   $("#newsact").innerHTML = activityChart(nf === "All" ? null : nf);
@@ -750,11 +751,17 @@ function stories() {
   $("#chips").innerHTML = types.map(t => `<button class="${t === nf ? "on" : ""}" data-t="${esc(t)}">${esc(TYPE[t] || t)}</button>`).join("") +
     `<select class="sel" id="nsel" aria-label="Country"><option value="">All countries</option>${ids.map(i => `<option value="${esc(i)}" ${i === nc ? "selected" : ""}>${esc(cname(i))}</option>`).join("")}</select>` +
     `<select class="sel" id="nso" aria-label="Sort"><option value="new" ${nsort === "new" ? "selected" : ""}>Newest</option><option value="top" ${nsort === "top" ? "selected" : ""}>Most reported</option></select>` +
-    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar, ru, tr, fa, zh), evidence: (corroborated, single, syndicated). <span id="newscount"></span></span>`;
+    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><span id="newshelp" class="meta" style="flex-basis:100%">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar, ru, tr, fa, zh), evidence: (corroborated, single, syndicated). <span id="newscount"></span></span><span style="flex-basis:100%"><button type="button" class="share" style="position:static" id="nsave">Save this search</button> <button type="button" class="share" style="position:static" id="ncsv">Download results (CSV)</button> <span class="meta">The address bar keeps the filter, so the page link can be shared.</span></span><div id="nsaved" class="chips" style="flex-basis:100%"></div>`;
   $$("#chips button").forEach(b => b.onclick = () => { nf = b.dataset.t; stories() });
   $("#nsel").onchange = e => { nc = e.target.value; stories() }; $("#nso").onchange = e => { nsort = e.target.value; stories() };
-  $("#newsq").oninput = e => { nq = e.target.value; list(); };
-  list();
+  let qt; $("#newsq").oninput = e => { nq = e.target.value; list(); clearTimeout(qt); qt = setTimeout(() => { if (/^#\/news(\/|$)/.test(location.hash) || !location.hash) history.replaceState(null, "", "#/news" + (nq.trim() ? "/" + encodeURIComponent(nq.trim()) : "")) }, 400) };
+  const ssv = () => { const ss = (PREF.searches || []).filter(x => typeof x === "string"); $("#nsaved").innerHTML = ss.length ? `<span class="meta">Saved searches (this browser):</span> ` + ss.map((q, i) => `<span class="tag"><a href="#/news/${encodeURIComponent(q)}" style="color:inherit">${esc(q)}</a> <button type="button" class="share" style="float:none" data-ds="${i}" aria-label="Delete saved search ${esc(q)}">✕</button></span>`).join(" ") : "";
+    $$("#nsaved button[data-ds]").forEach(b => b.onclick = () => { PREF.searches.splice(+b.dataset.ds, 1); savePref(); ssv() }) };
+  $("#nsave").onclick = () => { const q = nq.trim(); if (!q) return toast("Type a filter first."); PREF.searches = [q, ...(PREF.searches || []).filter(x => x !== q)].slice(0, 20); savePref(); ssv() };
+  $("#ncsv").onclick = () => { const base = location.href.split("#")[0], cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [["id", "date_utc", "countries", "indicator", "evidence", "independent_outlets", "source", "title", "url", "evidence_url"], ...SHOWN.map(e => [e.id, new Date(e.ts * 1000).toISOString(), e.iso3.join(";"), e.type, e.evidence || "", e.n_src, e.source, e.title, e.url, base + "#/ev/" + e.id])];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], { type: "text/csv" })); a.download = "wwam-news-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) };
+  ssv(); list();
   function list() {
     // filter syntax: free text plus country:Canada indicator:press place:Ontario after:2026-12-01 before:2026-12-31 outlets:2
     const f = { text: [] };
@@ -766,6 +773,7 @@ function stories() {
       && (!pl || (e.places || []).some(p => ((PL[p] && PL[p].name) || (ALLP[p] && ALLP[p].n) || "").toLowerCase().startsWith(pl))) && e.ts >= after && e.ts < before
       && (!f.outlets || e.n_src >= +f.outlets) && (!(f.lang || f.language) || (e.lang || "en") === (f.lang || f.language)) && (!(f.evidence || f.status) || (e.evidence || "").startsWith((f.evidence || f.status).replace(/^single$/, "single_report").replace(/^syndicated$/, "syndicated_only"))) && (!f.source || (e.source || "").toLowerCase().includes(f.source)));
     if (f.country && !ctry) l = [];
+    SHOWN = l;
     if (nsort === "top") l = l.slice().sort((a, b) => (b.n_src * 3 + b.sev) - (a.n_src * 3 + a.sev) || b.ts - a.ts);
     let day = "", h = "";
     l.forEach(e => {
@@ -781,7 +789,7 @@ function stories() {
 /* ---------- data page ---------- */
 function dataPage() {
   const files = [["data/countries.csv", "Country scores and indicators"], ["data/places.csv", "Provinces and cities, local pressure"], ["data/events.csv", "Recent classified stories (headline and link)"],
-    ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
+    ["data/countries.json", "Country scores, trends, score explanations"], ["data/places.json", "Provinces and cities"], ["data/places.geojson", "Provinces and cities as GeoJSON points (for GIS tools)"], ["data/events.json", "Stories"], ["data/entities.json", "Reviewed group and public-figure profiles"],
     ["data/activity.json", "Stories per day and category, 30 days"], ...(D.soc ? [["data/social.json", "Bluesky mention rates (aggregate)"]] : []), ...(D.cov ? [["data/coverage.json", "Coverage per country: headlines, outlets, concentration"]] : []),
     ["data/meta.json", "Run statistics and source health"], ["data/sources.json", "Source registry: licence, coverage, access terms and live health of every source"], ["data/archive.json", "Daily archive index (score snapshots in data/archive/YYYY-MM.json; event records in data/archive/events/YYYY-MM/<first character of id>.json; briefings in data/archive/briefings/)"], ["data/experimental.json", "Experimental coverage-bias models (not used in scores)"], ["data/release.json", "Release manifest: versions and checksums of every file above"], ["data/corrections.json", "Corrections log"], ["data/legislation.json", "Legislation monitor: tracked bills and stages (descriptive)"], ["data/languages.json", "Languages: which are scored, and the automated evidence for each"], ["data/briefing.json", "Today's daily briefing (earlier days in data/archive/briefings/)"], ["feeds/briefing.xml", "Atom feed of daily briefings"], ["#/review", "Profile review queue: organisation drafts awaiting the owner's approval"],
     ["feed.xml", "Atom feed of significant recent stories"], ["geo/world.json", "Country borders"], ["geo/adm1/index.json", "State/province boundaries (per-country files)"], ["geo/places/_index.json", "Provinces and cities of 100,000+ (search index)"]];
@@ -807,123 +815,6 @@ function langHtml() {
   const rows = Object.entries(L.gate).sort((a, b) => b[1].kept - a[1].kept).map(([k, g]) => `<tr><th scope="row">${esc(NM[k] || k)}</th><td>${esc(((st[k] || {}).state || "collecting").replace("_", " "))}</td><td>${g.kept}</td><td>${g.corroborated}</td><td>${g.related_subject}</td><td>${g.accidental_rate == null ? "n/a" : Math.round(g.accidental_rate * 100) + "%"}</td><td>${g.net_rate == null ? "n/a" : Math.round(g.net_rate * 100) + "%"}</td></tr>`).join("");
   return `<h3>Languages</h3><p class="meta">English and ${L.scored.length - 1} other language${L.scored.length === 2 ? "" : "s"} count toward scores. A non-English story counts as corroborated only when an independent story in another language reports the same incident (same country within 3 days, sharing a place, a number or names; one story can corroborate only one other). Stories on the same topic alone are listed but never counted. The accidental rate is how often matches still appear when dates are shifted by 17 days; it is subtracted. <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/LANGUAGES.md" target="_blank" rel="noopener noreferrer">How languages qualify</a></p>
   <div style="overflow-x:auto"><table><caption class="sr">Language eligibility, last 30 days</caption><tr><th scope="col">Language</th><th scope="col">State</th><th scope="col">Kept stories</th><th scope="col">Corroborated</th><th scope="col">Same topic only</th><th scope="col">Accidental</th><th scope="col">Net</th></tr>${rows}</table></div>`;
-}
-
-/* ---------- evidence explorer, daily briefing, since your last visit, citations ---------- */
-const EVS = { corroborated: "Independently corroborated", syndicated_only: "One report, reproduced by others", single_report: "Single report (unconfirmed)" };
-const BASIS = { rules: "deterministic rules", model: "rules, then the English zero-shot model", "multilingual model": "multilingual zero-shot model (no English rules)" };
-const CFROM = { headline: "named in the headline", headline_place: "a place named in the headline", article_location: "the article's location (GDELT)", outlet: "the outlet's home country" };
-const EVARCH = {};
-let BR = null, BRD = null, SINCE_OK = false, VISIT_SAVED = false;
-const rq = () => REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "";
-const dstr = ts => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
-function dlJson(obj, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
-function citeHtml(title, url, key) {
-  const rel = REL.cur ? REL.cur.release_id : "unknown release", mv = (REL.cur && REL.cur.methodology_version) || "", yr = ((REL.cur && REL.cur.generated) || new Date().toISOString()).slice(0, 4);
-  const acc = new Date().toISOString().slice(0, 10), accL = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), org = "World Wide Authoritarianism Monitor";
-  const f = { APA: `${org}. (${yr}). ${title} [Data set; release ${rel}; methodology ${mv}]. Retrieved ${accL}, from ${url}`,
-    MLA: `${org}. "${title}." WWAM, release ${rel}, methodology ${mv}, ${yr}, ${url}. Accessed ${accL}.`,
-    Chicago: `${org}. "${title}." Release ${rel}, methodology version ${mv}. Accessed ${accL}. ${url}.`,
-    BibTeX: `@misc{wwam_${String(key).replace(/[^\w]/g, "_")}_${acc.replace(/-/g, "")},\n  author = {{World Wide Authoritarianism Monitor}},\n  title = {${title}},\n  year = {${yr}},\n  note = {Release ${rel}, methodology ${mv}. Automated assessment; see limitations},\n  url = {${url}},\n  urldate = {${acc}}\n}`,
-    "Plain text": `${title}. World Wide Authoritarianism Monitor (WWAM), release ${rel}, methodology ${mv}. ${url} (retrieved ${acc}). Automated assessment from news reports and expert indices; read with the stated limitations.` };
-  return `<details class="cite noprint"><summary>Cite this</summary>${Object.entries(f).map(([k, v]) => `<div class="meta">${k}</div><pre>${esc(v)}</pre>`).join("")}</details>`;
-}
-async function findEvent(id, mo) {
-  const e = (D.ev || []).find(x => x.id === id); if (e) return { e, live: true };
-  let months = mo ? [mo] : [];
-  if (!months.length) { const idx = await j("data/archive.json" + rq()).catch(() => null); months = ((idx && idx.months) || []).map(m => m.month).reverse().slice(0, 4) }
-  for (const m of months) {
-    if (!/^\d{4}-\d{2}$/.test(m)) continue;
-    const sh = /[a-z0-9]/i.test(id[0]) ? id[0].toLowerCase() : "_", k = m + "/" + sh;
-    if (!EVARCH[k]) EVARCH[k] = await j(`data/archive/events/${k}.json` + rq()).catch(() => ({ events: {} }));
-    const x = (EVARCH[k].events || {})[id]; if (x) return { e: x, live: false };
-  }
-  return null;
-}
-async function openEvent(id, mo) {
-  go("map"); $("#panel").innerHTML = `<p class="meta">Loading evidence…</p>`;
-  const r = id && /^[\w-]{6,40}$/.test(id) ? await findEvent(id, mo) : null;
-  if (!r) { $("#panel").innerHTML = `<div class="bc"><a href="#/map">World</a></div><h2>Event not found</h2><p class="meta">This event is not in the published window or the monthly event archive. Archived events are kept from 19 December 2026.</p>`; return }
-  const e = r.e, c3 = (e.iso3 || [])[0], c = D.c[c3], sco = e.scoring || {}, ind = c && c.explain && c.explain.indicators && c.explain.indicators[e.type];
-  const mon = new Date(e.ts * 1000).toISOString().slice(0, 7), perm = location.href.split("#")[0] + `#/ev/${mon}/${e.id}`;
-  if (location.hash !== `#/ev/${mon}/${e.id}`) history.replaceState(null, "", `#/ev/${mon}/${e.id}`);
-  if (CEN[c3] && !QUIET) fly(CEN[c3][1], CEN[c3][0], 1.6, 900);
-  const share = sco.counts && ind && ind.weighted_events ? Math.round(100 * sco.weight / ind.weighted_events * ind.event_points) / 100 : null;
-  const out = (e.domains || []).length ? e.domains.map(esc).join(", ") : esc(e.source);
-  let h = `<div class="bc"><a href="#/map">World</a> › ${c3 ? `<a href="#/c/${esc(c3)}">${esc(cname(c3))}</a> › ` : ""}Event</div>${shareBtn()}
-  <h2 style="font-size:19px;padding-right:84px"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(e.title)}</a> <span class="meta" style="font-size:12px;font-weight:400">(opens the publisher)</span></h2>
-  <div class="chips"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> <span class="evs">${esc(EVS[e.evidence] || e.evidence || "evidence not recorded")}</span>${e.recovery ? ` <span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span>` : ""}${e.lang ? ` <span class="tag">${esc(e.lang.toUpperCase())} · machine-classified</span>` : ""}</div>
-  ${r.live ? "" : `<div class="note">Archived record, last published ${esc((e.last_published || "").slice(0, 10))}. This event has left the 14-day news window; its details are as last published.</div>`}
-  <h3>Reporting</h3><div class="kv"><span>First reported</span><b>${dstr(e.ts)}</b><span>Last update</span><b>${dstr(e.updated || e.ts)}</b><span>Independent outlets (${e.n_src || 1})</span><b>${out}</b>
-  <span>Syndicated copies (${e.n_syndicated || 0})</span><b>${(e.syndicated_domains || []).map(esc).join(", ") || "none"}</b><span>Articles collected</span><b>${e.n_articles || 1}</b></div>
-  <div class="meta">${esc(EVS[e.evidence] || "")}${e.evidence === "single_report" ? ": one outlet so far; nothing here has been confirmed by another source." : e.evidence === "syndicated_only" ? ": copies of one report are not independent confirmation." : e.evidence === "corroborated" ? ": two or more outlets reported it independently. This describes reporting, not proof." : ""}${e.legacy_outlet_count ? " Merged before syndicated copies were told apart (methodology 1.2): the outlet count may include copies." : ""}</div>
-  <h3>Where</h3><div class="kv"><span>Country</span><b>${(e.iso3 || []).map(x => `<a href="#/c/${esc(x)}">${esc(cname(x))}</a>`).join(", ")}</b><span>Assigned from</span><b>${esc(CFROM[e.country_from] || e.country_from || "not recorded")}</b>
-  <span>Places</span><b>${(e.places || []).map((p, i) => PL[p] ? `<a href="${placeHref(p, c3)}">${esc(PL[p].name)}</a>` : esc((e.place_names || [])[i] || p)).join(", ") || "country level only"}</b><span>Place assigned from</span><b>${esc(e.place_from || "not recorded")}</b></div>
-  <h3>Classification</h3><div class="kv"><span>Indicator</span><b>${esc(COMP[e.type] || TYPE[e.type] || e.type)}</b><span>Decided by</span><b>${esc(BASIS[e.basis] || e.basis || "not recorded")}</b><span>Severity (1–3)</span><b>${e.sev}</b>${(e.tags || []).length ? `<span>Descriptive tags</span><b>${e.tags.map(esc).join(", ")}</b>` : ""}</div>
-  <h3>Contribution to the score</h3>${sco.counts === undefined ? `<p class="meta">Not recorded for this event.</p>` : sco.counts ? `<div class="kv"><span>Counts toward</span><b>${esc(cname(c3))}, ${esc(COMP[e.type])}</b><span>Weight</span><b>${sco.severity} severity × ${sco.corroboration_factor} corroboration × ${sco.recency_factor} recency = ${sco.weight}</b>${share != null ? `<span>Approximate share of this indicator's event points</span><b>${share} of ${ind.event_points} points</b>` : ""}</div><div class="meta">The share is a proportional attribution of a capped, non-linear adjustment: an approximation for explanation, not an exact marginal effect. Recency halves the weight every ${(c && c.explain && c.explain.recency && c.explain.recency.half_life_days) || 10} days.</div>` : `<p>Does not count toward any score: ${esc(sco.reason || "")}.</p>`}
-  <div class="note">Classified and placed automatically; no person has reviewed this event. Disputes, corrections and retractions are not detected automatically. ${corrLink()}. Methodology ${esc(e.methodology_version || (c && c.explain && c.explain.methodology_version) || "")}.</div>
-  <p class="noprint"><button type="button" class="share" style="position:static" id="evdl">Download (JSON)</button> <button type="button" class="share" style="position:static" id="evpr">Print</button></p>
-  ${citeHtml(e.title, perm, "ev-" + e.id)}`;
-  $("#panel").innerHTML = h;
-  $("#evdl").onclick = () => dlJson({ ...e, permanent_url: perm, retrieved: new Date().toISOString(), release: REL.cur && REL.cur.release_id }, `wwam-event-${e.id}.json`);
-  $("#evpr").onclick = () => window.print();
-}
-async function brPage() {
-  const want = BRD; let b = null;
-  if (!want) { b = D.brief || BR || (BR = await j("data/briefing.json" + rq()).catch(() => null)) }
-  else { const f = await j(`data/archive/briefings/${want.slice(0, 7)}.json` + rq()).catch(() => null); b = f && f.days && f.days[want] }
-  const cur = (b && b.date) || want || (D.brief && D.brief.date);
-  if (cur) { const f = await j(`data/archive/briefings/${cur.slice(0, 7)}.json` + rq()).catch(() => null), ds = f ? Object.keys(f.days).sort().reverse() : [];
-    $("#brnav").innerHTML = ds.length ? `<span class="meta">Briefings this month:</span> ${ds.slice(0, 31).map(d => `<a class="tag" style="color:inherit;text-decoration:none;${d === cur ? "outline:2px solid var(--acc)" : ""}" ${d === cur ? 'aria-current="page"' : ""} href="#/briefing/${d}">${esc(d.slice(5))}</a>`).join(" ")}` : "" }
-  if (!b) { $("#brbody").innerHTML = `<p class="meta">${want ? "No briefing was published for " + esc(want) + "." : "No briefing published yet."}</p>`; return }
-  const ev = x => `<div class="ev"><span class="tag">${esc(TYPE[x.type] || x.type)}</span> <span class="src">${esc((x.iso3 || []).map(cname).join(", "))} · ${esc(x.source)}${x.n_src > 1 ? " · " + x.n_src + " outlets" : ""} · <span class="evs">${esc(EVS[x.evidence] || x.evidence || "")}</span> · <a class="up" href="#/ev/${esc(x.id)}">evidence</a></span><br><span class="hl"><a href="${safe(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></span></div>`;
-  const nice = new Date(b.date + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  $("#brbody").innerHTML = `<h3>${esc(nice)}</h3><p class="meta">Generated ${esc(b.generated.replace("T", " ").slice(0, 16))} UTC · release <code>${esc(b.release_id)}</code> · methodology ${esc(b.methodology_version)} · observations since ${esc((b.observation && b.observation.first_day) || "n/a")}</p>
-  <ul>${b.summary.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-  <h3>New developments, last 24 hours</h3>${b.developments.length ? b.developments.map(ev).join("") : `<p class="meta">None recorded.</p>`}
-  <h3>Score changes since the previous day</h3>${b.score_changes.length ? `<div style="overflow-x:auto"><table><caption class="sr">Score changes</caption><tr><th scope="col">Country</th><th scope="col">Change</th><th scope="col">Recorded reasons</th></tr>${b.score_changes.map(x => `<tr><th scope="row"><a href="#/c/${esc(x.iso3)}">${esc(x.name)}</a></th><td>${x.from} → ${x.to} (${sign(x.change)})</td><td class="meta">${x.reasons.map(esc).join(" ")}</td></tr>`).join("")}</table></div>` : `<p class="meta">${esc(b.comparison_note || "No country moved by 2 points or more.")}</p>`}
-  <h3>Democratic recovery</h3>${b.recovery.length ? b.recovery.map(ev).join("") : `<p class="meta">None recorded.</p>`}
-  <h3>Legislation</h3>${b.legislation.length ? b.legislation.map(x => `<div class="ev"><span class="tag">${esc(x.number || "")}</span> <span class="src">${esc(x.status || x.stage || "")} · ${esc(x.latest || "")}</span><br><a href="${safe(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></div>`).join("") : `<p class="meta">No new steps in monitored legislatures (pilot: Canada's federal Parliament).</p>`}
-  ${b.corrections.length ? `<h3>Corrections, last 7 days</h3>${b.corrections.map(x => `<p>${esc(x.date || "")}: ${esc(x.summary || x.what || "")}</p>`).join("")}` : ""}
-  <h3>Reporting gaps</h3>${b.reporting_gaps.length ? `<p class="meta">High structural risk but little reporting reaches WWAM. Few reports are not evidence that nothing is happening.</p>${b.reporting_gaps.map(x => `<a class="wl" href="#/c/${esc(x.iso3)}"><span><b>${esc(x.name)}</b><br><span class="meta">reporting coverage: ${esc(x.coverage)}</span></span>${num(x.score)}</a>`).join("")}` : `<p class="meta">None flagged.</p>`}
-  <p class="meta">${esc(b.note)}</p><p class="noprint"><button type="button" class="share" style="position:static" id="brdl">Download (JSON)</button> <button type="button" class="share" style="position:static" id="brpr">Print</button></p>${citeHtml("Daily briefing, " + b.date, location.href.split("#")[0] + "#/briefing/" + b.date, "brief-" + b.date)}`;
-  $("#brdl").onclick = () => dlJson(b, `wwam-briefing-${b.date}.json`); $("#brpr").onclick = () => window.print();
-}
-const noHist = () => { try { return localStorage.getItem("wwam.nohist") === "1" } catch (e) { return true } };
-const VISIT = (() => { try { return noHist() ? null : JSON.parse(localStorage.getItem("wwam.visit") || "null") } catch (e) { return null } })();
-function saveVisit(force) {
-  if ((VISIT_SAVED && !force) || noHist() || !Object.keys(D.c || {}).length) return;
-  try { localStorage.setItem("wwam.visit", JSON.stringify({ at: Math.floor(Date.now() / 1000), rel: REL.cur && REL.cur.release_id, s: Object.fromEntries(Object.entries(D.c).map(([k, v]) => [k, v.score])) })); VISIT_SAVED = true } catch (e) { }
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveVisit(true) });
-function sinceHtml() {
-  if (!VISIT || !VISIT.s || !VISIT.at || SINCE_OK || noHist()) return "";
-  const when = new Date(VISIT.at * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), watch = new Set(PREF.watch || []);
-  const moved = Object.entries(D.c).filter(([id]) => VISIT.s[id] != null).map(([id, c]) => [id, c.score - VISIT.s[id]]).filter(([, d]) => Math.abs(d) >= 1)
-    .sort((a, b) => (watch.has(b[0]) - watch.has(a[0])) || Math.abs(b[1]) - Math.abs(a[1]));
-  const nev = (D.ev || []).filter(e => e.ts > VISIT.at), cor = nev.filter(e => e.evidence === "corroborated").length, rec = nev.filter(e => e.recovery).length;
-  const ncorr = ((D.corr && D.corr.corrections) || []).filter(x => (x.date || "") > new Date(VISIT.at * 1000).toISOString().slice(0, 10)).length;
-  const head = `<h3>Since your last visit <span class="meta">(${esc(when)}; remembered only in this browser)</span></h3>`;
-  if (!moved.length && !nev.length && !ncorr) return head + `<p class="meta">Nothing new yet.</p>`;
-  return head + `<p>${nev.length} new ${nev.length === 1 ? "story" : "stories"} (${cor} independently corroborated${rec ? ", " + rec + " recovery" : ""})${ncorr ? ", " + ncorr + " correction" + (ncorr > 1 ? "s" : "") : ""}; ${moved.length} ${moved.length === 1 ? "country" : "countries"} changed score.</p>
-  ${moved.slice(0, 6).map(([id, d]) => `<a class="wl" href="#/c/${esc(id)}"><span><b>${esc(cname(id))}</b>${watch.has(id) ? " ★" : ""}<br><span class="meta">${VISIT.s[id]} → ${D.c[id].score} (${sign(d)})</span></span>${num(D.c[id].score)}</a>`).join("")}
-  <p class="meta">A change can also come from a methodology change; each country's Explain tab says which. <button type="button" class="share" style="position:static" id="sinceok">Mark as read</button></p>`;
-}
-function localHtml() {
-  return `<h3>Stored in your browser</h3><p class="meta">Your watchlist, view settings and, if enabled, a snapshot of scores from your last visit are stored only in this browser. Nothing is sent anywhere; there are no accounts or trackers.</p>
-  <p><label><input type="checkbox" id="histon" ${noHist() ? "" : "checked"}> Remember what I have seen (for “Since your last visit”)</label></p>
-  <p class="noprint"><button type="button" class="share" style="position:static" id="lexp">Export my settings (JSON)</button> <label class="share" style="position:static;display:inline-block;cursor:pointer">Import settings <input type="file" id="limp" accept="application/json" class="sr"></label> <button type="button" class="share" style="position:static" id="lclr">Clear everything stored by this site</button> <span id="lmsg" class="meta"></span></p>`;
-}
-function localWire() {
-  const m = t => { $("#lmsg").textContent = t };
-  $("#histon").onchange = e => { try { if (e.target.checked) localStorage.removeItem("wwam.nohist"); else { localStorage.setItem("wwam.nohist", "1"); localStorage.removeItem("wwam.visit") } m(e.target.checked ? "Visit history on." : "Visit history off and deleted.") } catch (x) { m("Browser storage is unavailable.") } };
-  $("#lexp").onclick = () => dlJson({ wwam_settings: 1, prefs: PREF, exported: new Date().toISOString() }, "wwam-settings.json");
-  $("#limp").onchange = async e => { try { const o = JSON.parse(await e.target.files[0].text()), p = o && o.prefs;
-    if (!p || typeof p !== "object") throw 0;
-    const w = Array.isArray(p.watch) ? p.watch.filter(x => typeof x === "string" && /^[A-Z]{3}$/.test(x)).slice(0, 30) : [];
-    PREF.watch = w; if (["globe", "flat", "table"].includes(p.mode)) PREF.mode = p.mode; if (typeof p.overlay === "string" && OVL[p.overlay]) PREF.overlay = p.overlay; if (typeof p.light === "boolean") PREF.light = p.light;
-    savePref(); m(`Imported: ${w.length} watched countries.`) } catch (x) { m("That file is not a WWAM settings export.") } };
-  $("#lclr").onclick = () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith("wwam.")) localStorage.removeItem(k) } catch (x) { } PREF.watch = []; m("Cleared. Reload to start fresh.") };
 }
 
 /* ---------- corrections ---------- */

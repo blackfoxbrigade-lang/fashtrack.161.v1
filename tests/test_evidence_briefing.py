@@ -85,6 +85,15 @@ class BriefingTest(unittest.TestCase):
         self.assertTrue(b["summary"][0].startswith("2 new developments"))
         self.assertEqual(b, self.build())                                            # same inputs, same briefing
 
+    def test_weekly_summary(self):
+        sc = {"TUN": {"score": 64, "changes": {"7d": 3}, "history_days": 9}, "PRK": {"score": 90, "changes": {"7d": None}, "history_days": 9}}
+        w = briefing.weekly(sc, self.events + [{**ev(200), "n_src": 1, "evidence": "single_report"}], NOW)
+        self.assertEqual((w["developments"], w["corroborated"], w["recovery"]), (3, 1, 1))     # e1, e2, e40 (e200 is 8 days old)
+        self.assertEqual(w["top_developments"][0]["id"], "e2")
+        self.assertEqual(w["score_changes_7d"], [{"iso3": "TUN", "name": "Tunisia", "change": 3}])
+        self.assertIsNone(w["score_note"])
+        self.assertIsNotNone(briefing.weekly({"TUN": {"score": 1, "changes": {}, "history_days": 2}}, [], NOW)["score_note"])
+
     def test_no_comparison_across_methodology_change(self):
         b = self.build(fp="other")
         self.assertEqual(b["score_changes"], [])

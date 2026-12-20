@@ -75,6 +75,29 @@ def build(today, generated, release_id, scores, events, prev_snap, versions, now
             "note": "Generated automatically from structured records; no sentence is written by a model. Headlines link to their publishers."}
 
 
+def weekly(scores, events, now, n_days=7):
+    """Seven-day summary from the published events (all events first reported in the window, not only the briefing's
+    top items) and the comparable 7-day score changes. Deterministic counts and lists only."""
+    wk = [e for e in events if e["ts"] >= now - n_days * DAY]
+    ind = [e for e in wk if e["type"] in IND and not e.get("recovery")]
+    by_i, by_c = {}, {}
+    for e in ind:
+        by_i[e["type"]] = by_i.get(e["type"], 0) + 1
+        for c in e["iso3"]:
+            by_c[c] = by_c.get(c, 0) + 1
+    top = sorted(ind, key=lambda e: (e.get("evidence") != "corroborated", -e["sev"] * e.get("n_src", 1), -e["ts"]))[:10]
+    movers = sorted(([c, s["changes"]["7d"]] for c, s in scores.items() if (s.get("changes") or {}).get("7d") not in (None, 0)), key=lambda x: -abs(x[1]))[:10]
+    days_hist = max((s.get("history_days") or 0) for s in scores.values()) if scores else 0
+    return {"days": n_days, "developments": len(ind), "corroborated": sum(1 for e in ind if e.get("evidence") == "corroborated"),
+            "recovery": sum(1 for e in wk if e.get("recovery")), "countries": len(by_c),
+            "by_indicator": {LABEL[k]: v for k, v in sorted(by_i.items(), key=lambda x: -x[1])},
+            "most_reported_countries": [{"iso3": c, "name": NAMES.get(c, c), "developments": n} for c, n in sorted(by_c.items(), key=lambda x: -x[1])[:10]],
+            "top_developments": [_ev(e) for e in top],
+            "score_changes_7d": [{"iso3": c, "name": NAMES.get(c, c), "change": v} for c, v in movers],
+            "score_note": None if days_hist >= 7 else "Seven-day score changes appear once seven days of comparable daily observations exist.",
+            "caution": "More reports can mean more coverage rather than more events; see each country's reporting coverage."}
+
+
 def save(d, brief):
     os.makedirs(d, exist_ok=True)
     mo = brief["date"][:7]
