@@ -436,7 +436,8 @@ def run(args):
     elif lg_cfg.get("enabled") and net and retry and now - lg.get("retried", 0) >= 3600:
         lg = {**legislation.collect(lg_cfg, lg, None, only=retry), "fetched": lg.get("fetched", now), "retried": now}   # timeouts: retry hourly
         save_json(lg_path, lg)
-        log(f"legislation: {sum(j['bills'] for j in lg['jurisdictions'])} tracked bills from {len(lg['jurisdictions'])} jurisdiction(s)")
+    if lg:
+        log("legislation: " + ", ".join(f"{j['id']} {j['bills']}{'' if j.get('ok', True) else ' (stale: ' + j.get('error', '')[:40] + ')'}" for j in lg["jurisdictions"]))
     if lg:
         internal = ("events_raw", "detail_fetched", "detail", "source_id", "hidden")
         pub_bills = [{k: v for k, v in b.items() if k not in internal} for b in lg.get("bills", []) if not b.get("hidden")]
