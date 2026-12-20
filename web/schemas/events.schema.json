@@ -1,0 +1,113 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/events.schema.json",
+ "title": "WWAM events list (data/events.json)",
+ "description": "Lean list loaded by the app; full records in data/archive/events/.",
+ "type": "object",
+ "properties": {
+  "generated": {
+   "type": "string"
+  },
+  "detail": {
+   "type": "string"
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ts": {
+      "type": "integer"
+     },
+     "iso3": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Z]{3}$"
+      }
+     },
+     "places": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "type": {
+      "enum": [
+       "violence",
+       "press",
+       "courts",
+       "elections",
+       "minorities",
+       "context"
+      ]
+     },
+     "sev": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+     },
+     "title": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string",
+      "format": "uri"
+     },
+     "source": {
+      "type": "string"
+     },
+     "n_src": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "evidence": {
+      "enum": [
+       "corroborated",
+       "syndicated_only",
+       "single_report"
+      ]
+     },
+     "ideo": {
+      "type": "array"
+     },
+     "tags": {
+      "type": "array"
+     },
+     "recovery": {
+      "enum": [
+       "implemented",
+       "announced"
+      ]
+     },
+     "lang": {
+      "type": "string"
+     },
+     "n_followups": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "ts",
+     "iso3",
+     "type",
+     "sev",
+     "title",
+     "url",
+     "source",
+     "n_src"
+    ],
+    "additionalProperties": true
+   }
+  }
+ },
+ "required": [
+  "generated",
+  "events"
+ ],
+ "additionalProperties": true
+}

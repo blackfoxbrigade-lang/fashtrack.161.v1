@@ -1,0 +1,57 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/briefing.schema.json",
+ "title": "WWAM daily briefing (data/briefing.json)",
+ "type": "object",
+ "properties": {
+  "date": {
+   "type": "string",
+   "format": "date"
+  },
+  "generated": {
+   "type": "string"
+  },
+  "release_id": {
+   "type": "string"
+  },
+  "summary": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "developments": {
+   "type": "array"
+  },
+  "score_changes": {
+   "type": "array"
+  },
+  "recovery": {
+   "type": "array"
+  },
+  "legislation": {
+   "type": "array"
+  },
+  "corrections": {
+   "type": "array"
+  },
+  "reporting_gaps": {
+   "type": "array"
+  },
+  "sources": {
+   "type": "object"
+  },
+  "week": {
+   "type": "object"
+  }
+ },
+ "required": [
+  "date",
+  "generated",
+  "release_id",
+  "summary",
+  "developments",
+  "score_changes"
+ ],
+ "additionalProperties": true
+}

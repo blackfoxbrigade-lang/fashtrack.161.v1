@@ -57,6 +57,8 @@ jobs:
       - run: pip install -r requirements.txt
       - run: npm install --no-save playwright axe-core && npx playwright install --with-deps chromium
       - run: python scripts/make_fixture_site.py /tmp/site
+      - name: Public datasets match their published JSON schemas
+        run: pip install "jsonschema>=4.20,<5" && python scripts/validate_schemas.py /tmp/site
       - run: mkdir -p /tmp/shots && node tests/e2e/run.js /tmp/site /tmp/shots
       - run: node tests/e2e/resilience.js /tmp/site /tmp/shots
       - run: node tests/e2e/a11y.js /tmp/site

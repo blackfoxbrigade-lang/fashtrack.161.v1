@@ -5,3 +5,4 @@ scikit-learn>=1.4,<2
 numpy>=2.4.6,<3
 shapely>=2,<3
 pycountry>=23
+jsonschema>=4.20,<5

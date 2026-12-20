@@ -1,0 +1,75 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/release.schema.json",
+ "title": "WWAM release manifest (data/release.json)",
+ "type": "object",
+ "properties": {
+  "release_id": {
+   "type": "string"
+  },
+  "generated": {
+   "type": "string"
+  },
+  "schema_version": {
+   "type": [
+    "integer",
+    "string"
+   ]
+  },
+  "methodology_version": {
+   "type": "string"
+  },
+  "methodology_fingerprint": {
+   "type": "string"
+  },
+  "language_eligibility_version": {
+   "type": "string"
+  },
+  "geography_version": {
+   "type": "string"
+  },
+  "structural_baseline_version": {
+   "type": "string"
+  },
+  "classifier_version": {
+   "type": "string"
+  },
+  "source_config_version": {
+   "type": "string"
+  },
+  "datasets": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "bytes": {
+      "type": "integer"
+     },
+     "required": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sha256",
+     "bytes",
+     "required"
+    ],
+    "additionalProperties": true
+   }
+  },
+  "validation": {
+   "type": "object"
+  }
+ },
+ "required": [
+  "release_id",
+  "generated",
+  "methodology_version",
+  "datasets"
+ ],
+ "additionalProperties": true
+}

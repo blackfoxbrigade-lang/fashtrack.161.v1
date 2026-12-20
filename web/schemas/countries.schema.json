@@ -1,0 +1,183 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/countries.schema.json",
+ "title": "WWAM country scores (data/countries.json)",
+ "type": "object",
+ "properties": {
+  "generated": {
+   "type": "string"
+  },
+  "countries": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Z]{3}$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "baseline": {
+      "type": "number"
+     },
+     "adjustment": {
+      "type": "number"
+     },
+     "components": {
+      "type": "object",
+      "properties": {
+       "violence": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "press": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "courts": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "elections": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "minorities": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       }
+      },
+      "required": [
+       "violence",
+       "press",
+       "courts",
+       "elections",
+       "minorities"
+      ],
+      "additionalProperties": true
+     },
+     "has_baseline": {
+      "type": "boolean"
+     },
+     "events30": {
+      "type": "integer"
+     },
+     "sources30": {
+      "type": "integer"
+     },
+     "confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "deprecated": true
+     },
+     "trend": {
+      "type": "array",
+      "items": {
+       "type": [
+        "integer",
+        "number",
+        "null"
+       ]
+      }
+     },
+     "changes": {
+      "type": "object"
+     },
+     "change_unavailable": {
+      "type": "object"
+     },
+     "change_basis": {
+      "type": "object"
+     },
+     "explain": {
+      "type": "object",
+      "properties": {
+       "methodology_version": {
+        "type": "string"
+       },
+       "indicators": {
+        "type": "object"
+       },
+       "limits": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "dimensions": {
+        "type": "object",
+        "properties": {
+         "baseline_quality": {
+          "type": "string"
+         },
+         "reporting_coverage": {
+          "type": "string"
+         },
+         "source_diversity": {
+          "type": "string"
+         },
+         "classification_basis": {
+          "type": "string"
+         },
+         "geographic_basis": {
+          "type": "string"
+         },
+         "historical_completeness": {
+          "type": "string"
+         },
+         "corroboration": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "baseline_quality",
+         "reporting_coverage",
+         "source_diversity",
+         "classification_basis",
+         "geographic_basis",
+         "historical_completeness",
+         "corroboration"
+        ],
+        "additionalProperties": true
+       }
+      },
+      "required": [
+       "methodology_version",
+       "indicators"
+      ],
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "name",
+     "score",
+     "baseline",
+     "adjustment",
+     "components",
+     "has_baseline",
+     "explain"
+    ],
+    "additionalProperties": true
+   }
+  }
+ },
+ "required": [
+  "generated",
+  "countries"
+ ],
+ "additionalProperties": true
+}

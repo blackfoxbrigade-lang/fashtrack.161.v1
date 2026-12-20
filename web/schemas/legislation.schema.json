@@ -1,0 +1,97 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/legislation.schema.json",
+ "title": "WWAM legislation monitor (data/legislation.json)",
+ "type": "object",
+ "properties": {
+  "generated": {
+   "type": "string"
+  },
+  "jurisdictions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "bills": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "ok",
+     "bills"
+    ],
+    "additionalProperties": true
+   }
+  },
+  "bills": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "jurisdiction": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "number": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "stage": {
+      "enum": [
+       "introduced",
+       "second_reading",
+       "committee",
+       "third_reading",
+       "passed",
+       "enacted",
+       "defeated",
+       "not_proceeded"
+      ]
+     },
+     "categories": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "dates": {
+      "type": "object"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jurisdiction",
+     "id",
+     "number",
+     "title",
+     "stage",
+     "categories",
+     "url"
+    ],
+    "additionalProperties": true
+   }
+  }
+ },
+ "required": [
+  "jurisdictions",
+  "bills"
+ ],
+ "additionalProperties": true
+}

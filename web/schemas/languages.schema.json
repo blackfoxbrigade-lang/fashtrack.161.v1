@@ -1,0 +1,55 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/languages.schema.json",
+ "title": "WWAM language eligibility (data/languages.json)",
+ "type": "object",
+ "properties": {
+  "generated": {
+   "type": "string"
+  },
+  "scored": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "contains": {
+    "const": "en"
+   }
+  },
+  "gate": {
+   "type": "object"
+  },
+  "states": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "enum": [
+       "collecting",
+       "under_evaluation",
+       "eligible",
+       "active",
+       "degraded",
+       "suspended",
+       "recovering"
+      ]
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "additionalProperties": true
+   }
+  },
+  "transitions": {
+   "type": "array"
+  }
+ },
+ "required": [
+  "generated",
+  "scored",
+  "gate"
+ ],
+ "additionalProperties": true
+}

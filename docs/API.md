@@ -8,6 +8,13 @@ Everything the site shows is published as static files, refreshed every hour. Ba
 - Headlines and links only: every story links to its original publisher. ACLED data is used in scores but never republished.
 - Schemas are stable within major version `meta.json → version`; fields may be added, not removed or renamed.
 
+## Schemas
+
+Machine-readable JSON Schemas (draft 2020-12) for the main datasets are published with the site at
+`schemas/<name>.schema.json` (events, countries, places, release, briefing, legislation, languages) and checked
+against every test build in CI (`scripts/validate_schemas.py`). Fields not listed in a schema may be added in later
+releases; removing or renaming a listed field is a breaking change recorded in the changelog.
+
 ## Files
 
 | Path | Content |

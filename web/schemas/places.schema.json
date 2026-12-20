@@ -1,0 +1,64 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/schemas/places.schema.json",
+ "title": "WWAM provinces and cities (data/places.json)",
+ "type": "object",
+ "properties": {
+  "generated": {
+   "type": "string"
+  },
+  "places": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "iso3": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     },
+     "pressure": {
+      "type": "number"
+     },
+     "events": {
+      "type": "integer"
+     },
+     "sources": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "iso3",
+     "lat",
+     "lng",
+     "pressure",
+     "events",
+     "sources"
+    ],
+    "additionalProperties": true
+   }
+  }
+ },
+ "required": [
+  "generated",
+  "places"
+ ],
+ "additionalProperties": true
+}
