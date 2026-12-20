@@ -32,19 +32,40 @@ def get(url):
         return r.read()
 
 
+DIRS = {"east": "oriental", "west": "occidental", "north": "nord", "south": "sud", "upper": "haut", "lower": "bas"}
+
+
+def variants(name):
+    """The name, and the name with English compass words in French order (East Kasai -> Kasai Oriental)."""
+    n = norm(name)
+    words = re.findall(r"[a-z]+", "".join(c for c in unicodedata.normalize("NFKD", name or "") if not unicodedata.combining(c)).lower())
+    fr = [DIRS[w] for w in words if w in DIRS]
+    rest = [w for w in words if w not in DIRS and w not in ("county", "district", "province", "region", "state")]
+    return {n, "".join(rest + fr), "".join(fr + rest)} - {""}
+
+
 def match(gaz_prov, shapes):
-    """gazetteer id -> shape index, by normalised name, then by containment of the gazetteer point."""
-    by_name = {norm(s["properties"].get("shapeName")): i for i, s in enumerate(shapes)}
-    out = {}
-    for pid, p in gaz_prov.items():
-        n = norm(p["n"])
-        i = by_name.get(n) or next((j for k, j in by_name.items() if k and n and (k in n or n in k)), None)
-        if i is None and p.get("lat") is not None:
+    """gazetteer id -> shape index: exact names first (with English/French compass variants), then partial names,
+    then the shape that contains the province's gazetteer point. Each shape is used once."""
+    names = {i: norm(s["properties"].get("shapeName")) for i, s in enumerate(shapes)}
+    out, used = {}, set()
+    for pid, p in gaz_prov.items():                                     # pass 1: exact
+        i = next((i for i, n in names.items() if n in variants(p["n"]) and i not in used), None)
+        if i is not None:
+            out[pid] = i
+            used.add(i)
+    for pid, p in gaz_prov.items():                                     # pass 2: partial
+        if pid in out:
+            continue
+        v = variants(p["n"])
+        i = next((i for i, n in names.items() if i not in used and n and any(n in x or x in n for x in v)), None)
+        if i is None and p.get("lat") is not None:                      # pass 3: containment
             from shapely.geometry import Point, shape
             pt = Point(p["lng"], p["lat"])
-            i = next((j for j, s in enumerate(shapes) if shape(s["geometry"]).contains(pt)), None)
-        if i is not None and i not in out.values():
+            i = next((j for j, s in enumerate(shapes) if j not in used and shape(s["geometry"]).contains(pt)), None)
+        if i is not None:
             out[pid] = i
+            used.add(i)
     return out
 
 

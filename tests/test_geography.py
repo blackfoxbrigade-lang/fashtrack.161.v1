@@ -76,4 +76,8 @@ class BoundaryOverrideTest(unittest.TestCase):
                 "a:KEN.14": {"n": "Marakwet District", "lat": 0.5, "lng": 35.5}}
         self.assertEqual(ob.match(prov, shapes), {"a:KEN.05": 0, "a:KEN.38": 1, "a:KEN.14": 2})   # the last one by name part, else by point
         self.assertEqual(ob.norm("Tharaka - Nithi County"), "tharakanithi")
+        cd = [{"properties": {"shapeName": "Kasaï"}, "geometry": sq(21, -5)}, {"properties": {"shapeName": "Kasaï-Central"}, "geometry": sq(22, -6)},
+              {"properties": {"shapeName": "Kasaï-Oriental"}, "geometry": sq(23, -6)}]
+        prov2 = {"a:COD.01": {"n": "Kasai"}, "a:COD.23": {"n": "Kasai-Central"}, "a:COD.04": {"n": "East Kasai"}}
+        self.assertEqual(ob.match(prov2, cd), {"a:COD.01": 0, "a:COD.23": 1, "a:COD.04": 2})      # exact names before partial ones
 
