@@ -136,7 +136,7 @@ country score), `events`, `sources`, `by_type`, `watch`.
 ## `data/legislation.json`
 
 Tracked bills (descriptive, never scored). `jurisdictions`: one entry per legislature with `source`, `source_url`,
-`ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-QC`, `CA-AB`, `CA-BC`), `id`, `number`, `session`, `title`, `stage`
+`ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-QC`, `CA-BC`, `CA-AB`, `CA-SK`, `CA-MB`), `id`, `number`, `session`, `title`, `stage`
 (`introduced`, `second_reading`, `committee`, `third_reading`, `passed`, `enacted`, `defeated`, `not_proceeded`),
 `status` (the official wording), `categories` (subjects from the title; `expedited_procedure` for Ontario bills with
 time allocation or closure in the procedural record; `fast_passage` for bills with 3 days or fewer from first reading

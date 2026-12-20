@@ -1,0 +1,24 @@
+name: boundary-overrides
+# Replaces out-of-date province shapes (Natural Earth) with current ones from geoBoundaries for the listed countries:
+# Kenya (47 counties since 2013) and the DR Congo (26 provinces since 2015). Run by hand; build-geo runs it too.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: {group: geo, cancel-in-progress: false}
+jobs:
+  override:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: "24"}
+      - run: pip install shapely && npm install -g mapshaper
+      - run: python scripts/override_boundaries.py web/geo/adm1 geo/gazetteer.json KEN COD
+      - name: Commit
+        run: |
+          git config user.name wwam-bot && git config user.email wwam-bot@users.noreply.github.com
+          git add web/geo/adm1 && (git diff --cached --quiet || (git commit -qm "Province boundaries: current shapes for Kenya and the DR Congo (geoBoundaries)" && git pull -q --rebase origin main && git push -q origin HEAD:main))

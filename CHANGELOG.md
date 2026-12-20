@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.9.0 — 20 Dec 2026
+
+* **Manitoba and Saskatchewan legislatures** (sixth and seventh): both publish bill status only as PDF tables, now
+  read by word position with a small PDF library (`pdfplumber`, MIT, pure Python; if it is missing those two keep
+  their previous records). Columns are located from each page's header row; page footers, section headings and
+  formal bills are handled; bilingual Manitoba titles are cut to the English part. Saskatchewan's PDF changes name
+  with each update, so the current link is found on the bills page every time; its coming-into-force codes (assent,
+  Order in Council, specific date or event) are spelled out. Manitoba's copyright statement permits non-commercial,
+  unaltered, acknowledged reuse; Saskatchewan publishes no reuse terms that WWAM could find, so only factual metadata
+  is used, with credit. Tests use extracted word positions rather than copies of the PDFs.
+* **Out-of-date province boundaries fixed** (directive 10.3, known limitation L8): an audit of boundary files
+  against the gazetteer found two countries whose Natural Earth provinces are obsolete: Kenya (8 provinces abolished
+  in 2013; 47 counties now) and the DR Congo (11 provinces; 26 since 2015). A new workflow replaces them with current
+  geoBoundaries shapes, matched to the gazetteer's provinces by name and then by location, only when the licence is
+  clearly open and at least 90 % of provinces match. The other mismatches found (Malta, Hong Kong, Singapore,
+  Kuwait) are small territories where the difference is one of granularity, not an outdated map.
+
 ## 1.8.1 — 20 Dec 2026
 
 * **Quebec stage dates**: each bill's stages page is read (at most once a day, never again once assented) for the

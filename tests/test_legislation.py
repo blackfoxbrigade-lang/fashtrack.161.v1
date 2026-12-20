@@ -234,3 +234,36 @@ class QuebecTest(unittest.TestCase):
         with mock.patch.object(L, "http_get", return_value="<html>maintenance</html>"), self.assertRaises(ValueError):
             L.quebec({})
 
+
+def _words(name):
+    with open(os.path.join(os.path.dirname(__file__), "fixtures", name), encoding="utf-8") as f:
+        return json.load(f)["pages"]
+
+
+class PrairiesTest(unittest.TestCase):
+    def test_manitoba_status_pdf_columns(self):
+        with mock.patch.object(L, "http_get", return_value=b"%PDF"), mock.patch.object(L, "_pdf_words", return_value=_words("mb_status_words.json")), \
+                mock.patch.object(L, "categories", lambda t: ["x"]):
+            out = {b["number"]: b for b in L.manitoba({})}
+        b2 = out["Bill 2"]
+        self.assertEqual(b2["session"], "43-4")
+        self.assertEqual(b2["title"], "The Livestock and Livestock Products Amendment Act")              # English part of a bilingual title
+        self.assertEqual([(e["stage"], e["date"]) for e in b2["events"]], [("First reading", "2026-11-19"), ("Second reading", "2026-11-26"), ("Committee", "2026-12-03")])
+        self.assertEqual((b2["stage"], b2["events"][2]["committee"], b2["sponsor"]), ("committee", "Agriculture and Food", "Hon. Mr. KOSTYSHYN"))
+        self.assertNotIn("Bill 1", out)                                                                   # formal bill (oaths), not printed
+        self.assertEqual((b2["type"], out["Bill 200"]["type"]), ("Government Bills", "Private Members' Public Bills"))
+        self.assertNotIn("in_force", out["Bill 200"])                                                     # the page footer is not data
+
+    def test_saskatchewan_progress_pdf_columns(self):
+        page = '<p>Current Bills before the Assembly: <a href="/media/abc123/progress-of-bills.pdf">Progress of Bills</a></p>'
+        with mock.patch.object(L, "http_get", side_effect=lambda url, **k: b"%PDF" if url.endswith(".pdf") else page), \
+                mock.patch.object(L, "_pdf_words", return_value=_words("sk_progress_words.json")), mock.patch.object(L, "categories", lambda t: ["x"]):
+            out = {b["number"]: b for b in L.saskatchewan({})}
+        b62 = out["Bill 62"]
+        self.assertEqual((b62["session"], b62["title"], b62["sponsor"]), ("30-3", "The Statute Law Amendment Act, 2026", "McLeod, Tim"))
+        self.assertEqual((b62["stage"], b62["dates"]["introduced"], b62["dates"]["royal_assent"], b62["days_to_assent"]), ("enacted", "2026-10-29", "2026-12-09", 41))
+        self.assertEqual(b62["in_force"], "comes into force on assent and on a specific event (A-SE)")
+        self.assertEqual(b62["url"], "https://www.legassembly.sk.ca/media/abc123/progress-of-bills.pdf")   # the current file is found from the bills page
+        self.assertEqual(out["Bill 640"]["type"], "Private Members' Public Bills")
+        self.assertEqual(out["Bill 640"]["sponsor"].split(",")[0], "Conway")
+

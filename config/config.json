@@ -1280,9 +1280,11 @@
     "jurisdictions": [
       "CA-federal",
       "CA-ON",
+      "CA-QC",
       "CA-AB",
       "CA-BC",
-      "CA-QC"
+      "CA-MB",
+      "CA-SK"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1301,6 +1303,12 @@
     },
     "CA-QC": {
       "url": "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/projets-loi-44-1.html"
+    },
+    "CA-MB": {
+      "url": "https://www.gov.mb.ca/legislature/business/billstatus.pdf"
+    },
+    "CA-SK": {
+      "url": "https://www.legassembly.sk.ca/legislative-business/bills/"
     }
   },
   "languages": {

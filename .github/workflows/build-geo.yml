@@ -24,6 +24,7 @@ jobs:
           curl -sSfL -o /tmp/ne.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
           curl -sSfL -o /tmp/admin1.txt https://download.geonames.org/export/dump/admin1CodesASCII.txt
           python scripts/build_boundaries.py /tmp/ne.geojson web/geo/adm1 geo/gazetteer.json /tmp/admin1.txt
+          python scripts/override_boundaries.py web/geo/adm1 geo/gazetteer.json KEN COD || echo "boundary overrides skipped; Natural Earth shapes kept"
       - run: python scripts/export_places.py geo/gazetteer.json web/geo/places
       - name: Commit
         run: |

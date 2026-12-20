@@ -319,6 +319,175 @@ def fast(title, days):
     return days is not None and days <= 3 and not _SUPPLY.search(title or "")
 
 
+def _pdf_words(data):
+    """Words with positions from a PDF (optional dependency pdfplumber; without it the adapter fails and the previous
+    records are kept)."""
+    import io
+
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        return [[{**w, "page": i, "h": pg.height} for w in pg.extract_words()] + [{"text": "\f", "x0": 0, "top": 1e9, "page": i, "h": pg.height}]
+                for i, pg in enumerate(pdf.pages)]
+
+
+_DATE_TXT = re.compile(r"([A-Z][a-z]{2,8})\.? ?(\d{1,2}), ?(\d{4})")
+
+
+def _first_date(t):
+    m = _DATE_TXT.search(t or "")
+    return _date_any(f"{m.group(1)} {m.group(2)}, {m.group(3)}") if m else None
+
+
+def manitoba(cfg, cache=None):
+    """Legislative Assembly of Manitoba: the Clerk's "Status of Bills" PDF, read by word position (columns from the
+    header row on each page). Bilingual titles are cut to the English part. Use under the Assembly's copyright
+    statement (unaltered, source acknowledged, not an official publication)."""
+    url = cfg.get("url", "https://www.gov.mb.ca/legislature/business/billstatus.pdf")
+    data = http_get(url, timeout=60, retries=2, binary=True, cache=cache)
+    pages = _pdf_words(data)
+    flat = " ".join(w["text"] for w in pages[0][:200]) if pages else ""
+    sm = re.search(r"(FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH)\s+SESSION,\s+([A-Z-]+)\s+LEGISLATURE", flat)
+    ordn = {"FIRST": 1, "SECOND": 2, "THIRD": 3, "FOURTH": 4, "FIFTH": 5, "SIXTH": 6}
+    tens = {"FORTY": 40, "FIFTY": 50, "THIRTY": 30}
+    units = {"FIRST": 1, "SECOND": 2, "THIRD": 3, "FOURTH": 4, "FIFTH": 5, "SIXTH": 6, "SEVENTH": 7, "EIGHTH": 8, "NINTH": 9, "TENTH": 10}
+    sess = None
+    if sm:
+        parts = sm.group(2).split("-")
+        leg = tens.get(parts[0], 0) + (units.get(parts[1], 0) if len(parts) > 1 else 0)
+        sess = f"{leg}-{ordn[sm.group(1)]}"
+    rows, kind = [], None
+    for words in pages:
+        hx = {w["text"]: w["x0"] for w in words if w["top"] < 200}
+        if "1st" not in hx or "Royal" not in hx:
+            continue
+        cols = [("title", 85), ("sponsor", hx.get("Sponsor", 240) - 5), ("first", hx["1st"] - 5), ("second", hx.get("2nd", 360) - 5),
+                ("committee", hx.get("Committee/", 405) - 5), ("amended", hx.get("Amended", 478) - 5), ("report", hx.get("Report", 528) - 5),
+                ("third", hx.get("Concurrence", 578) - 5), ("assent", hx["Royal"] - 5), ("effect", hx.get("In", 700) - 5)]
+        head_bottom = max(w["top"] for w in words if w["text"] in ("Reading", "Assent", "Effect") and w["top"] < 200) + 4
+        foot = words[0].get("h", 1e9) - 45 if words else 1e9
+        heads = {round(w["top"]): w["text"] for w in words if w["text"] in ("GOVERNMENT", "PRIVATE") and head_bottom < w["top"] < foot}
+        cur = None
+        for w in sorted((w for w in words if head_bottom < w["top"] < foot), key=lambda w: (round(w["top"]), w["x0"])):
+            line = w["text"]
+            if round(w["top"]) in heads:                                     # centred section heading, e.g. GOVERNMENT BILLS
+                kind = {"GOVERNMENT": "Government Bills", "PRIVATE": "Private Members' Public Bills"}[heads[round(w["top"])]]
+                cur = None
+                continue
+            if w["x0"] < 85 and re.fullmatch(r"\d{1,3}", line):
+                cur = {"number": line, "type": kind, **{c: [] for c, _ in cols}}
+                rows.append(cur)
+                continue
+            if cur is None or line == "\f":
+                continue
+            col = [c for c, x in cols if w["x0"] >= x]
+            if col:
+                cur[col[-1]].append(line)
+    out = []
+    for r in rows:
+        title = " ".join(r["title"]).split("/Loi")[0].split("/ Loi")[0].strip()
+        title = re.sub(r"\s+", " ", title)
+        t = {c: " ".join(r[c]) for c in ("first", "second", "committee", "report", "third", "assent", "effect")}
+        d = {c: _first_date(v) for c, v in t.items()}
+        days = _days(d["first"], d["assent"]) if d["first"] and d["assent"] else None
+        cats = categories(title) + (["fast_passage"] if fast(title, days) else [])
+        if not cats or "FORMAL BILL" in " ".join(" ".join(v) for k, v in r.items() if isinstance(v, list)).upper():
+            continue
+        stage = "enacted" if d["assent"] else "passed" if d["third"] else "committee" if d["committee"] or d["report"] else "second_reading" if d["second"] else "introduced"
+        steps = [(k, d[c]) for k, c in (("First reading", "first"), ("Second reading", "second"), ("Committee", "committee"), ("Report stage", "report"),
+                                        ("Concurrence and third reading", "third"), ("Royal Assent", "assent")) if d[c]]
+        committee = re.sub(r"\s+", " ", _DATE_TXT.sub("", t["committee"])).strip(" ,") or "-"
+        out.append({"jurisdiction": "CA-MB", "id": f"CA-MB-{sess}-{r['number']}", "number": f"Bill {r['number']}", "session": sess, "title": title, "long_title": title,
+                    "type": r["type"], "status": steps[-1][0] if steps else None, "stage": stage, "categories": cats,
+                    "dates": {"introduced": d["first"], "passed_house": d["third"], "passed_senate": None, "royal_assent": d["assent"]},
+                    "latest": steps[-1][1] if steps else None, "sponsor": " ".join(r["sponsor"]) or None, "sponsor_role": "Member of the Legislative Assembly",
+                    "days_to_assent": days, **({"in_force": t["effect"].strip()} if t["effect"].strip() else {}),
+                    "events": [{"date": v, "stage": k, "event": k, "outcome": "", "committee": committee if k == "Committee" else "-"} for k, v in steps],
+                    "url": cfg.get("bills_url", "https://web2.gov.mb.ca/bills/sess/index.php")})
+    if not rows:
+        raise ValueError("Manitoba status PDF had no bill rows (layout changed?)")
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
+SK_CIF = {"A": "on assent", "OC": "by Order in Council", "SD": "on a specific date", "SE": "on a specific event"}
+
+
+def saskatchewan(cfg, cache=None):
+    """Legislative Assembly of Saskatchewan: the current "Progress of Bills" PDF linked from the bills page (its file
+    name changes, so the link is found each time), read by word position. The Assembly publishes no reuse terms that
+    WWAM could find; only factual bill metadata is used, with credit and links."""
+    base = "https://www.legassembly.sk.ca"
+    page = http_get(cfg.get("url", base + "/legislative-business/bills/"), timeout=60, retries=2, cache=cache)
+    page = page.decode("utf-8", "replace") if isinstance(page, bytes) else page
+    i = page.find("Current Bills before the Assembly")
+    m = re.search(r'href="([^"]+\.pdf)"[^>]*>\s*Progress of Bills', page[i:] if i >= 0 else page)
+    if not m:
+        raise ValueError("Saskatchewan progress-of-bills link not found (layout changed?)")
+    pdf_url = m.group(1) if m.group(1).startswith("http") else base + m.group(1)
+    pages = _pdf_words(http_get(pdf_url, timeout=60, retries=2, binary=True))
+    flat = " ".join(w["text"] for w in pages[0][:60]) if pages else ""
+    sm = re.search(r"(\d+)(?:st|nd|rd|th) Legislature (\d+)(?:st|nd|rd|th) Session", flat)
+    sess = f"{sm.group(1)}-{sm.group(2)}" if sm else None
+    names = ["first", "rec", "comm1", "second", "committee", "amend", "third", "assent", "cif"]
+    rows = []
+    for words in pages:
+        rec = next((w for w in words if w["text"] == "Rec."), None)
+        if not rec:
+            continue
+        hdr = sorted((w for w in words if w["text"] in ("Reading", "Rec.", "Comm.", "Date", "Assent", "Force") and abs(w["top"] - rec["top"]) < 3), key=lambda w: w["x0"])
+        if len(hdr) < 9:
+            continue
+        htop = max(w["top"] for w in hdr) + 4
+        foot = words[0]["h"] - 45 if words else 1e9
+        xs = [w["x0"] for w in hdr[:9]]
+        bounds = [xs[0] - 8] + [(a + b) / 2 for a, b in zip(xs, xs[1:])]
+        member_x = next((w["x0"] for w in words if w["text"] == "Member" and abs(w["top"] - hdr[0]["top"]) < 3), 244) - 12
+        txt = " ".join(w["text"] for w in words if rec["top"] - 45 < w["top"] < rec["top"] - 12)    # the section title just above the header
+        kind = "Private Members' Public Bills" if "Private Members" in txt else "Private Bills" if "Private Bills" in txt else "Government Bills"
+        cur = None
+        for w in sorted((w for w in words if htop < w["top"] < foot and w["text"] != "\f"), key=lambda w: (round(w["top"]), w["x0"])):
+            if w["x0"] < 45 and re.fullmatch(r"\d{1,4}", w["text"]):
+                cur = {"number": w["text"], "type": kind, "title": [], "member": [], **{n: [] for n in names}}
+                rows.append(cur)
+                continue
+            if cur is None or w["x0"] < 85:
+                continue
+            if w["x0"] < member_x:
+                cur["title"].append(w["text"])
+            elif w["x0"] < bounds[0]:
+                cur["member"].append(w["text"])
+            else:
+                k = sum(1 for b in bounds if w["x0"] >= b) - 1
+                cur[names[min(k, 8)]].append(w["text"])
+    if not rows:
+        raise ValueError("Saskatchewan progress PDF had no bill rows (layout changed?)")
+    out = []
+    for r in rows:
+        title = re.sub(r"\s+", " ", " ".join(r["title"]).split(" / ")[0]).strip()
+        t = {n: " ".join(r[n]) for n in names}
+        d = {n: _first_date(t[n]) for n in ("first", "second", "committee", "third", "assent")}
+        days = _days(d["first"], d["assent"]) if d["first"] and d["assent"] else None
+        cats = categories(title) + (["fast_passage"] if fast(title, days) else [])
+        if not cats:
+            continue
+        stage = "enacted" if d["assent"] else "passed" if d["third"] else "committee" if d["committee"] or re.search(r"\b[A-Z]{2,3}\b", t["committee"]) else \
+            "second_reading" if d["second"] else "introduced"
+        cif = t["cif"].strip()
+        cif_txt = " and ".join(SK_CIF.get(c, c) for c in cif.split("-")) if cif else None
+        steps = [(k, d[c]) for k, c in (("First reading", "first"), ("Second reading", "second"), ("Committee", "committee"), ("Third reading", "third"),
+                                        ("Royal Assent", "assent")) if d[c]]
+        committee = re.sub(r"\s+", " ", _DATE_TXT.sub("", t["committee"])).strip(" ,") or "-"
+        out.append({"jurisdiction": "CA-SK", "id": f"CA-SK-{sess}-{r['number']}", "number": f"Bill {r['number']}", "session": sess, "title": title, "long_title": title,
+                    "type": r["type"], "status": steps[-1][0] if steps else None, "stage": stage, "categories": cats,
+                    "dates": {"introduced": d["first"], "passed_house": d["third"], "passed_senate": None, "royal_assent": d["assent"]},
+                    "latest": steps[-1][1] if steps else None, "sponsor": " ".join(r["member"]) or None, "sponsor_role": "Member of the Legislative Assembly",
+                    "days_to_assent": days, **({"in_force": f"comes into force {cif_txt} ({cif})"} if cif_txt and d["assent"] else {}),
+                    "events": [{"date": v, "stage": k, "event": k, "outcome": "", "committee": committee if k == "Committee" else "-"} for k, v in steps],
+                    "url": pdf_url})
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
 QC_STAGES = [("sanction", "enacted"), ("adoption du principe", "second_reading"), ("consultations", "second_reading"), ("étude détaillée", "committee"),
              ("prise en considération", "committee"), ("adoption", "passed"), ("présentation", "introduced")]
 
@@ -423,7 +592,9 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
             "CA-ON": ("Ontario (Legislative Assembly)", "Legislative Assembly of Ontario", ontario, "https://www.ola.org/en/legislative-business/bills/current"),
             "CA-AB": ("Alberta (Legislative Assembly)", "Legislative Assembly of Alberta", alberta, "https://www.assembly.ab.ca/assembly-business/bills/bills-by-legislature"),
             "CA-BC": ("British Columbia (Legislative Assembly)", "Legislative Assembly of British Columbia", british_columbia, "https://www.leg.bc.ca/"),
-            "CA-QC": ("Quebec (National Assembly)", "Assemblée nationale du Québec", quebec, "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/index.html")}
+            "CA-QC": ("Quebec (National Assembly)", "Assemblée nationale du Québec", quebec, "https://www.assnat.qc.ca/en/travaux-parlementaires/projets-loi/index.html"),
+            "CA-MB": ("Manitoba (Legislative Assembly)", "Legislative Assembly of Manitoba", manitoba, "https://www.gov.mb.ca/legislature/business/billstatus.pdf"),
+            "CA-SK": ("Saskatchewan (Legislative Assembly)", "Legislative Assembly of Saskatchewan", saskatchewan, "https://www.legassembly.sk.ca/legislative-business/bills/")}
 
 
 def transient(j):

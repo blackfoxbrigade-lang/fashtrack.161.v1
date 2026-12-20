@@ -63,3 +63,17 @@ class GeographyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BoundaryOverrideTest(unittest.TestCase):
+    def test_match_counties_by_name_then_by_point(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+        import override_boundaries as ob
+        sq = lambda x, y: {"type": "Polygon", "coordinates": [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]]}  # noqa: E731
+        shapes = [{"properties": {"shapeName": "Nairobi"}, "geometry": sq(36, -2)}, {"properties": {"shapeName": "Murang'a"}, "geometry": sq(37, -1)},
+                  {"properties": {"shapeName": "Elgeyo-Marakwet"}, "geometry": sq(35, 0)}]
+        prov = {"a:KEN.05": {"n": "Nairobi County", "lat": -1.3, "lng": 36.8}, "a:KEN.38": {"n": "Murang'A", "lat": -0.7, "lng": 37.1},
+                "a:KEN.14": {"n": "Marakwet District", "lat": 0.5, "lng": 35.5}}
+        self.assertEqual(ob.match(prov, shapes), {"a:KEN.05": 0, "a:KEN.38": 1, "a:KEN.14": 2})   # the last one by name part, else by point
+        self.assertEqual(ob.norm("Tharaka - Nithi County"), "tharakanithi")
+

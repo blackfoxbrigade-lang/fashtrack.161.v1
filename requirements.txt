@@ -1,3 +1,4 @@
 # runtime (pipeline): standard library plus these
 Pillow>=10,<14          # imagery compositing, icons
 websockets>=12,<18      # Bluesky Jetstream sampling (aggregate counts only)
+pdfplumber>=0.11,<0.12   # Manitoba and Saskatchewan bill-status PDFs (word positions); without it those two legislatures keep their previous records
