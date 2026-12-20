@@ -135,6 +135,11 @@ broken. Open the latest `update-and-deploy` run: the "Publish gate" step prints 
 workflow once the cause (for example a source outage) has passed. Nothing needs restoring: the previous deployment
 stays live until a valid one replaces it.
 
+**Releases.** Bump `version` in `pyproject.toml` and add a `## X.Y.Z — date` section at the top of `CHANGELOG.md`
+(CI checks they match). When CI passes on `main`, the `release` workflow tags that commit `vX.Y.Z` and publishes a
+GitHub release with that changelog section as its notes; a version that is already tagged is skipped. It can also be
+run by hand (Actions → release → Run workflow).
+
 **Roll back the code.** `git revert <commit>` on `main` and push; the push triggers a new build and deploy within about
 7 minutes. Never force-push `main`.
 

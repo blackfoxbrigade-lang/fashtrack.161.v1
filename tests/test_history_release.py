@@ -201,3 +201,14 @@ class ArchiveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReleaseNotesTest(unittest.TestCase):
+    def test_section_for_one_version(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+        import release_notes
+        text = "# Changelog\n\n## 1.2.0 — 1 Jan\n\n* new\n* more\n\n## 1.1.0 — 1 Dec\n\n* old\n"
+        self.assertEqual(release_notes.notes("1.2.0", text), "* new\n* more")
+        self.assertEqual(release_notes.notes("1.1.0", text), "* old")
+        self.assertIsNone(release_notes.notes("1.3.0", text))
+        self.assertIsNone(release_notes.notes("1.2", text.replace("1.2.0", "1.20.0")))

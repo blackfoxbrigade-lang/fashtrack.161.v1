@@ -1,0 +1,35 @@
+name: release
+# Owner-approved (20 Dec 2026). When CI passes on main and pyproject.toml carries a version that has no tag yet, tag
+# that commit vX.Y.Z and publish a GitHub release whose notes are the version's CHANGELOG.md section. Nothing is built
+# or uploaded; the site itself is deployed by update-and-deploy.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Tag and publish the release if this version is new
+        run: |
+          ver=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$ver" >/dev/null; then echo "v$ver already released"; exit 0; fi
+          python3 scripts/release_notes.py "$ver" > /tmp/notes.md
+          gh release create "v$ver" --repo "$REPO" --target "$SHA" --title "WWAM $ver" --notes-file /tmp/notes.md
+          echo "released v$ver at $SHA"
