@@ -33,8 +33,9 @@
   `region:Africa` or `region:"Western Asia"`; each country page names its sub-region; `countries.csv` gains `region`
   and `subregion` as its last two columns. Regions group and filter only and are never part of a score. Taiwan and
   Kosovo, which M49 does not list, are placed geographically, as `geo/regions.json` states.
-* **Country event history**: a country's Events tab now lists its stories of the last 30 days (from a small
-  per-country file, `data/events/countries/<ISO3>.json`, loaded when the tab opens) instead of only those in the
+* **Country event history**: a country's Events tab, and News when one country is selected, now list its stories of
+  the last 30 days (from a small
+  per-country file, `data/events/countries/<ISO3>.json`, loaded when needed) instead of only those in the
   latest 600 events overall, which at current volume reach back about two days.
 * Fixed: a language first reported after the day's eligibility check was missing from the language report until the
   next day; it is now listed as "collecting" straight away.
