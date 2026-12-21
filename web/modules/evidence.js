@@ -158,10 +158,14 @@ function settingsHtml() {
   const fs = PREF.fs || 0;
   return `<fieldset class="sensopt"><legend>Text size</legend>${["Standard", "Large", "Larger"].map((l, i) => `<label><input type="radio" name="fsz" value="${i}" ${fs === i ? "checked" : ""}> ${l}</label>`).join("")}</fieldset>
   <p><label><input type="checkbox" id="dsave" ${PREF.save ? "checked" : ""}> Save data: start with the flat map and the flat network drawing, no satellite imagery</label></p>
+  <p><label><input type="checkbox" id="hcon" ${PREF.hc ? "checked" : ""}> High contrast</label></p>
+  <fieldset class="sensopt"><legend>Interface language</legend><label><input type="radio" name="uil" value="en" ${(PREF.ui || "en") === "en" ? "checked" : ""}> English</label><label lang="fr"><input type="radio" name="uil" value="fr" ${PREF.ui === "fr" ? "checked" : ""}> Français</label></fieldset>
   <p class="meta">Animations follow your system's reduced-motion setting.</p>`;
 }
 document.addEventListener("change", e => {
   if (e.target.name === "fsz") { PREF.fs = +e.target.value; savePref(); applyDisplay() }
+  if (e.target.id === "hcon") { PREF.hc = e.target.checked; savePref(); applyDisplay() }
+  if (e.target.name === "uil") setUiLang(e.target.value);
   if (e.target.id === "dsave") { PREF.save = e.target.checked; PREF.mode = PREF.save ? "2d" : "auto"; PREF.net2d = PREF.save; savePref(); applyDisplay(); toast(PREF.save ? "Data saving on: the flat map is used from the next page load." : "Data saving off.") }
 });
 function localHtml() {

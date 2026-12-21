@@ -37,8 +37,40 @@ let D = { c: {}, ev: [], pl: [], ent: [], meta: null, img: null, gen: null, site
 const S = { co: true, cp: true, cn: true, cb: true, cl: true, ct: true };
 const PREF = (() => { try { return Object.assign({ mode: "auto", light: false }, JSON.parse(localStorage.getItem("wwam.prefs") || "{}")) } catch (e) { return { mode: "auto", light: false } } })();
 const savePref = () => { try { localStorage.setItem("wwam.prefs", JSON.stringify(PREF)) } catch (e) { } };
-const applyDisplay = () => { const r = document.documentElement; r.classList.remove("fs1", "fs2"); if (PREF.fs) r.classList.add("fs" + PREF.fs) };
+const applyDisplay = () => { const r = document.documentElement; r.classList.remove("fs1", "fs2"); if (PREF.fs) r.classList.add("fs" + PREF.fs); r.classList.toggle("hc", !!PREF.hc) };
 applyDisplay();
+/* Interface language (directive 14): whole interface labels are translated from web/i18n/<lang>.json by exact match,
+   in the page as built and in everything rendered later. Headlines, sources, names and long explanations stay in their
+   original language; classification never depends on the interface language. English is the default. */
+let I18N = null;
+const I18N_SKIP = "script,style,code,pre,textarea,input,[data-noi18n],.story h4,.story a,.evtitle,.bill,#q";
+function i18nApply(root) {
+  if (!I18N || !root) return;
+  if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest(I18N_SKIP)) { const k = root.nodeValue.trim(); if (k && I18N[k]) root.nodeValue = root.nodeValue.replace(k, I18N[k]) } return }
+  if (root.nodeType !== 1 || root.closest(I18N_SKIP)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const k = n.nodeValue.trim(); if (!k || k.length > 160 || !I18N[k]) continue;
+    const p = n.parentElement; if (p && p.closest(I18N_SKIP)) continue;
+    n.nodeValue = n.nodeValue.replace(k, I18N[k]);
+  }
+  const els = [root, ...root.querySelectorAll("[placeholder],[aria-label],[title]")];
+  for (const el of els) for (const a of ["placeholder", "aria-label", "title"]) { const v = el.getAttribute && el.getAttribute(a); if (v && I18N[v]) el.setAttribute(a, I18N[v]) }
+}
+const i18nQ = new Set(); let i18nRaf = 0;
+async function i18nStart() {
+  const lang = PREF.ui || "en"; document.documentElement.lang = lang;
+  const sw = $("#uilang"); if (sw) { sw.textContent = lang === "fr" ? "English" : "Français"; sw.lang = lang === "fr" ? "en" : "fr" }
+  if (lang === "en") return;
+  try { I18N = await fetch(`i18n/${lang}.json`).then(r => r.ok ? r.json() : null) } catch (e) { I18N = null }
+  if (!I18N) return;
+  i18nApply(document.body);
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => i18nQ.add(n));
+    if (!i18nRaf) i18nRaf = requestAnimationFrame(() => { i18nRaf = 0; i18nQ.forEach(i18nApply); i18nQ.clear() }) }).observe(document.body, { childList: true, subtree: true });
+}
+function setUiLang(l) { PREF.ui = l; savePref(); location.reload() }
+document.addEventListener("click", e => { if (e.target.closest("#uilang")) setUiLang((PREF.ui || "en") === "fr" ? "en" : "fr") });
+i18nStart();
 /* ---------- map overlays: what colours the countries (every state has a text label in the legend and tooltips) ---------- */
 const SEQ = ["#d4e9f1", "#9fcde0", "#5ea9c9", "#2f7fa8", "#0f4f73"], GRN = ["#dcefe5", "#a9d8bf", "#6fbf97", "#3a9a6e", "#1c6b48"];
 const seq = (v, max, pal) => pal[Math.min(4, Math.floor(Math.max(0, v) / max * 5 - 1e-9))];
@@ -129,12 +161,12 @@ function socialBlock() {
 }
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
-const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", network: "network", review: "review", transparency: "transparency" };
-const BMODE = { map: "map", rank: "map", compare: "map", network: "map", briefing: "monitor", news: "monitor", legislation: "monitor", corrections: "monitor", data: "research", method: "research", transparency: "research" };
+const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", network: "network", review: "review", transparency: "transparency", documents: "documents" };
+const BMODE = { map: "map", rank: "map", compare: "map", network: "map", briefing: "monitor", news: "monitor", legislation: "monitor", corrections: "monitor", data: "research", method: "research", transparency: "research", documents: "research" };
 function go(v) { $$(".mainnav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") });
   $$(".bnav a").forEach(x => x.classList.toggle("on", x.dataset.b === BMODE[v])); const mo = $("#more"); if (mo && !mo.hidden) { mo.hidden = true; $("#bmore").setAttribute("aria-expanded", "false") } $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
 let LGQ = null;      // legislation search from the URL, read by lgPage in modules/views.js
-const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage", network: "netPage", transparency: "trPage" };   // in modules/views.js, modules/network.js
+const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage", network: "netPage", transparency: "trPage", documents: "docPage" };   // in modules/views.js, modules/network.js
 const LAZYMOD = { network: "network" };
 let NETQ = null;     // network focus from the URL (#/network/<id>), read by modules/network.js
 function lazyView(v) {
@@ -148,7 +180,7 @@ function lazyView(v) {
 }
 // page titles: the browser tab, bookmarks and history name the page that is open
 const TITLES = { map: "World map", briefing: "Daily briefing", rankings: "Rankings", news: "Daily news", data: "Open data", method: "Method",
-  corrections: "Corrections", compare: "Compare countries", legislation: "Legislation monitor", network: "Network map", review: "Profile review", transparency: "Transparency" };
+  corrections: "Corrections", compare: "Compare countries", legislation: "Legislation monitor", network: "Network map", review: "Profile review", transparency: "Transparency", documents: "Document library" };
 function setTitle() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), site = "World Wide Authoritarianism Monitor";
   let t = TITLES[a] || "";
@@ -157,7 +189,8 @@ function setTitle() {
   else if (a === "p" && PL[decodeURIComponent(r.slice(r.length > 1 && /^[A-Z]{3}$/.test(r[0]) ? 1 : 0).join("/"))]) t = PL[decodeURIComponent(r.slice(r.length > 1 && /^[A-Z]{3}$/.test(r[0]) ? 1 : 0).join("/"))].name;
   else if (a === "e" && ENT[decodeURIComponent(r.join("/"))]) t = ENT[decodeURIComponent(r.join("/"))].name;
   else if (a === "ev") t = "Event record";
-  document.title = t ? `${t} · ${site}` : site;
+  const tr = x => (I18N && I18N[x]) || x;
+  document.title = t ? `${tr(t)} · ${tr(site)}` : tr(site);
 }
 function route() { routeView(); setTitle() }
 function routeView() {
@@ -611,7 +644,7 @@ async function loadRelease(first) {
   const out = {}, bad = [];
   if (rel && rel.datasets) {
     // only what the page needs on load; the archive and experimental models are fetched on demand
-    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain|network|validation_external|sensitivity/.test(u)).map(async ([u, info]) => {
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain|network|validation_external|sensitivity|documents/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }

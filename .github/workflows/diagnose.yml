@@ -27,11 +27,29 @@ jobs:
       - name: Legislation sources (LEGISinfo, openparliament.ca, Legislative Assembly of Ontario)
         run: |
           mkdir -p /tmp/samples/legis
-          for u in "https://www.govtrack.us/api/v2/bill?order_by=-current_status_date&limit=3" "https://www.govtrack.us/robots.txt" "https://www.aph.gov.au/Parliamentary_Business/Bills_Legislation/Bills_before_Parliament" "https://www.aph.gov.au/robots.txt" "https://bills.parliament.nz/v/6/Bills?Tab=Current" "https://www.parliament.nz/robots.txt" "https://oeil.secure.europarl.europa.eu/oeil/en/rss/legislative-procedures" "https://eur-lex.europa.eu/robots.txt" "https://pub-regionofwaterloo.escribemeetings.com/" "https://pub-kitchener.escribemeetings.com/" "https://pub-waterloo.escribemeetings.com/" "https://pub-cambridge.escribemeetings.com/" "https://pub-wilmot.escribemeetings.com/" "https://pub-woolwich.escribemeetings.com/" "https://pub-regionofwaterloo.escribemeetings.com/robots.txt" "https://www.wellesley.ca/robots.txt" "https://www.northdumfries.ca/robots.txt"; do
+          for u in "https://pub-regionofwaterloo.escribemeetings.com/robots.txt" "https://pub-kitchener.escribemeetings.com/robots.txt" "https://pub-cambridge.escribemeetings.com/" "https://pub-wilmot.escribemeetings.com/" "https://pub-woolwich.escribemeetings.com/" "https://www.waterloo.ca/robots.txt" "https://www.wellesley.ca/robots.txt" "https://www.northdumfries.ca/robots.txt" "https://bills.parliament.nz/robots.txt"; do
             f=/tmp/samples/legis/$(echo "$u" | md5sum | cut -c1-8)
             curl -sS -L -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -o "$f" -w "$u status=%{http_code} type=%{content_type} size=%{size_download}\n" "$u" || true
-            echo "$u" > "$f.url"; head -c 600 "$f"; echo; echo ----
+            echo "$u" > "$f.url"; head -c 600 "$f" 2>/dev/null || true; echo; echo ----
           done
+      - name: eSCRIBE meeting calendars (Waterloo Region municipal pilot; public council records)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/samples/legis
+          python3 - <<'PY'
+          import json, urllib.request
+          UA = {"User-Agent": "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)", "Content-Type": "application/json; charset=utf-8"}
+          for host in ("pub-regionofwaterloo", "pub-kitchener"):
+              url = f"https://{host}.escribemeetings.com/MeetingsCalendarView.aspx/GetCalendarMeetings"
+              body = json.dumps({"calendarStartDate": "2026-11-01", "calendarEndDate": "2027-01-31"}).encode()
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=UA), timeout=30) as r:
+                      t = r.read().decode("utf-8", "replace")
+                  print(host, r.status, len(t), t[:700])
+                  open(f"/tmp/samples/legis/escribe-{host}.json", "w").write(t)
+              except Exception as e:
+                  print(host, "error", e)
+          PY
       - name: British Columbia bill data (LIMS API used by leg.bc.ca)
         continue-on-error: true
         run: |

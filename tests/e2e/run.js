@@ -276,6 +276,21 @@ async function release(page, mods) {
   await pg.fill("#lgq", "stage:enacted"); await pg.waitForTimeout(600);
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Bill 997/.test(lt) && !/C-999/.test(lt) && /#\/legislation\/stage%3Aenacted/.test(pg.url()), "legislation search stage: and the address updates"); }
   await pg.fill("#lgq", ""); await pg.waitForTimeout(500);
+  // French interface: labels translated, headlines and names left as published; switching back restores English
+  await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem("wwam.prefs") || "{}"); p.ui = "fr"; localStorage.setItem("wwam.prefs", JSON.stringify(p)) });
+  await pg.reload(); await pg.waitForFunction(() => document.documentElement.lang === "fr" && /Carte/.test(document.querySelector(".mainnav").textContent), null, { timeout: 10000 }).catch(() => null);
+  await hash("#/news"); await pg.waitForTimeout(600);
+  { const nav = await txt(".mainnav"), title = await pg.title(), head = await pg.evaluate(() => D.ev[0].title), news = await txt("#news");
+    ok(/Carte/.test(nav) && /Actualités/.test(nav) && /Transparence/.test(nav) && /Actualités du jour/.test(title) && news.includes(head) && await pg.evaluate(() => document.documentElement.lang) === "fr",
+       "French interface: navigation and page titles translated, html lang set"); }
+  await hash("#/c/PAK"); await pg.waitForTimeout(500);
+  ok(/Aperçu/.test(await txt("#panel")) && /Pakistan/.test(await txt("#panel")), "French interface: country panel labels translated, names kept");
+  await pg.click("#uilang"); await pg.waitForFunction(() => document.documentElement.lang === "en", null, { timeout: 10000 }).catch(() => null);
+  ok(/Map/.test(await txt(".mainnav")) && !/Carte/.test(await txt(".mainnav")), "French interface: switching back restores English");
+  // document library: bills and official-source reports, searchable, with permanent identifiers
+  await hash("#/documents"); await pg.waitForFunction(() => /documents/.test((document.querySelector("#doccount") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => null);
+  { const t = await txt("#docbody"); ok(/Example Emergency Powers Act/.test(t) && /bill:CA-federal:/.test(t), "document library lists bills with permanent identifiers");
+    await pg.fill("#docq", "zzzz-no-match"); await pg.waitForTimeout(200); ok(/^0 of/.test(await txt("#doccount")), "document library search filters"); }
   // transparency dashboard: release integrity, health, reporting by region, languages
   await hash("#/transparency"); await pg.waitForFunction(() => /Reporting by region/.test((document.querySelector("#trbody") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => null);
   { const t = await txt("#trbody"); ok(/Manifest valid/.test(t) && /Publication health/.test(t) && /Asia/.test(t) && /AI-labelled/.test(t), "transparency dashboard shows release integrity, health and reporting by region"); }

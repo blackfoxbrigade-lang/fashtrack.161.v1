@@ -71,8 +71,11 @@ def _official(url):
     import re
     global _OFFICIAL
     if _OFFICIAL is None:
-        _OFFICIAL = re.compile(r"^https?://(?:[\w-]+\.)*(?:gov|gouv|gob|govt|gc\.ca|parl\.[a-z.]+|parliament\.[a-z.]+|legislature\.[a-z.]+|"
-                               r"assembly\.[a-z.]+|courts?\.[a-z.]+|un\.org|ohchr\.org|europa\.eu|coe\.int|osce\.org)(?:[/:]|$)", re.I)
+        # government domains (gov, gov.uk, gouv.fr, gob.mx, govt.nz, go.jp, gc.ca, canada.ca), parliaments, courts and
+        # intergovernmental bodies, recognised by the end of the host name
+        _OFFICIAL = re.compile(r"^https?://(?:[\w-]+\.)*(?:(?:gov|gouv|gob|govt|go)\.[a-z]{2}|gov|mil|gc\.ca|canada\.ca|parl\.[a-z.]+|"
+                               r"parliament\.[a-z.]+|legislature\.[a-z.]+|assembly\.[a-z.]+|courts?\.[a-z.]+|un\.org|ohchr\.org|europa\.eu|"
+                               r"coe\.int|osce\.org)(?:[/:]|$)", re.I)
     return bool(_OFFICIAL.match(url or ""))
 
 

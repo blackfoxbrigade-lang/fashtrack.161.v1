@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+* **French interface** (Français, in the header, in More and on the Data page): navigation, page titles, headings,
+  labels, buttons and settings in French, remembered in this browser; the page's language is set for screen readers.
+  Headlines, sources, names and longer explanations stay in their original language, and classification never depends
+  on the interface language. Other languages can be added as one file (`web/i18n/<code>.json`).
+* **High-contrast setting** (light and dark), with underlined links.
+* **Document library** (Research → Documents): every bill in the legislation monitor and every reported development
+  published on an official site, searchable by title and publisher, with a permanent identifier, the history of each
+  bill's stage (a timeline that grows each run), and a regular check that the link still works (a few documents per
+  run, oldest check first). Documents are linked, never copied.
+* **Official sources recognised more widely:** government domains ending in gov.uk, gouv.fr, gob.mx, govt.nz, go.jp and
+  canada.ca now count, as well as .gov, .mil and gc.ca. This affects the "official source" lifecycle state, the
+  sensitivity explorer's official-only option and the document library; no score uses it.
+* **Sources checked and not used:** the GovTrack API (403), Australia's Parliament (blocked by its firewall), the EU
+  Legislative Observatory feed (not found) and EUR-Lex (challenge page) refused or failed automated requests from
+  GitHub's runners; none was worked around. The Region of Waterloo's and Kitchener's council portals answered: the
+  municipal pilot is being assessed.
+
 ## 1.17.0 — 21 Dec 2026
 
 * **Navigation by purpose:** the menu is grouped into Explore (map, rankings, compare, network), Monitor (briefing,

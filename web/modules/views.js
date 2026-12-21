@@ -180,3 +180,29 @@ async function trPage() {
   <h3>Network and legislatures</h3><p>${A.network ? `${A.network.blocs} blocs; ${A.network.firms} registered firms published; ${A.network.firms_held_for_review} registrations held for lack of organisational evidence.` : ""} ${A.legislatures_monitored ?? ""} legislatures monitored. Municipal coverage: ${esc(A.municipal_coverage || "none")}.</p>
   <p class="meta">Known limitations: <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/KNOWN_LIMITATIONS.md" target="_blank" rel="noopener noreferrer">KNOWN_LIMITATIONS.md</a>. Every figure here comes from the release's own files (about.json, health.json, meta.json, coverage.json, languages.json).</p>`;
 }
+
+/* ---------- primary-source document library (directive 6.3) ---------- */
+let DOCS = null;
+const DSTAGE = { introduced: "Introduced", second_reading: "Second reading", committee: "Committee", third_reading: "Third reading", passed: "Passed",
+  enacted: "Enacted", in_force: "In force", defeated: "Defeated", not_proceeded: "Withdrawn or not proceeded", died: "Died on the order paper" };
+async function docPage() {
+  const el = $("#docbody"); if (!el) return;
+  if (!DOCS) DOCS = await j("data/documents.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).catch(() => null);
+  if (!DOCS) { el.innerHTML = `<p class="meta">The library could not be loaded. Try again when online.</p>`; return }
+  const types = [...new Set(DOCS.documents.map(d => d.type))], jur = [...new Set(DOCS.documents.map(d => d.publisher))].sort();
+  el.innerHTML = `<div class="filters"><label for="docq" class="sr">Search documents</label><input id="docq" class="sel" type="search" placeholder="Search titles and publishers" style="min-width:260px">
+    <label>Type <select id="doct" class="sel"><option value="">All</option>${types.map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
+    <label>Publisher <select id="docp" class="sel"><option value="">All</option>${jur.map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
+    <label><input type="checkbox" id="docu"> Unavailable links only</label></div><p class="meta" id="doccount" role="status"></p><div id="doclist"></div>`;
+  const draw = () => {
+    const q = $("#docq").value.trim().toLowerCase(), t = $("#doct").value, p = $("#docp").value, u = $("#docu").checked;
+    const rows = DOCS.documents.filter(d => (!q || (d.title + " " + d.publisher).toLowerCase().includes(q)) && (!t || d.type === t) && (!p || d.publisher === p) && (!u || /^unavailable/.test(d.availability)));
+    $("#doccount").textContent = `${rows.length} of ${DOCS.count} documents`;
+    $("#doclist").innerHTML = rows.slice(0, 300).map(d => `<div class="story doc"><span class="tag">${esc(d.type)}</span> <span class="meta">${esc(d.publisher)}${d.date ? " · " + esc(d.date) : ""}</span>
+      <h4><a href="${safe(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.title)}</a></h4>
+      <p class="meta">${d.stage ? `Stage: ${esc(DSTAGE[d.stage] || d.stage)}${d.status ? " (" + esc(d.status) + ")" : ""}. ` : ""}${d.history && d.history.length > 1 ? `History: ${d.history.map(([day, st]) => `${esc(day)} ${esc(DSTAGE[st] || st || "")}`).join(" → ")}. ` : ""}${d.event ? `<a class="up" href="#/ev/${encodeURIComponent(d.event)}">The reported development</a>. ` : ""}
+      Link ${esc(d.availability)}${d.last_verified ? " (checked " + esc(d.last_verified) + ")" : ""}. First listed ${esc(d.first_seen)}. Identifier <code>${esc(d.id)}</code>.</p></div>`).join("")
+      + (rows.length > 300 ? `<p class="meta">Showing the first 300; refine the search to see the rest.</p>` : "");
+  };
+  ["#docq", "#doct", "#docp", "#docu"].forEach(s => $(s).addEventListener(s === "#docq" ? "input" : "change", draw)); draw();
+}
