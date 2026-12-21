@@ -164,9 +164,12 @@ def build(fetch=True, previous=None, countries=None, entities=None, now=0):
     """Rebuild the sourced parts at most every EVERY_DAYS (keeping the previous part when a source fails), then add
     profile links (always current). Returns the record kept in state."""
     prev = previous or {}
-    out = {"fetched": prev.get("fetched", 0), "blocs": prev.get("blocs") or {"nodes": [], "edges": []},
+    import hashlib
+    version = hashlib.sha256((blocs_query() + str(FARA_SINCE) + GOV.pattern + PERSON.pattern).encode()).hexdigest()[:10]
+    out = {"fetched": prev.get("fetched", 0), "version": prev.get("version"), "blocs": prev.get("blocs") or {"nodes": [], "edges": []},
            "fara": prev.get("fara") or {"nodes": [], "edges": []}, "status": dict(prev.get("status") or {})}
-    if fetch and now - out["fetched"] >= EVERY_DAYS * 86400:
+    if fetch and (now - out["fetched"] >= EVERY_DAYS * 86400 or out["version"] != version):     # weekly, or when the rules change
+        out["version"] = version
         try:
             q = SPARQL + urllib.parse.quote(blocs_query())
             n, e = parse_blocs(json.loads(http_get(q, timeout=90, retries=1, headers={"Accept": "application/sparql-results+json"})))

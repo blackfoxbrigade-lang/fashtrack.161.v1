@@ -70,7 +70,9 @@ class NetworkTest(unittest.TestCase):
         self.assertEqual((edges[0]["target"], edges[0]["type"], edges[0]["source_url"]), ("RUS", "funded_by", "https://example.org/annual-report"))
 
     def test_weekly_refresh_failure_keeps_previous_and_publish_adds_governments(self):
-        prev = {"fetched": 1000, "blocs": {"nodes": [{"id": "Q1", "type": "bloc", "name": "Bloc", "kind": "security"}],
+        import hashlib
+        version = hashlib.sha256((N.blocs_query() + str(N.FARA_SINCE) + N.GOV.pattern + N.PERSON.pattern).encode()).hexdigest()[:10]
+        prev = {"fetched": 1000, "version": version, "blocs": {"nodes": [{"id": "Q1", "type": "bloc", "name": "Bloc", "kind": "security"}],
                                            "edges": [{"source": "TUR", "target": "Q1", "type": "member_of", "since": None, "until": None}]},
                 "fara": {"nodes": [], "edges": []}, "status": {}}
         self.assertIs(N.build(True, prev, {}, [], 1000 + 86400)["blocs"], prev["blocs"])   # within the week: no download
