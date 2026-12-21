@@ -494,7 +494,12 @@ def run(args):
         state = lambda j: "" if j.get("ok", True) else " (stale: " + j.get("error", "")[:40] + ")"  # noqa: E731
         log("legislation: " + ", ".join(f"{j['id']} {j['bills']}{state(j)}" for j in lg["jurisdictions"]))
     if lg:
-        internal = ("events_raw", "detail_fetched", "detail", "source_id", "hidden", "status_key", "latest_list")
+        internal = ("events_raw", "detail_fetched", "detail", "source_id", "hidden", "status_key", "latest_list", "meeting_id")
+        muni = legislation._refilter([b for b in lg.get("bills", []) if b["jurisdiction"] in legislation.ESCRIBE])   # current rules, every run
+        lg["bills"] = [b for b in lg.get("bills", []) if b["jurisdiction"] not in legislation.ESCRIBE] + muni
+        for j in lg.get("jurisdictions", []):
+            if j["id"] in legislation.ESCRIBE:
+                j["bills"] = sum(1 for b in muni if b["jurisdiction"] == j["id"] and not b.get("hidden"))
         pub_bills = [{k: v for k, v in b.items() if k not in internal} for b in lg.get("bills", []) if not b.get("hidden")]
         save_json(os.path.join(out, "legislation.json"), {"generated": gen, **{k: v for k, v in lg.items() if k not in ("fetched", "bills")},
                                                           "bills": pub_bills,

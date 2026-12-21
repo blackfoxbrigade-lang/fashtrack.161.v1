@@ -1,4 +1,15 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.17.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.18.0
+
+**1.18.0 (21 Dec 2026):** 199 unit tests (office-holders: parsing, ambiguity, leadership change, daily refresh and
+failure; assembly bans; municipal agendas including the stop on "too many requests"; feed language check; shutdown
+scenario), 148 offline browser checks (French interface, documents, network image download added), 49 resilience
+checks and 19 accessibility views pass; clean-environment tests pass. Classifier: identical results on every
+evaluation set before and after the new rules (real blind2 n=150, real holdout n=100, real tuning n=77, synthetic
+holdout n=70, synthetic tuning n=131), so the assembly rules added no false positives there. Live: Wikidata returned
+385 office-holders in 194 countries and 7 of 9 configured offices (an office label shared by several countries is
+now tied to its country; one that matched the wrong country's minister is no longer used). The municipal pilot read
+18 agendas; Kitchener answered "too many requests" to the first, faster run, after which the adapter was slowed and
+now stops at the first refusal. Status: PASS WITH LIMITATIONS.
 
 **1.17.0 (21 Dec 2026):** 172 unit tests (UK Parliament adapter added), 142 offline browser checks (transparency
 page, network as-of year and interrupted periods, sensitivity), 49 resilience checks and 18 accessibility views

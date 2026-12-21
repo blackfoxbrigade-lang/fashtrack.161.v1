@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.18.0 — 21 Dec 2026
 
 * **Leadership changes followed automatically.** Current heads of state and government of every country, and a few
   configured offices (such as the US Secretary of State), now come from Wikidata each day and identify the acting

@@ -1,14 +1,14 @@
 # Development checkpoint
 
-Last updated: 21 December 2026, 1.17.0 (directive sections 3 and 4 done; parts of 5, 6, 10, 13, 14, 16 and 18 done;
-all checks passing; releases are published automatically after a successful deployment and live check). Requirement-by-requirement
-status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
+Last updated: 21 December 2026, 1.18.0 (directive sections 3 and 4 done; parts of 5, 6, 7.3, 10, 13, 14, 15, 16 and
+18 done; all checks passing; releases are published automatically after a successful deployment and live check).
+Requirement-by-requirement status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`
   (force-pushed single commit by the approved pipeline; never rewritten by hand). Probes on `samples`.
-* **Active phase:** 1.18.0 (interface and performance: French interface, high-contrast theme, printable network
-  diagram), then 1.19.0 qualification. Regression scenarios: docs/REGRESSION_SCENARIOS.md (50 covered, 6 partial,
-  8 not covered). Measured performance: docs/PERFORMANCE.md.
+* **Active phase:** 1.19.0 qualification (stability, recalibration from run history, remaining regression scenarios).
+  Regression scenarios: docs/REGRESSION_SCENARIOS.md (50 covered, 6 partial, 6 not covered). Measured performance:
+  docs/PERFORMANCE.md.
 * **Measured results:** VALIDATION_REPORT.md. Simulations: COVERAGE_BIAS.md, tests/test_health.py. Benchmarks: MODEL_COMPARISON.md.
 
 ## Outstanding defects and open items
@@ -18,7 +18,8 @@ status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 3. Manual accessibility checks (ACCESSIBILITY.md): needs a person with a screen reader.
 4. Publication health thresholds are experimental (L25): recalibrate from `run_history.json` after a few weeks.
 5. FARA registrants held for lack of organisational evidence (L24): owner confirmation by registration number.
-6. Firefox and Safari untested (L15): add both engines to CI browser tests.
+6. Office-holder names depend on Wikidata being current (L26); one configured office label matched no country-specific
+   office (France's interior minister) and is not used.
 
 ## Owner decisions outstanding
 
@@ -28,14 +29,15 @@ status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 
 ## Next exact steps
 
-1. 1.18.0: French interface (string catalogue for navigation, page titles, panel labels, status line; `lang`
-   attribute; language switch in More); high-contrast theme; printable network diagram; side-by-side network focus.
-2. Close "Not covered" regression scenarios where data allows: internet-shutdown fixture (4), inconsistent model
-   results check (19), state-controlled source flag (27), publication versus event date (47).
-3. More legislatures: US Congress needs a free api.data.gov key (owner action: add it as a repository secret);
-   probe the official APIs of Australia, New Zealand and the EU from the runners before writing adapters.
-4. Municipal pilot (Waterloo Region): probe the eight municipalities' agenda systems from the runners; adapters
-   only where public records are machine-readable and terms allow; no private resident data.
+1. Watch the municipal pilot for a few runs (it backfills 6 agendas per municipality per run and stops at any
+   refusal); then consider Cambridge, Wilmot and Woolwich (also eSCRIBE) after checking each portal's robots.txt.
+2. Close "Not covered" regression scenarios where data allows: inconsistent model results check (19), state-controlled
+   source flag (27, needs a documented classification such as Wikidata), publication versus event date (47),
+   organisational renames (14), reversed recovery (44), source ownership (25).
+3. More legislatures: US Congress needs a free api.data.gov key (owner action: add it as a repository secret).
+   Australia (firewall), New Zealand (404), the EU Legislative Observatory (404) and EUR-Lex (challenge) refused or
+   failed automated requests and are not worked around.
+4. Side-by-side network comparison; network density and node-size controls.
 5. 2 Jan 2027: interim review of model C; from 16 Jan 2027: production recommendation possible (not automatic).
 6. ~18 Jan 2027: first 30-day comparisons; then 2.0.0-rc.1 after fourteen days of unattended stable operation.
 
