@@ -25,10 +25,51 @@ VETO = ("none", "This headline is about ordinary crime, corruption, an accident,
 HYP_VERSION = hashlib.sha256(repr(sorted(HYPOTHESES.items())).encode()).hexdigest()[:8]
 
 
+class _OrtNet:
+    """Stands in for the torch model: same call, logits from an ONNX Runtime session (fed only the inputs it keeps)."""
+
+    def __init__(self, sess, torch):
+        self.sess, self.torch, self.names = sess, torch, [i.name for i in sess.get_inputs()]
+
+    def __call__(self, **enc):
+        from types import SimpleNamespace
+        return SimpleNamespace(logits=self.torch.from_numpy(self.sess.run(["logits"], {k: enc[k].numpy() for k in self.names if k in enc})[0]))
+
+
+def to_onnx(scorer, threads):
+    """Export the loaded float32 model to ONNX (TorchScript exporter, opset 17) and run it in ONNX Runtime. Measured on
+    the runner (bench-nli, 20 Dec 2026): identical decisions (largest probability difference 0.0001) and 1.32x the
+    throughput. Raises on any problem; the caller keeps the torch model."""
+    import os as _os
+    import tempfile
+
+    import onnxruntime as ort
+    torch = scorer.torch
+    enc = scorer.tok(["a headline"], ["a hypothesis"], return_tensors="pt", padding=True)
+    names = [k for k in ("input_ids", "attention_mask", "token_type_ids") if k in enc]
+    path = _os.path.join(tempfile.mkdtemp(prefix="wwam-onnx-"), "nli.onnx")
+    kw = {"input_names": names, "output_names": ["logits"], "opset_version": 17,
+          "dynamic_axes": {**{k: {0: "batch", 1: "seq"} for k in names}, "logits": {0: "batch"}}}
+    try:
+        torch.onnx.export(scorer.net, tuple(enc[k] for k in names), path, dynamo=False, **kw)
+    except TypeError:
+        torch.onnx.export(scorer.net, tuple(enc[k] for k in names), path, **kw)
+    so = ort.SessionOptions()
+    so.intra_op_num_threads, so.inter_op_num_threads = threads, 1
+    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    net = _OrtNet(ort.InferenceSession(path, so, providers=["CPUExecutionProvider"]), torch)
+    with torch.inference_mode():                                    # check before switching: same answer on a sample
+        a = torch.softmax(scorer.net(**enc).logits, dim=-1)
+        b = torch.softmax(net(**enc).logits, dim=-1)
+    if float((a - b).abs().max()) > 1e-3:
+        raise ValueError("ONNX output differs from the torch model")
+    return net
+
+
 class Scorer:
     """Direct batched inference (the transformers zero-shot pipeline ran 20-50x slower on GitHub's runners)."""
 
-    def __init__(self, model=None, batch=48, max_len=96, quantize=False, threads="auto", veto=False):
+    def __init__(self, model=None, batch=48, max_len=96, quantize=False, threads="auto", veto=False, backend="torch"):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer  # optional dependency
         # "auto": one thread per physical core. GitHub's 4-vCPU runners are 2 cores with hyper-threading, and the
@@ -61,7 +102,15 @@ class Scorer:
         self.batch, self.max_len = batch, max_len
         self.keys = list(HYPOTHESES) + ([VETO[0]] if veto else [])
         self.hyp = {**HYPOTHESES, **({VETO[0]: VETO[1]} if veto else {})}
-        log("nli: torch", torch.__version__, "threads", torch.get_num_threads(), "weights", self.dtype, "int8 linear layers" if self.quantized else "")
+        self.backend = "torch"
+        if backend == "onnx" and not self.quantized:
+            try:
+                self.net = to_onnx(self, torch.get_num_threads())
+                self.backend = "onnx"
+            except Exception as e:                                   # missing package, export or check failure: stay on torch
+                log("nli: ONNX Runtime unavailable, using torch:", str(e)[:160])
+        log("nli: torch", torch.__version__, "threads", torch.get_num_threads(), "weights", self.dtype, "int8 linear layers" if self.quantized else "",
+            "backend", self.backend)
 
     def score(self, titles, budget_s=None):
         """One {category: entailment probability} dict per title, in order. With budget_s, stops once the time is up
@@ -95,7 +144,8 @@ def load_scorer(cfg):
     if not cfg.get("enabled"):
         return None
     try:
-        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")), threads=cfg.get("threads", "auto"), veto=bool(cfg.get("veto")))
+        s = Scorer(cfg.get("model"), quantize=bool(cfg.get("quantize")), threads=cfg.get("threads", "auto"), veto=bool(cfg.get("veto")),
+                   backend=cfg.get("backend", "torch"))
         log("nli model loaded:", s.model)
         return s
     except Exception as e:

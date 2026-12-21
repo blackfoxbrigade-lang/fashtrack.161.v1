@@ -32,7 +32,15 @@ Reproduced with `scripts/bench_nli.py` on a standard free GitHub runner (4 vCPU,
 | Recall on every labelled set at 0.99 and 0.90 | | **0** | |
 
 Dynamic INT8 on DeBERTa-v3's linear layers destroys the zero-shot signal. It stays off (`nli.quantize: false`); the
-option remains for other models. ONNX Runtime and distilled models were not benchmarked (not executed).
+option remains for other models. Distilled models were not benchmarked (not executed).
+
+**ONNX Runtime (bench-nli, 20 Dec 2026, 240 headlines, 2 threads on a free runner).** float32 export: 3.12
+headlines/s against 2.37 for torch float32 (1.32x), largest probability difference 0.0001, decisions identical at the
+production threshold (agreement 1.000), precision and recall identical on every labelled set; export takes 3.6 s per
+run. Dynamic INT8 through ONNX Runtime: 6.63 headlines/s (2.8x) but recall 0 on every labelled set, the same failure
+as torch INT8, so it is rejected. Production uses ONNX Runtime float32 for the English model from 1.14.0, with a
+self-check against torch on load and a fall-back to torch if export or the check fails; the multilingual model stays
+on torch until it is measured.
 
 ## Cheap classical classifiers vs the deployed rules (`scripts/bench_classical.py`)
 

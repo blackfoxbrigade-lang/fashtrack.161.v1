@@ -186,7 +186,8 @@ def run(args):
                 e["type"], e["filtered_v3"] = "drop", True
         foreign += [e for e in st.events if e.get("lang") and e["type"] not in ("drop", "candidate") and not e.get("filtered_v3")][:100]
         if foreign and nli_cfg.get("multilingual_model"):
-            ml = nli.load_scorer({**nli_cfg, "model": nli_cfg["multilingual_model"], "veto": nli_cfg.get("ml_veto", False)})
+            ml = nli.load_scorer({**nli_cfg, "model": nli_cfg["multilingual_model"], "veto": nli_cfg.get("ml_veto", False),
+                                  "backend": nli_cfg.get("ml_backend", "torch")})      # ONNX measured for the English model only
             if ml:
                 cap_ml = nli_cfg.get("ml_max_per_run", 250)
                 judged_ml, ml_stats = nli.run_pass(ml, foreign[:cap_ml], {"time_budget_s": nli_cfg.get("ml_time_budget_s", 150)}, cache, now)

@@ -2,6 +2,13 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-20 · AI pass on ONNX Runtime (float32)
+bench-nli measured ONNX Runtime float32 at 1.32x torch's throughput with identical decisions on every labelled set
+(largest probability difference 0.0001). Adopted for the English model (`nli.backend: "onnx"`), with a self-check on
+load and an automatic fall-back to torch. ONNX INT8 was 2.8x faster but, like torch INT8, found nothing (recall 0):
+rejected. The multilingual model stays on torch until measured (`nli.ml_backend`). Reverse: set `nli.backend` to
+"torch".
+
 ## 2026-12-20 · Network map: documented connections only; no individuals; one rubric for every movement
 The owner asked for a network map of connected and historically connected governments and groups, with funding and
 connection types, and for ingesting information on right-wing groups and individuals across social and new media.

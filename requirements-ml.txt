@@ -4,3 +4,5 @@ torch>=2.16,<3            # transformers 4.x cannot use torch 2.16 (model classe
 transformers>=5.20,<6
 sentencepiece>=0.2,<1
 protobuf>=6,<8
+onnx>=1.17,<2               # ONNX export of the English model (backend "onnx"; measured equivalent, 1.32x faster)
+onnxruntime>=1.20,<2

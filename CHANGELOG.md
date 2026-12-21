@@ -13,6 +13,10 @@
   (`#/network/<id>`). Nothing is inferred from news reports, no private individual is shown, and nothing here
   affects a score (DECISION_LOG, 20 Dec 2026).
 
+* **AI pass 32% faster**: the English classifier now runs on ONNX Runtime (float32), measured on the runner at 1.32x
+  the throughput of torch with identical decisions on every labelled set, so about a third more headlines are judged
+  in the same time budget. It checks itself against torch when it loads and falls back to torch on any problem. INT8
+  was measured again through ONNX Runtime: 2.8x faster but it found nothing (recall 0), so it stays off.
 * **Faster legislation refresh**: the eleven legislatures are now read several at a time instead of one after another
   (each site still gets its own pauses, such as Nova Scotia's 10-second crawl delay). On the runs that refresh
   legislation, that part took about 8 minutes; it is now bounded by the slowest single legislature.

@@ -1418,6 +1418,8 @@
     "max_per_run": 500,
     "threads": "auto",
     "quantize": false,
+    "backend": "onnx",
+    "_backend_note": "ONNX Runtime float32: identical decisions to torch and 1.32x faster on the runner (bench-nli, 20 Dec 2026); falls back to torch if export or the self-check fails. INT8 (torch or ONNX) rejected: recall 0.",
     "multilingual_model": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
     "ml_add": 0.97,
     "ml_time_budget_s": 150,
