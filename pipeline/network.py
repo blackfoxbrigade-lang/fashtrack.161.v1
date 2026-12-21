@@ -74,8 +74,11 @@ def _iso_date(v):
 
 def blocs_query():
     names = " ".join('"' + n.replace('"', "") + '"@en' for n, _ in BLOCS)
-    return ("SELECT ?name ?org ?iso ?start ?end WHERE { VALUES ?name { " + names + " } ?org rdfs:label ?name . "
-            "?c p:P463 ?st . ?st ps:P463 ?org . ?c wdt:P298 ?iso . OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end } }")
+    # the name may be the item's label or an alias; membership may be recorded on the country ("member of") or on the
+    # bloc ("has part"); only items with an ISO 3166 alpha-3 code (countries) count
+    return ("SELECT ?name ?org ?iso ?start ?end WHERE { VALUES ?name { " + names + " } ?org rdfs:label|skos:altLabel ?name . "
+            "{ ?c p:P463 ?st . ?st ps:P463 ?org . } UNION { ?org p:P527 ?st . ?st ps:P527 ?c . } "
+            "?c wdt:P298 ?iso . OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end } }")
 
 
 def parse_blocs(data):
