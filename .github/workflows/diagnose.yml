@@ -27,7 +27,7 @@ jobs:
       - name: Legislation sources (LEGISinfo, openparliament.ca, Legislative Assembly of Ontario)
         run: |
           mkdir -p /tmp/samples/legis
-          for u in "https://bills-api.parliament.uk/api/v1/Bills?SortOrder=DateUpdatedDescending&Take=5" "https://efile.fara.gov/bulk/zip/FARA_All_ForeignPrincipals.csv.zip" "https://bills-api.parliament.uk/api/v1/Stages" "https://bills-api.parliament.uk/robots.txt" "https://www.fara.gov/robots.txt"; do
+          for u in "https://www.govtrack.us/api/v2/bill?order_by=-current_status_date&limit=3" "https://www.govtrack.us/robots.txt" "https://www.aph.gov.au/Parliamentary_Business/Bills_Legislation/Bills_before_Parliament" "https://www.aph.gov.au/robots.txt" "https://bills.parliament.nz/v/6/Bills?Tab=Current" "https://www.parliament.nz/robots.txt" "https://oeil.secure.europarl.europa.eu/oeil/en/rss/legislative-procedures" "https://eur-lex.europa.eu/robots.txt" "https://pub-regionofwaterloo.escribemeetings.com/" "https://pub-kitchener.escribemeetings.com/" "https://pub-waterloo.escribemeetings.com/" "https://pub-cambridge.escribemeetings.com/" "https://pub-wilmot.escribemeetings.com/" "https://pub-woolwich.escribemeetings.com/" "https://pub-regionofwaterloo.escribemeetings.com/robots.txt" "https://www.wellesley.ca/robots.txt" "https://www.northdumfries.ca/robots.txt"; do
             f=/tmp/samples/legis/$(echo "$u" | md5sum | cut -c1-8)
             curl -sS -L -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -o "$f" -w "$u status=%{http_code} type=%{content_type} size=%{size_download}\n" "$u" || true
             echo "$u" > "$f.url"; head -c 600 "$f"; echo; echo ----
