@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* **The Netherlands appears in its blocs.** Wikidata records NATO and EU membership on the Kingdom of the Netherlands
+  while the ISO code NLD sits on the Netherlands itself, so the country had no bloc memberships at all; the bloc query
+  now maps the kingdom to NLD (and the Kingdom of Denmark to DNK, whose memberships were already found).
+
 ## 1.15.0 — 21 Dec 2026
 
 * **3D network map.** The network map is now drawn in 3D: governments, blocs and registered firms float in space,
