@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* **Network map** (new tab): documented connections between governments, blocs and organisations, current and
+  historical. Sources: country memberships of 27 security, political and economic blocs with their start and end
+  dates (Wikidata, for example the CSTO, the SCO, BRICS, the Alliance of Sahel States, NATO and ECOWAS); about 800
+  firms registered in the United States to act for foreign governments, ministries or embassies since 2010 (US Justice
+  Department FARA records: paid lobbying, public relations or legal work, with the principals and dates as filed); and
+  sourced links in owner-approved organisation profiles (funded by, affiliated with, allied with, owned by, split
+  from). Overview of blocs and member governments coloured by WWAM score, or focus on any government, bloc or firm to
+  see its connections with dates and sources; ended connections on request; CSV download; shareable addresses
+  (`#/network/<id>`). Nothing is inferred from news reports, no private individual is shown, and nothing here
+  affects a score (DECISION_LOG, 20 Dec 2026).
+
 * **21 new sources for under-covered, high-risk countries**, chosen from the coverage gaps WWAM measures and checked
   by the diagnose workflow: Zerkalo (Belarus, Russian), Asia-Plus (Tajikistan), Kun.uz and Gazeta.uz (Uzbekistan),
   Kloop (Kyrgyzstan, Russian), Eurasianet and JAMnews (Central Asia and the Caucasus), Laotian Times, The Vietnamese

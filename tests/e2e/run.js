@@ -276,6 +276,18 @@ async function release(page, mods) {
   await pg.fill("#lgq", "stage:enacted"); await pg.waitForTimeout(600);
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Bill 997/.test(lt) && !/C-999/.test(lt) && /#\/legislation\/stage%3Aenacted/.test(pg.url()), "legislation search stage: and the address updates"); }
   await pg.fill("#lgq", ""); await pg.waitForTimeout(500);
+  // network map (fictional fixture network)
+  await hash("#/network"); await pg.waitForSelector("#netsvg .nd", { timeout: 8000 }).catch(() => null);
+  ok(await pg.locator("#network").isVisible() && (await pg.locator("#netsvg .nd").count()) >= 5 && /Example Security Pact/.test(await txt("#netside")) && /average score/.test(await txt("#netside")), "network map: bloc overview with nodes and a bloc list");
+  await hash("#/network/TUR"); await pg.waitForTimeout(600);
+  { const t = await txt("#netside"); ok(/Türkiye|Turkey/.test(t) && /Example Security Pact/.test(t) && /Example Economic Union/.test(t) && /Example Strategies LLC/.test(t) && /for Embassy of Example/.test(t) && /2019–present/.test(t), "network map: a government's blocs and registered firms, with dates and principals"); }
+  await hash("#/network/PAK"); await pg.waitForTimeout(500);
+  ok(/hidden by the filters/.test(await txt("#netside")) && !/Example Strategies/.test(await txt("#netside")), "network map: ended connections hidden by default");
+  await pg.check("#netended"); await pg.waitForTimeout(300);
+  ok(/Example Strategies LLC/.test(await txt("#netside")) && /2015–2017 \(ended\)/.test(await txt("#netside")), "network map: ended connections shown on request, marked as ended");
+  await pg.uncheck("#netended");
+  await pg.click('#netsvg .nd[aria-label^="Example Security Pact"]'); await pg.waitForTimeout(500);
+  ok(/#\/network\/Q900001/.test(pg.url()) && /Pakistan/.test(await txt("#netside")), "network map: selecting a node focuses it (shareable address)");
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");

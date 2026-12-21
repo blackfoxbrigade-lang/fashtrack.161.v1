@@ -23,6 +23,7 @@ from . import (
     languages,
     legislation,
     models,
+    network,
     nli,
     release,
     scoring,
@@ -429,6 +430,12 @@ def run(args):
               "reference_headlines": exp["reference_headlines"], "pooled_rate": exp["pooled_rate"],
               "countries": {c: {k: {kk: vv for kk, vv in v.items() if kk in ("points", "state", "z", "factor", "low", "high")} for k, v in m.items()}
                             for c, m in exp["countries"].items()}})
+    # network map: documented connections (blocs, registered foreign agents, approved profile links); weekly; never scored
+    net_path = os.path.join(args.state, "network.json")
+    fara_map = load_json(os.path.join(os.path.dirname(args.config), "fara_countries.json"), {}).get("countries", {})
+    net_state = network.build(net, load_json(net_path, None), fara_map, ent_ok, now)
+    save_json(net_path, net_state)
+    save_json(os.path.join(out, "network.json"), network.publish(net_state, scores, ent_ok, gen))
     # external comparison with Freedom House (weekly; statistics only, never an input; pipeline/external.py)
     ext_path = os.path.join(args.state, "external.json")
     ext = external.run(scores, now, load_json(ext_path, None), gen) if net else load_json(ext_path, None)

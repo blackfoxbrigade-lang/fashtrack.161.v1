@@ -19,7 +19,9 @@ KINDS = {"group", "party", "agency", "person"}
 ROLE_KINDS = {"office_holder", "candidate", "public_figure"}
 STATUS = {"active", "disputed", "retired"}
 ALLOWED = {"id", "name", "type", "iso3", "aliases", "ideology", "summary", "public_role", "role_kind", "claims", "sources",
-           "reviewed_by", "reviewed_on", "status", "response", "review_ref"}
+           "reviewed_by", "reviewed_on", "status", "response", "review_ref", "links"}
+LINK_KEYS = {"to", "type", "since", "until", "source", "note"}
+LINK_TYPES = {"funded_by", "affiliated_with", "allied_with", "owned_by", "split_from"}
 CLAIM_KEYS = {"date", "text", "category", "source"}
 RESPONSE_KEYS = {"text", "source"}
 IDEOLOGY_TAGS = set(IDEO) | {"ethnonationalist", "single-party nationalist", "authoritarian conservative", "millenarian", "theocratic", "military", "other"}
@@ -81,6 +83,22 @@ def validate(e):
             err.append(f"claim {i}: unexpected fields"); continue
         if not (_is_date(c.get("date")) and c.get("text") and _is_url(c.get("source")) and c.get("category") in TYPES + ["context"]):
             err.append(f"claim {i}: needs date, text, category and a source URL")
+    for i, ln in enumerate(e.get("links", [])):
+        # network map connections: organisations only, each with its own source; a person's profile never gets links
+        if e.get("type") == "person":
+            err.append("links are allowed on organisation profiles only"); break
+        if not isinstance(ln, dict) or set(ln) - LINK_KEYS:
+            err.append(f"link {i}: unexpected fields"); continue
+        to = str(ln.get("to", ""))
+        if not (to in NAMES or re.fullmatch(r"Q\d+", to) or re.fullmatch(r"[a-z0-9][a-z0-9-]{2,60}", to)):
+            err.append(f"link {i}: 'to' must be a country code, a Wikidata item (Q123) or another profile id")
+        if ln.get("type") not in LINK_TYPES or not _is_url(ln.get("source")):
+            err.append(f"link {i}: needs a type ({', '.join(sorted(LINK_TYPES))}) and a source URL")
+        for k in ("since", "until"):
+            if ln.get(k) and not re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", str(ln[k])):
+                err.append(f"link {i}: {k} must be YYYY, YYYY-MM or YYYY-MM-DD")
+        if len(str(ln.get("note", ""))) > 300:
+            err.append(f"link {i}: note too long (max 300)")
     r = e.get("response")
     if r is not None and (not isinstance(r, dict) or set(r) - RESPONSE_KEYS or not r.get("text") or not _is_url(r.get("source"))):
         err.append("response needs text and a source URL")

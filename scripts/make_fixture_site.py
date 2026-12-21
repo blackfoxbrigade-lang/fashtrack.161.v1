@@ -64,6 +64,19 @@ def main(site):
                    "categories": {k: v[0] for k, v in legislation.CATEGORIES.items()}, "stages": {"committee": "In committee or report stage", "enacted": "Royal Assent"},
                    "note": "fixture"}, open(os.path.join(d, "state", "legislation.json"), "w"))
         json.dump(ENTITY, open(os.path.join(d, "entities.json"), "w"))
+        # an invented network (fictional blocs and firm), so the network map can be tested offline
+        json.dump({"fetched": now, "status": {"blocs": "fixture", "fara": "fixture"},
+                   "blocs": {"nodes": [{"id": "Q900001", "type": "bloc", "name": "Example Security Pact (fixture)", "kind": "security", "source_url": "https://www.wikidata.org/wiki/Q900001"},
+                                       {"id": "Q900002", "type": "bloc", "name": "Example Economic Union (fixture)", "kind": "economic", "source_url": "https://www.wikidata.org/wiki/Q900002"}],
+                             "edges": [{"source": "PAK", "target": "Q900001", "type": "member_of", "since": "2001-06-15", "until": None},
+                                       {"source": "TUR", "target": "Q900001", "type": "member_of", "since": "2010-01-01", "until": None},
+                                       {"source": "HUN", "target": "Q900001", "type": "member_of", "since": "1999-03-12", "until": "2020-01-01"},
+                                       {"source": "TUR", "target": "Q900002", "type": "member_of", "since": "1995-01-01", "until": None},
+                                       {"source": "KEN", "target": "Q900002", "type": "member_of", "since": "2000-07-07", "until": None}]},
+                   "fara": {"nodes": [{"id": "fara:9001", "type": "firm", "name": "Example Strategies LLC (fixture)", "registration": "9001"}],
+                            "edges": [{"source": "fara:9001", "target": "TUR", "type": "foreign_agent", "since": "2019-01-05", "until": None, "principals": ["Embassy of Example"]},
+                                      {"source": "fara:9001", "target": "PAK", "type": "foreign_agent", "since": "2015-02-01", "until": "2017-03-01", "principals": ["Ministry of Example"]}]}},
+                  open(os.path.join(d, "state", "network.json"), "w"))
         # invented comparison statistics (the real ones need the network), so the data page and schema can be tested offline
         json.dump({"computed": "2026-12-20T00:00:00+00:00", "computed_ts": now, "reference": "Freedom House, Freedom in the World (fixture: invented statistics)",
                    "reference_url": "https://freedomhouse.org/report/freedom-world", "reference_year": 2025, "countries_compared": 170,

@@ -21,6 +21,16 @@ Allowed fields only; anything else fails validation.
   "response": {"text": "The group's published response.", "source": "https://example.org/response"}
 }
 ```
+Organisation profiles (not people) may also list documented connections for the network map, each with its own source:
+
+```json
+  "links": [{"to": "RUS",                     // a country code, a Wikidata item (Q123) or another profile id
+             "type": "funded_by",             // funded_by | affiliated_with | allied_with | owned_by | split_from
+             "since": "2019", "until": "2023-06",   // optional: YYYY, YYYY-MM or YYYY-MM-DD
+             "source": "https://example.org/annual-report-2019",   // required: the record that shows it
+             "note": "Grant disclosed in the 2019 annual report."}]   // optional, max 300 characters
+```
+
 People additionally need `"type": "person"`, `"role_kind": "office_holder" | "candidate" | "public_figure"` and `"public_role": "Minister of Interior"`.
 
 Check before opening a pull request: `python scripts/validate_entities.py`.

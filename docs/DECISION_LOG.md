@@ -2,6 +2,21 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-20 · Network map: documented connections only; no individuals; one rubric for every movement
+The owner asked for a network map of connected and historically connected governments and groups, with funding and
+connection types, and for ingesting information on right-wing groups and individuals across social and new media.
+Built: a network of governments, blocs, registered firms and approved organisation profiles, where every connection
+comes from a public record with its dates and source (Wikidata bloc memberships, US FARA registrations of firms acting
+for foreign governments, and sourced `links` in owner-approved profiles, which can record funding). Not built:
+(1) connections inferred from news co-mentions or by a model, because a co-mention is not a connection and an
+inferred "funded by" about a named group is an allegation; (2) nodes for private individuals, or collection of
+individuals' social-media activity, because WWAM's constraints exclude private individuals and automated allegations
+about people, and social data stays aggregate; (3) collection aimed at one side of politics, because WWAM applies one
+rubric to every government and movement: groups enter through what they do (the indicators: violence, attacks on the
+press, courts, elections or minorities), and far-right groups that meet those criteria are covered like any other,
+with ideology as a descriptive tag. Reverse: remove `pipeline/network.py` and the Network view; widening the scope to
+individuals or to one ideology would need a new owner decision against these constraints and legal review.
+
 ## 2026-12-19 · AI pass: float32, one thread per core, INT8 rejected
 Benchmark on a free runner: transformers 5 loaded the model in float16 (slow and erratic on CPUs); 2 threads beat 4 on
 4-vCPU runners; dynamic INT8 was 1.6x faster but recall fell to 0 on every labelled set. Decision: float32, threads =

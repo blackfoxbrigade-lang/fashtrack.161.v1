@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 SCRIPTS = ("early.js", "modules/evidence.js", "app.js")
-LAZY = ("globe3d", "views")          # modules/<name>.js, loaded by app.js on first use; hashes go in <meta name="wwam-modules">
+LAZY = ("globe3d", "views", "network")          # modules/<name>.js, loaded by app.js on first use; hashes go in <meta name="wwam-modules">
 
 
 def stamp(dist):

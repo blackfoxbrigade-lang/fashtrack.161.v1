@@ -124,14 +124,16 @@ function socialBlock() {
 }
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
-const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", review: "review" };
+const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", network: "network", review: "review" };
 function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
 let LGQ = null;      // legislation search from the URL, read by lgPage in modules/views.js
-const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage" };   // in modules/views.js
+const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage", network: "netPage" };   // in modules/views.js, modules/network.js
+const LAZYMOD = { network: "network" };
+let NETQ = null;     // network focus from the URL (#/network/<id>), read by modules/network.js
 function lazyView(v) {
   const run = () => { if (!$("#" + v).hidden) window[LAZY[v]]() };
   if (typeof window[LAZY[v]] === "function") return run();
-  loadMod("views").then(run).catch(() => {
+  loadMod(LAZYMOD[v] || "views").then(run).catch(() => {
     const el = $("#" + v); if (!el || el.hidden || el.querySelector(".modfail")) return;
     el.insertAdjacentHTML("afterbegin", `<p class="meta modfail" role="alert">This page could not be loaded (you may be offline). <button type="button" class="share" style="position:static">Try again</button></p>`);
     el.querySelector(".modfail button").onclick = () => { el.querySelector(".modfail").remove(); lazyView(v) };
@@ -145,6 +147,7 @@ function route() {
   if (a === "ev" && r[0]) return /^\d{4}-\d{2}$/.test(r[0]) ? openEvent(r[1], r[0]) : openEvent(r[0]);
   if (a === "news" && r.length) nq = b;
   if (a === "legislation") LGQ = r.length ? b : null;
+  if (a === "network") NETQ = r.length ? b : "";
   if (a === "briefing") BRD = /^\d{4}-\d{2}-\d{2}$/.test(r[0] || "") ? r[0] : null;
   if (a === "compare" && r[0]) CMP = [...new Set(decodeURIComponent(r[0]).split(",").filter(c => /^[A-Z]{3}$/.test(c)))].slice(0, 5);
   if (VIEWS[a] && a !== "map") return go(VIEWS[a]);

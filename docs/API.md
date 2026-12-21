@@ -136,6 +136,17 @@ Events carry `inst` (institutions a headline reports an action against: `judicia
 country in `countries.json` carries `institutions` (counts over 30 days) when not empty. Descriptive only, never
 scored; criteria in docs/INDICATORS.md.
 
+## `data/network.json` (since 1.14.0)
+
+The network map: `nodes` (`id`, `type` = government | bloc | firm | organisation, `name`, `degree`, and `score` for
+governments, `kind` for blocs, `registration` for firms, `profile` for organisations) and `edges` (`source`, `target`,
+`type` = member_of | foreign_agent | funded_by | affiliated_with | allied_with | owned_by | split_from, `since`,
+`until` (null while current), `principals` for FARA registrations, `source_url` for profile links). `types` and
+`sources` describe each type and its source; `status` says when each source was last read (weekly) and whether it
+failed. Bloc memberships come from Wikidata (CC0); `foreign_agent` edges from the US Justice Department's FARA bulk
+data (firms only, governments and political bodies only, active or ended since 2010); profile links only from
+owner-approved profiles. Descriptive; never part of any score.
+
 ## `data/wwam-release.zip` (research package)
 
 The whole release as one ZIP, rebuilt at every deploy: every dataset listed in `data/release.json` plus the manifest
