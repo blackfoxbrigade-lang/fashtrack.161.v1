@@ -189,10 +189,13 @@ class NetworkTest(unittest.TestCase):
 
 
     def test_matching_benchmark_optimal_never_below_greedy(self):
+        import importlib.util
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
         import bench_matching as B
         edges = {("f1", "o1"): 3, ("f1", "o2"): 2, ("f2", "o1"): 3}      # contested: greedy finds 1 pair, optimal 2
         self.assertEqual(len(B.greedy(edges)), 1)
+        if importlib.util.find_spec("scipy") is None:
+            self.skipTest("scipy (optional, benchmark only) not installed")
         self.assertEqual(B.optimal(edges), {"f1": "o2", "f2": "o1"})
 
 

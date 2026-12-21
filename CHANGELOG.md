@@ -22,6 +22,10 @@
 
 ## 1.16.0 — 21 Dec 2026
 
+Deployed and live, but not published as a GitHub release: the release workflow refused it because CI failed on a
+test that needed an optional benchmark library (scipy) the CI runner does not install. The test now skips that
+step when scipy is absent. The qualification worked as designed: no release without passing CI.
+
 * **Score sensitivity explorer** (new Sensitivity tab on every country): recomputes the score in the browser under
   documented alternative conditions (without syndicated-only reports, rules-classified reports only, corroborated
   reports only, official sources only, English only, a 7- or 14-day window), showing the published score, the
