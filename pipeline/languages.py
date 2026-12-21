@@ -4,8 +4,9 @@ Corroboration is event-level: a kept non-English story is corroborated only by a
 same country within 3 days that shares a concrete anchor (the same province or city, a distinctive number, or a shared
 proper name), from a different outlet that is not a syndicated copy. Matching is one-to-one, so one English article
 can never corroborate several unrelated stories, and English is not required: any other language counts. The share
-of matches that would occur by accident is estimated by repeating the matching with the other stories' dates shifted
-by 17 days, and is subtracted. Indicator agreement alone never establishes corroboration.
+of matches that would occur by accident is estimated by repeating the matching with the other stories' dates
+shifted by 10, 14, 17, 21 and 24 days in both directions (only where the collected period allows the shift),
+and is subtracted. Indicator agreement alone never establishes corroboration.
 
 Eligibility moves through states once per day with hysteresis, so a language near a threshold does not flip scores
 back and forth: collecting -> under_evaluation -> eligible -> active -> degraded -> suspended -> recovering -> active.
@@ -73,8 +74,16 @@ def _anchor_score(a, b):
     return 2 * len(a["cities"] & b["cities"]) + len(a["regions"] & b["regions"]) + len(a["nums"] & b["nums"]) + len(a["names"] & b["names"])
 
 
-def match(events, now, cfg, shift=0):
-    """One-to-one event-level matching of kept non-English stories against stories in other languages."""
+CONTROL_SHIFT_DAYS = (10, 14, 17, 21, 24)   # each applied forwards and backwards: ten temporal controls
+MIN_CONTROL_PAIRS = 30                      # story-control pairs needed before an accidental rate is trusted
+MIN_EXPOSURE = 0.5                          # share of possible story-control pairs that the collected period allows
+
+
+def match(events, now, cfg, shift=0, start=None):
+    """One-to-one event-level matching of kept non-English stories against stories in other languages. With a
+    temporal shift (a control), a story takes part only if the whole shifted window lies inside the collected period
+    [start, now]: otherwise the control could not have found a match, and counting the story would make the
+    accidental rate look lower than it is."""
     win = cfg.get("window_days", 30) * DAY
     kept = [e for e in events if e["type"] not in ("drop", "unreviewed", "candidate") and e["ts"] >= now - win - 4 * DAY]
     by_c = {}
@@ -87,6 +96,8 @@ def match(events, now, cfg, shift=0):
         lang = f.get("lang")
         if not lang or f["ts"] < now - win:
             continue
+        if shift and start is not None and not (start <= f["ts"] - shift - 3 * DAY and f["ts"] - shift + 3 * DAY <= now):
+            continue                               # the control window falls outside what was collected
         fa, fd = anchors(f, initial=False), set(f.get("domains") or []) | set(f.get("syndicated") or [])
         best = None
         for c in f["iso3"]:
@@ -97,10 +108,11 @@ def match(events, now, cfg, shift=0):
                 if fd & od:
                     continue                       # same outlet or a syndicated copy: not independent
                 s = _anchor_score(fa, anchors(o))
-                if s >= 2 and (best is None or s > best[0]):
+                if s >= 2 and (best is None or s > best[0] or (s == best[0] and o["id"] < best[1])):
                     best = (s, o["id"])
         pairs.append((f, best))
-    for f, best in sorted(pairs, key=lambda p: -(p[1][0] if p[1] else 0)):
+    # strongest matches first; ties broken by story id, so the result never depends on the input order
+    for f, best in sorted(pairs, key=lambda p: (-(p[1][0] if p[1] else 0), p[0]["id"], p[1][1] if p[1] else "")):
         r = res.setdefault(f["lang"], {"kept": 0, "corroborated": 0, "related_subject": 0})
         r["kept"] += 1
         if best and best[1] not in used:
@@ -113,14 +125,29 @@ def match(events, now, cfg, shift=0):
 
 
 def _measure(events, now, cfg):
+    """Corroboration rate per language, the accidental rate from ten temporal controls (shifted dates, same country,
+    same independence rules), and the net rate. The control counts only story-shift pairs the collected period
+    allows; with too few of them the control is "incomplete" and no net rate is given, so a short history can never
+    make a language look better corroborated than it is."""
+    import math
+    start = min((e["ts"] for e in events), default=now)
     real = match(events, now, cfg)
-    acc = [match(events, now, cfg, s) for s in (17 * DAY, -17 * DAY)]
+    shifts = [sg * d * DAY for d in CONTROL_SHIFT_DAYS for sg in (1, -1)]
+    ctrl = [match(events, now, cfg, s, start) for s in shifts]
     out = {}
     for lang, r in real.items():
-        a = sum(x.get(lang, {}).get("corroborated", 0) for x in acc) / 2
         k = r["kept"]
-        out[lang] = {**r, "rate": round(r["corroborated"] / k, 3) if k else None, "accidental_rate": round(a / k, 3) if k else None,
-                     "net_rate": round((r["corroborated"] - a) / k, 3) if k else None}
+        n = sum(x.get(lang, {}).get("kept", 0) for x in ctrl)
+        hits = sum(x.get(lang, {}).get("corroborated", 0) for x in ctrl)
+        acc = hits / n if n else None
+        exposure = n / (k * len(shifts)) if k else 0.0
+        complete = n >= MIN_CONTROL_PAIRS and exposure >= MIN_EXPOSURE
+        rate = r["corroborated"] / k if k else None
+        out[lang] = {**r, "rate": round(rate, 3) if rate is not None else None,
+                     "accidental_rate": round(acc, 3) if acc is not None else None,
+                     "net_rate": round(rate - acc, 3) if complete and rate is not None else None,
+                     "control": {"state": "complete" if complete else "incomplete", "pairs": n, "exposure": round(exposure, 3),
+                                 "shifts_days": list(CONTROL_SHIFT_DAYS), "standard_error": round(math.sqrt(acc * (1 - acc) / n), 3) if n else None}}
     return out
 
 
@@ -150,9 +177,11 @@ def step(state, measures, now, cfg):
         m = measures.get(lang, {"kept": 0, "net_rate": None})
         s = st["languages"].setdefault(lang, {"state": "collecting", "days": 0})
         enough = m["kept"] >= cfg["min_events"]
-        good = enough and (m["net_rate"] or 0) >= cfg["activate"]
-        recent_bad = m.get("recent_kept", 0) >= cfg["min_recent"] and (m.get("recent_net_rate") or 0) < cfg["suspend"]
-        bad = m["kept"] < cfg["keep_events"] or (m["net_rate"] or 0) < cfg["suspend"] or recent_bad
+        ctl = (m.get("control") or {}).get("state", "complete") == "complete" and m.get("net_rate") is not None
+        good = enough and ctl and m["net_rate"] >= cfg["activate"]
+        # an incomplete control (too little history) neither qualifies nor disqualifies a language: it holds its state
+        recent_bad = m.get("recent_kept", 0) >= cfg["min_recent"] and m.get("recent_net_rate") is not None and m["recent_net_rate"] < cfg["suspend"]
+        bad = m["kept"] < cfg["keep_events"] or (ctl and m["net_rate"] < cfg["suspend"]) or recent_bad
         cur, nxt = s["state"], s["state"]
         if cur in ("collecting", "under_evaluation"):
             nxt = "eligible" if good else "under_evaluation" if enough else "collecting"

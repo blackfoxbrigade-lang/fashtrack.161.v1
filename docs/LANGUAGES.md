@@ -24,9 +24,14 @@
   same-indicator story in another language is listed as "same topic only" and **never counted** (before 1.2.2 that was
   enough, and one English article could vouch for many unrelated stories). Arabic, Persian and Chinese headlines have
   no name anchors, so they can be corroborated only by places or numbers and will qualify slowly or not at all.
-* **Accidental agreement:** the matching is repeated with the other-language stories' dates shifted by +17 and −17
-  days; matches that still appear are coincidences (a name that is in the news every week). Their share is the
-  *accidental rate* and is subtracted: *net rate = corroborated share − accidental rate*. Published per language in
+* **Accidental agreement:** the matching is repeated with the other-language stories' dates shifted by 10, 14, 17, 21
+  and 24 days in both directions (ten controls); matches that still appear are coincidences (a name that is in the
+  news every week). Their share is the *accidental rate* and is subtracted: *net rate = corroborated share −
+  accidental rate*. A story enters a control only if the whole shifted window lies inside the collected period, so a
+  short history cannot make the accidental rate look low. With fewer than 30 story-control pairs, or under half of the
+  possible pairs, the control is **incomplete**: no net rate is given, and the language neither qualifies nor loses
+  its state (since 1.16.0). The matching is one-to-one, strongest matches first, with ties broken by story id, so the
+  result does not depend on input order. Published per language in
   `data/languages.json` with kept, corroborated, same-topic-only, accidental and net figures, and on the Data page.
 * **Eligibility states (`state/languages_state.json`, evaluated once per UTC day):** collecting → under evaluation
   (enough stories, not enough corroboration) → eligible → **active** → degraded → suspended → recovering → active.

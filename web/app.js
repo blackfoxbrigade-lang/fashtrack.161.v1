@@ -241,7 +241,7 @@ function openCountry(id, tab) {
   ${gauge(c.score)}<div class="score"><b>${c.score}</b><span class="pill" style="background:${pillBg(c.score)};color:${pillFg(c.score)}">${lab(c.score)}</span><div style="flex:1">${spark(c.trend, col(c.score), "Weekly score, last 12 weeks")}<div class="meta chg">${x ? (x.v > 0 ? "Up " : x.v < 0 ? "Down " : "Unchanged ") + (x.v ? Math.abs(x.v) + " points " : "") + "over " + x.l : histTxt(c)}</div></div></div>
   ${allCh ? `<div class="meta chg">Change ${allCh}</div>` : ""}
   <div class="meta">${c.events30} events from ${c.sources30} outlets in 30 days · <a class="up" href="#/c/${esc(id)}/Explain">evidence</a> · <a class="up" href="feeds/${esc(id)}.xml" title="Atom feed of this country's stories">Follow (Atom)</a> · <a class="up" href="#/compare/${esc(id)}">Compare</a></div>
-  <div class="tabs" role="tablist">${[["Overview", ""], ["Brief", ""], ["Explain", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
+  <div class="tabs" role="tablist">${[["Overview", ""], ["Brief", ""], ["Explain", ""], ["Sensitivity", ""], ["Places", pls.length], ["Events", ""], ["Profiles", ents.length]].map(t => `<button role="tab" aria-selected="${t[0] === tab}" class="${t[0] === tab ? "on" : ""}" data-t="${t[0]}">${t[0]}${t[1] !== "" ? " (" + t[1] + ")" : ""}</button>`).join("")}</div>`;
   if (tab === "Overview") {
     h += Object.keys(COMP).map(k => `<div class="row"><span>${COMP[k]}</span><div class="trk" role="img" aria-label="${COMP[k]} ${c.components[k]} of 100"><i style="width:${c.components[k]}%;background:${col(c.components[k])}"></i></div><span>${c.components[k]}</span></div>`).join("");
     const xt = Object.entries(c.indicators_extra || {}).sort((a, b) => b[1] - a[1]), rec = c.recovery || {};
@@ -253,6 +253,10 @@ function openCountry(id, tab) {
   } else if (tab === "Explain") {
     if (!(c.explain && c.explain.indicators)) { h += `<p class="meta">Loading the score breakdown…</p>`; fullExplain().then(ok => { if (ok && FOCUS === id && /Loading the score breakdown/.test($("#panel").textContent)) openCountry(id, "Explain") }) }
     else { h += explainHtml(id, c) + covHtml(id) + `<div id="expx"></div>`; expBlock(id, c) }
+  }
+  else if (tab === "Sensitivity") {
+    h += `<div id="sensbox"><p class="meta">Loading the sensitivity explorer…</p></div>`;
+    loadMod("research").then(() => sensTab(id)).catch(() => { const b = $("#sensbox"); if (b) b.innerHTML = `<p class="meta">The explorer could not be loaded. Try again when online.</p>` });
   }
   else if (tab === "Places") {
     h += `<div class="note">Local pressure counts reports tagged to a place only. There is no expert baseline below country level, so read it next to the country score (${c.score}).</div>` +
@@ -597,7 +601,7 @@ async function loadRelease(first) {
   const out = {}, bad = [];
   if (rel && rel.datasets) {
     // only what the page needs on load; the archive and experimental models are fetched on demand
-    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain|network|validation_external/.test(u)).map(async ([u, info]) => {
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain|network|validation_external|sensitivity/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }

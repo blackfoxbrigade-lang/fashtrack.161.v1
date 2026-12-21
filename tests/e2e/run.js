@@ -276,6 +276,11 @@ async function release(page, mods) {
   await pg.fill("#lgq", "stage:enacted"); await pg.waitForTimeout(600);
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Bill 997/.test(lt) && !/C-999/.test(lt) && /#\/legislation\/stage%3Aenacted/.test(pg.url()), "legislation search stage: and the address updates"); }
   await pg.fill("#lgq", ""); await pg.waitForTimeout(500);
+  // score sensitivity explorer: reproduces the published score, then recalculates under a condition (shareable)
+  await hash("#/c/PAK/Sensitivity"); await pg.waitForFunction(() => /reproduced exactly/.test((document.querySelector("#sensbox") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => null);
+  { const t = await txt("#sensbox"); ok(/(\d+) of \1 published scores are reproduced exactly/.test(t) && /Published\s*\d+/.test(t) && /Experimental recalculation/.test(t), "sensitivity explorer reproduces the published scores");
+    await pg.check('#sensbox input[data-o="corr"]'); await pg.waitForTimeout(300);
+    ok(/#\/c\/PAK\/Sensitivity\/corr/.test(pg.url()) && /Recalculated\s*\d+/.test(await txt("#sensbox")), "sensitivity explorer recalculates under a condition, with a shareable address"); }
   // network map (fictional fixture network)
   await hash("#/network"); await pg.waitForFunction(() => typeof N3 !== "undefined" && N3.proj && N3.proj.size >= 5, null, { timeout: 8000 }).catch(() => null);
   ok(await pg.locator("#network").isVisible() && await pg.locator("#net3d").isVisible() && await pg.evaluate(() => N3.proj.size) >= 5 && /Example Security Pact/.test(await txt("#netside")) && /average score/.test(await txt("#netside")), "network map: 3D bloc overview with nodes and a bloc list");

@@ -56,7 +56,49 @@ def fields(e, now, sc, legacy_ids=()):
     return out
 
 
-LEAN_FIELDS = ("id", "ts", "iso3", "places", "type", "sev", "title", "url", "source", "n_src", "evidence", "ideo", "tags", "inst", "recovery", "lang",
+# Event lifecycle (directive 6.1). Derived every run from recorded facts; never resolved automatically. Precedence:
+# a correction-log entry, then reported developments (possible, for readers to check), then the reporting itself.
+LIFECYCLE_TEXT = {
+    "retracted": "Retracted (corrections log)", "corrected": "Corrected (corrections log)", "superseded": "Superseded (corrections log)",
+    "disputed": "Disputed: a later report denies or disputes it (unverified)", "possibly_reversed": "A later report describes a reversal (unverified)",
+    "primary_source_supported": "Supported by an official source", "corroborated": "Independently corroborated",
+    "unconfirmed": "Unconfirmed: one original report",
+}
+_OFFICIAL = None
+
+
+def _official(url):
+    import re
+    global _OFFICIAL
+    if _OFFICIAL is None:
+        _OFFICIAL = re.compile(r"^https?://(?:[\w-]+\.)*(?:gov|gouv|gob|govt|gc\.ca|parl\.[a-z.]+|parliament\.[a-z.]+|legislature\.[a-z.]+|"
+                               r"assembly\.[a-z.]+|courts?\.[a-z.]+|un\.org|ohchr\.org|europa\.eu|coe\.int|osce\.org)(?:[/:]|$)", re.I)
+    return bool(_OFFICIAL.match(url or ""))
+
+
+def lifecycle(e, followups=(), corrections=()):
+    """(state, signals). `corrections`: corrections-log entries for this event ({"event": id, "action": ...});
+    `followups`: later reports linked by evidence.followups (kind: reversal, dispute, confirmation, correction)."""
+    signals = ["machine classified"]
+    for c in corrections:
+        act = (c.get("action") or "").lower()
+        if act in ("retracted", "corrected", "superseded"):
+            return act, signals + [f"corrections log, {c.get('date', '')}".strip(", ")]
+    kinds = {f.get("kind") for f in followups}
+    st = status(e)
+    if _official(e.get("url")):
+        signals.append("official source")
+    if "dispute" in kinds:
+        return "disputed", signals + ["later report disputes it"]
+    if "reversal" in kinds:
+        return "possibly_reversed", signals + ["later report describes a reversal"]
+    if _official(e.get("url")):
+        return "primary_source_supported", signals
+    return ("corroborated" if st == "corroborated" else "unconfirmed"), signals
+
+
+LEAN_FIELDS = ("id", "ts", "iso3", "places", "type", "sev", "title", "url", "source", "n_src", "evidence", "lifecycle", "ideo", "tags", "inst",
+               "recovery", "lang",
                "n_followups")
 
 

@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+* **Score sensitivity explorer** (new Sensitivity tab on every country): recomputes the score in the browser under
+  documented alternative conditions (without syndicated-only reports, rules-classified reports only, corroborated
+  reports only, official sources only, English only, a 7- or 14-day window), showing the published score, the
+  recalculation, the difference, the reports used, the event points per indicator and the countries that change most
+  worldwide. It uses the exact published scoring inputs (`data/sensitivity.json`, loaded on demand) and states how
+  many published scores it reproduces with no condition set (all 177 on the live data). Shareable addresses
+  (`#/c/IND/Sensitivity/corr,w14`). Experimental: nothing here changes a published score.
+* **Accidental-agreement controls for language corroboration:** ten temporal controls (dates shifted 10, 14, 17, 21
+  and 24 days either way) instead of two, counting only shifts that the collected period allows. With too little
+  history the control is "incomplete": no net rate is given and a language neither qualifies nor loses its state, so
+  the short history since 18 December can no longer make the accidental rate look low. Matching is now independent of
+  input order (ties broken by story id).
+* **Event lifecycle:** every story carries a lifecycle state derived each run from recorded facts: retracted, corrected
+  or superseded (corrections log), disputed or possibly reversed (a later related report; never resolved
+  automatically), supported by an official source, independently corroborated or unconfirmed.
+* **Matching benchmark** (`scripts/bench_matching.py`): the production greedy matching against an exact
+  maximum-weight matching. On the live data both find the same 5 cross-language matches with the same partners, and
+  the result does not depend on input order. Greedy stays in production: where they differ it can only find fewer
+  matches, which is the conservative direction.
+
 ## 1.15.1 — 21 Dec 2026
 
 Critical repairs (directive section 3) and the fixes from the 21 December release-readiness audit.

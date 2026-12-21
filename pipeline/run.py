@@ -27,6 +27,7 @@ from . import (
     nli,
     release,
     scoring,
+    sensitivity,
     sources,
 )
 from . import baseline as bl
@@ -318,6 +319,10 @@ def run(args):
     st.review = [r for r in st.review if r.get("origin") == "llm"][-200:] + [{**c, "origin": "rules"} for c in cands]
 
     fups = evidence.followups(st.events)
+    corr_by_event = {}
+    for c in load_json(args.corrections, []):
+        if c.get("event"):
+            corr_by_event.setdefault(c["event"], []).append(c)
     earlier = {}
     for eid, lst in fups.items():
         for f in lst:
@@ -332,7 +337,8 @@ def run(args):
                    "place_names": [gaz.by_id[p].get("n") or gaz.by_id[p].get("name") or p for p in e.get("places", []) if p in gaz.by_id][:6],
                    **({"followups": fups[e["id"]], "n_followups": len(fups[e["id"]])} if e["id"] in fups else {}),
                    **({"follows": earlier[e["id"]][:5]} if e["id"] in earlier else {}),
-                   **evidence.fields(e, now, sc, legacy_ids)} for e in pub]
+                   **evidence.fields(e, now, sc, legacy_ids),
+                   "lifecycle": evidence.lifecycle(e, fups.get(e["id"], []), corr_by_event.get(e["id"], []))[0]} for e in pub]
 
     out = args.out
     # the app loads countries.json on every visit; the full score breakdown (indicators, recency, limits, reasons) is
@@ -514,6 +520,8 @@ def run(args):
         optional={"social sample": social is not None or not cfg.get("social", {}).get("enabled"),
                   "network map": not any(str(v).startswith("failed") for v in (net_state.get("status") or {}).values())})
     save_json(os.path.join(out, "health.json"), {"generated": gen, **hl})
+    # score sensitivity explorer inputs (pipeline/sensitivity.py): the exact scoring inputs, recomputed in the browser
+    save_json(os.path.join(out, "sensitivity.json"), sensitivity.build(st.events, base, now, sc, scores, gen))
     # authoritative facts about this release (directive 3.6): what the documents and the About page quote
     lst = load_json(os.path.join(args.state, "languages_state.json"), {})
     aix = archive.index(os.path.join(args.state, "archive"))

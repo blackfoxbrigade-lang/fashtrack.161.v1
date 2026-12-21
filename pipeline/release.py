@@ -13,7 +13,7 @@ VERSION_KEYS = ["methodology_version", "methodology_fingerprint", "classifier_ve
 REQUIRED = ["countries.json", "events.json", "places.json", "meta.json"]
 OPTIONAL = ["entities.json", "activity.json", "social.json", "corrections.json", "coverage.json", "archive.json", "experimental.json",
             "sources.json", "legislation.json", "review_candidates.json", "languages.json", "briefing.json", "explain.json",
-            "validation_external.json", "network.json", "health.json", "about.json"]
+            "validation_external.json", "network.json", "health.json", "about.json", "sensitivity.json"]
 
 
 def short_hash(*parts):

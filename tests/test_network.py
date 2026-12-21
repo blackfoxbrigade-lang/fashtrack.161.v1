@@ -188,5 +188,13 @@ class NetworkTest(unittest.TestCase):
         self.assertTrue(all(e.get("id") and e.get("date_precision") for e in pub["edges"]))
 
 
+    def test_matching_benchmark_optimal_never_below_greedy(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+        import bench_matching as B
+        edges = {("f1", "o1"): 3, ("f1", "o2"): 2, ("f2", "o1"): 3}      # contested: greedy finds 1 pair, optimal 2
+        self.assertEqual(len(B.greedy(edges)), 1)
+        self.assertEqual(B.optimal(edges), {"f1": "o2", "f2": "o1"})
+
+
 if __name__ == "__main__":
     unittest.main()

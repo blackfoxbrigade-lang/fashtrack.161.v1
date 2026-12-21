@@ -5,6 +5,10 @@
 "use strict";
 /* ---------- evidence explorer, daily briefing, since your last visit, citations ---------- */
 const EVS = { corroborated: "Independently corroborated", syndicated_only: "One report, reproduced by others", single_report: "Single report (unconfirmed)" };
+// lifecycle (1.16.0): derived each run from the corrections log, later related reports and the reporting itself; never resolved automatically
+const LIFE = { retracted: "Retracted (corrections log)", corrected: "Corrected (corrections log)", superseded: "Superseded (corrections log)",
+  disputed: "Disputed by a later report (unverified)", possibly_reversed: "A later report describes a reversal (unverified)",
+  primary_source_supported: "Supported by an official source", corroborated: "Independently corroborated", unconfirmed: "Unconfirmed" };
 const BASIS = { rules: "deterministic rules", model: "rules, then the English zero-shot model", "multilingual model": "multilingual zero-shot model (no English rules)" };
 const CFROM = { headline: "named in the headline", headline_place: "a place named in the headline", article_location: "the article's location (GDELT)", outlet: "the outlet's home country" };
 const EVARCH = {};
@@ -51,7 +55,7 @@ async function openEvent(id, mo) {
   const out = (e.domains || []).length ? e.domains.map(esc).join(", ") : esc(e.source);
   let h = `<div class="bc"><a href="#/map">World</a> › ${c3 ? `<a href="#/c/${esc(c3)}">${esc(cname(c3))}</a> › ` : ""}Event</div>${shareBtn()}
   <h2 style="font-size:19px;padding-right:84px"><a href="${safe(e.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(e.title)}</a> <span class="meta" style="font-size:12px;font-weight:400">(opens the publisher)</span></h2>
-  <div class="chips"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> <span class="evs">${esc(EVS[e.evidence] || e.evidence || "evidence not recorded")}</span>${e.recovery ? ` <span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span>` : ""}${e.lang ? ` <span class="tag">${esc(e.lang.toUpperCase())} · machine-classified</span>` : ""}</div>
+  <div class="chips"><span class="tag">${esc(TYPE[e.type] || e.type)}</span> <span class="evs">${esc(EVS[e.evidence] || e.evidence || "evidence not recorded")}</span>${e.lifecycle && !["corroborated", "unconfirmed"].includes(e.lifecycle) ? ` <span class="tag" title="Event lifecycle">${esc(LIFE[e.lifecycle] || e.lifecycle)}</span>` : ""}${e.recovery ? ` <span class="tag" style="background:#d7efe4;color:#14432f">Recovery${e.recovery === "announced" ? " (announced)" : ""}</span>` : ""}${e.lang ? ` <span class="tag">${esc(e.lang.toUpperCase())} · machine-classified</span>` : ""}</div>
   ${r.partial ? `<div class="note">The full evidence record could not be loaded (offline?); showing the summary only.</div>` : ""}${r.live ? "" : `<div class="note">Archived record, last published ${esc((e.last_published || "").slice(0, 10))}. This event has left the 14-day news window; its details are as last published.</div>`}
   <h3>Reporting</h3><div class="kv"><span>First reported</span><b>${dstr(e.ts)}</b><span>Last update</span><b>${dstr(e.updated || e.ts)}</b><span>Independent outlets (${e.n_src || 1})</span><b>${out}</b>
   <span>Syndicated copies (${e.n_syndicated || 0})</span><b>${(e.syndicated_domains || []).map(esc).join(", ") || "none"}</b><span>Articles collected</span><b>${e.n_articles || 1}</b></div>

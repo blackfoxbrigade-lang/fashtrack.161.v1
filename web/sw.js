@@ -1,12 +1,12 @@
 /* Service worker: offline app shell and the last verified data release.
    Every cache name starts with "wwam:<scope path>:" so this site never touches caches of other apps on the same
    origin (all GitHub Pages projects of an account share one origin). Bump VERSION to refresh the shell. */
-const VERSION = "v15";
+const VERSION = "v16";
 const SCOPE = new URL(self.registration.scope).pathname;
 const PFX = "wwam:" + SCOPE + ":";
 const C = { shell: PFX + "shell-" + VERSION, data: PFX + "data", geo: PFX + "geo", img: PFX + "img" };
 const LIMIT = { data: 40, geo: 80, img: 4 };           // entries per cache: storage stays bounded
-const SHELL = ["./", "index.html", "early.js", "modules/evidence.js", "app.js", "modules/views.js", "modules/globe3d.js", "modules/network.js", "manifest.webmanifest", "site.json", "icons/icon-192.png", "geo/world.json",
+const SHELL = ["./", "index.html", "early.js", "modules/evidence.js", "app.js", "modules/views.js", "modules/globe3d.js", "modules/network.js", "modules/research.js", "manifest.webmanifest", "site.json", "icons/icon-192.png", "geo/world.json",
   "fonts/public-sans-latin-400-normal.woff2", "fonts/public-sans-latin-600-normal.woff2", "fonts/newsreader-latin-500-normal.woff2", "fonts/newsreader-latin-700-normal.woff2"];
 const LEGACY = /^wwam-v\d+$/;                          // caches this site created before v10
 

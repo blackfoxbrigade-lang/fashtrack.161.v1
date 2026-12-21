@@ -96,12 +96,29 @@ class LanguageTest(unittest.TestCase):
         ru = {**ev(30, "Суд арестовал политолога Кынева и журналиста Зеленского", "ru"), "iso3": ["TUN"]}
         de = ev(31, "Gericht: Politologe Kynew? Nein - Kynev und Zelensky verhaftet", "de")
         self.assertEqual(languages.gate([ru, de], NOW, {})["ru"]["corroborated"], 1)
-        # matches that also occur with dates shifted by 17 days are counted as accidental and subtracted
+        # with too little history the temporal control is incomplete: no accidental rate is trusted, no net rate given
         weekly = [ev(40 + i, "Tunisie : le président Kais Saied limoge le gouverneur Ahmed Souab", "fr", ts=NOW - i * 17 * 86400) for i in range(2)]
         weekly_en = [ev(50 + i, "President Kais Saied sacks governor Ahmed Souab", ts=NOW - i * 17 * 86400) for i in range(2)]
         r = languages.gate(weekly + weekly_en, NOW, {"window_days": 30})["fr"]
+        self.assertEqual((r["control"]["state"], r["net_rate"]), ("incomplete", None))
+        # a recurring story over two months: matches that also occur at shifted dates are accidental and subtracted
+        rec = [ev(60 + i, "Tunisie : le président Kais Saied limoge le gouverneur Ahmed Souab", "fr", ts=NOW - int(i * 1.5 * 86400)) for i in range(40)]
+        rec_en = [ev(200 + i, "President Kais Saied sacks governor Ahmed Souab", ts=NOW - int(i * 1.5 * 86400) - 3600) for i in range(40)]
+        r = languages.gate(rec + rec_en, NOW, {"window_days": 30})["fr"]
+        self.assertEqual(r["control"]["state"], "complete")
+        self.assertGreaterEqual(r["control"]["pairs"], 30)
         self.assertGreater(r["accidental_rate"], 0)
         self.assertLess(r["net_rate"], r["rate"])
+        # the result does not depend on the order of the input
+        self.assertEqual(languages.gate(list(reversed(rec + rec_en)), NOW, {"window_days": 30})["fr"], r)
+
+    def test_incomplete_control_holds_language_state(self):
+        from pipeline import languages
+        m = {"fr": {"kept": 60, "net_rate": None, "control": {"state": "incomplete"}, "recent_kept": 20, "recent_net_rate": None}}
+        st = languages.step({"languages": {"fr": {"state": "active", "days": 0}}, "transitions": [], "day": None}, m, NOW, {})
+        self.assertEqual(st["languages"]["fr"]["state"], "active")          # not degraded for lack of history
+        st = languages.step(None, m, NOW, {})
+        self.assertEqual(st["languages"]["fr"]["state"], "under_evaluation")  # enough stories, but never eligible yet
 
     def test_eligibility_state_machine(self):
         from pipeline import languages

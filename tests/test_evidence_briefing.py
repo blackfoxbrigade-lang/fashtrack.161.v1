@@ -75,6 +75,21 @@ class EvidenceTest(unittest.TestCase):
             self.assertNotIn("summary", rec)
 
 
+class LifecycleTest(unittest.TestCase):
+    def test_lifecycle_precedence_and_no_automatic_resolution(self):
+        from pipeline import evidence as E
+        one = {"id": "a", "domains": ["x.example"], "url": "https://x.example/a"}
+        two = {"id": "b", "domains": ["x.example", "y.example"], "url": "https://x.example/b"}
+        gov = {"id": "c", "domains": ["parl.example"], "url": "https://www.parl.ca/legisinfo/bill"}
+        self.assertEqual(E.lifecycle(one)[0], "unconfirmed")
+        self.assertEqual(E.lifecycle(two)[0], "corroborated")
+        self.assertEqual(E.lifecycle(gov)[0], "primary_source_supported")
+        self.assertEqual(E.lifecycle(two, [{"kind": "reversal"}])[0], "possibly_reversed")      # reported, never resolved
+        self.assertEqual(E.lifecycle(two, [{"kind": "reversal"}, {"kind": "dispute"}])[0], "disputed")
+        self.assertEqual(E.lifecycle(two, [{"kind": "dispute"}], [{"event": "b", "action": "retracted", "date": "2026-12-21"}])[0], "retracted")
+        self.assertIn("machine classified", E.lifecycle(one)[1])
+
+
 class BriefingTest(unittest.TestCase):
     def setUp(self):
         self.scores = {"TUN": {"score": 64, "adjustment": 6.0, "has_baseline": True, "explain": {"reasons": ["Two new corroborated reports."]}},
