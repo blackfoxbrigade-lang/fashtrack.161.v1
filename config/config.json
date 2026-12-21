@@ -1319,6 +1319,117 @@
       "geo": {
         "iso3": "GNQ"
       }
+    },
+    {
+      "name": "Enab Baladi",
+      "url": "https://english.enabbaladi.net/feed/",
+      "geo": {
+        "iso3": "SYR"
+      }
+    },
+    {
+      "name": "Syria Direct",
+      "url": "https://syriadirect.org/feed/",
+      "geo": {
+        "iso3": "SYR"
+      }
+    },
+    {
+      "name": "The Syrian Observer",
+      "url": "https://syrianobserver.com/feed",
+      "geo": {
+        "iso3": "SYR"
+      }
+    },
+    {
+      "name": "North Press Agency",
+      "url": "https://npasyria.com/en/feed/",
+      "geo": {
+        "iso3": "SYR"
+      }
+    },
+    {
+      "name": "Daily NK",
+      "url": "https://www.dailynk.com/english/feed/",
+      "geo": {
+        "iso3": "PRK"
+      }
+    },
+    {
+      "name": "NK News",
+      "url": "https://www.nknews.org/feed/",
+      "geo": {
+        "iso3": "PRK"
+      }
+    },
+    {
+      "name": "Libya Herald",
+      "url": "https://libyaherald.com/feed/",
+      "geo": {
+        "iso3": "LBY"
+      }
+    },
+    {
+      "name": "Libya Review",
+      "url": "https://libyareview.com/feed/",
+      "geo": {
+        "iso3": "LBY"
+      }
+    },
+    {
+      "name": "SOS Médias Burundi",
+      "url": "https://www.sosmediasburundi.org/feed/",
+      "geo": {
+        "iso3": "BDI"
+      },
+      "lang": "fr"
+    },
+    {
+      "name": "Human Village",
+      "url": "https://www.human-village.org/spip.php?page=backend",
+      "geo": {
+        "iso3": "DJI"
+      },
+      "lang": "fr"
+    },
+    {
+      "name": "Lefaso.net",
+      "url": "https://lefaso.net/spip.php?page=backend",
+      "geo": {
+        "iso3": "BFA"
+      },
+      "lang": "fr"
+    },
+    {
+      "name": "Turkmen.news",
+      "url": "https://en.turkmen.news/feed/",
+      "geo": {
+        "iso3": "TKM"
+      }
+    },
+    {
+      "name": "14ymedio",
+      "url": "https://www.14ymedio.com/rss/",
+      "geo": {
+        "iso3": "CUB"
+      },
+      "lang": "es"
+    },
+    {
+      "name": "Diario de Cuba",
+      "url": "https://diariodecuba.com/rss.xml",
+      "geo": {
+        "iso3": "CUB"
+      },
+      "lang": "es"
+    },
+    {
+      "name": "Corbeau News Centrafrique",
+      "url": "https://corbeaunews-centrafrique.org/feed/",
+      "geo": {
+        "iso3": "CAF"
+      },
+      "lang": "fr"
     }
   ],
   "gdelt": {

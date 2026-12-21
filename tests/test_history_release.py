@@ -122,7 +122,7 @@ class ReleaseTest(unittest.TestCase):
     def test_valid_release_verifies(self):
         with tempfile.TemporaryDirectory() as d:
             self._out(d)
-            m = release.build(d, "2026-12-19T10:00:00+00:00", {"methodology_version": "1.1"}, {})
+            m = release.build(d, "2026-12-19T10:00:00+00:00", {k: "1.1" for k in release.VERSION_KEYS}, {})
             self.assertEqual(m["validation"]["status"], "valid")
             self.assertTrue(m["release_id"].startswith("20261219T100000Z-"))
             self.assertTrue(m["datasets"]["data/countries.json"]["required"])

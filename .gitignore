@@ -7,3 +7,7 @@ shots/
 .venv/
 node_modules/
 tests/e2e/*.png
+
+# local test artefacts
+.coverage
+/*.png

@@ -51,11 +51,14 @@ class NetworkTest(unittest.TestCase):
         self.assertIn({"source": "FRA", "target": "Q7184", "type": "member_of", "since": None, "until": None}, edges)
 
     def test_fara_governments_only_firms_only_merged_with_dates(self):
-        nodes, edges = N.parse_fara(fara_zip(), {"TURKEY": "TUR"})
+        nodes, edges, audit = N.parse_fara(fara_zip(), {"TURKEY": "TUR"})
         self.assertEqual([n["id"] for n in nodes], ["fara:100"])            # individual, non-government and pre-2010 rows dropped
         e = edges[0]
         self.assertEqual((e["source"], e["target"], e["since"], e["until"]), ("fara:100", "TUR", "2019-01-05", None))   # still active
         self.assertEqual(e["principals"], ["Embassy of Example", "Ministry of Example Affairs"])
+        self.assertEqual([(p["since"], p["until"]) for p in e["periods"]], [("2019-01-05", "2021-06-30"), ("2026-12-17", None)])   # the gap is kept
+        self.assertEqual(audit["held_by_reason"], {"personal name (Last, First)": 1, "sole practitioner (law office of)": 1})
+        self.assertNotIn("Doe", str({k: v for k, v in audit.items() if k != "review"}))     # the audit never names anyone
 
     def test_profile_links_never_for_people_and_validated(self):
         org = {"id": "example-group", "name": "Example Group", "type": "group", "iso3": "HUN", "sources": ["https://example.org/a"],
@@ -71,8 +74,7 @@ class NetworkTest(unittest.TestCase):
         self.assertEqual((edges[0]["target"], edges[0]["type"], edges[0]["source_url"]), ("RUS", "funded_by", "https://example.org/annual-report"))
 
     def test_weekly_refresh_failure_keeps_previous_and_publish_adds_governments(self):
-        import hashlib
-        version = hashlib.sha256((N.blocs_query() + str(N.FARA_SINCE) + N.GOV.pattern + N.PERSON.pattern + N.SOLE.pattern).encode()).hexdigest()[:10]
+        version = N.rules_version()
         prev = {"fetched": 1000, "version": version, "blocs": {"nodes": [{"id": "Q1", "type": "bloc", "name": "Bloc", "kind": "security"}],
                                            "edges": [{"source": "TUR", "target": "Q1", "type": "member_of", "since": None, "until": None}]},
                 "fara": {"nodes": [], "edges": []}, "status": {}}
@@ -125,6 +127,65 @@ class NetworkTest(unittest.TestCase):
         with mock.patch.object(N, "layout3d", side_effect=AssertionError("recomputed")):
             N.publish(st, {"TUR": {"score": 70}}, [], "g2")                          # same graph, new scores: cached layout
         self.assertEqual(st["layout"]["key"], key)
+
+
+    def test_registrants_need_positive_organisational_evidence(self):
+        cases = {   # name -> published?
+            "Alex Example": False, "Alex Example LLC": False, "Doe, Jane": False, "Law Offices of Jane Doe": False,
+            "Jane Doe, Esq.": False, "Dr. Jane Doe": False, "Bakr Assad Ali": False, "Beckerman": False, "": False, "1234": False,
+            "Example Strategies LLC": True, "King & Spalding LLP": True, "Hunton Andrews Kurth LLP": True, "Sidley Austin LLP": True,
+            "Smith, Jones and Brown": True, "Williams Group": True, "Bahamas Tourist Office": True, "Example University": True,
+            "Friends of Example Foundation": True, "Grupo Ejemplo S.A.": True, "Société Exemple Conseil": True, "Beispiel Stiftung": True,
+            "AH5 Ventures LLC": True, "LS2group": True, "APCO Worldwide, Inc.": True, "Asterix LLC": False,
+        }
+        for name, want in cases.items():
+            self.assertEqual(N.org_evidence(name)[0], want, name)
+        self.assertEqual(N.org_evidence("Alex Example LLC", approved=True), (True, "approved by the owner"))
+        self.assertFalse(N.org_evidence("Doe, Jane", approved=True)[0])          # approval never publishes a person-shaped name
+
+    def test_relationship_periods_keep_gaps_and_merge_only_overlaps(self):
+        P = N.periods
+        self.assertEqual(P([("2011-01-01", "2012-01-01"), ("2024-01-01", None)]), [("2011-01-01", "2012-01-01"), ("2024-01-01", None)])
+        self.assertEqual(P([("2011-01-01", "2012-01-01"), ("2011-06-01", "2013-01-01")]), [("2011-01-01", "2013-01-01")])   # overlap
+        self.assertEqual(P([("2011-01-01", "2012-01-01"), ("2012-01-20", "2013-01-01")]), [("2011-01-01", "2013-01-01")])   # within 31 days
+        self.assertEqual(P([("2011-01-01", "2012-01-01"), ("2012-03-01", "2013-01-01")]), [("2011-01-01", "2012-01-01"), ("2012-03-01", "2013-01-01")])
+        self.assertEqual(P([("2011-01-01", None), ("2015-01-01", "2016-01-01")]), [("2011-01-01", None)])   # an open registration covers later ones
+        self.assertEqual(P([(None, "2012-01-01"), ("2020-01-01", None)]), [(None, "2012-01-01"), ("2020-01-01", None)])   # unknown start kept
+        self.assertEqual(P([("2011-01-01", "2012-01-01"), ("2011-01-01", "2012-01-01")]), [("2011-01-01", "2012-01-01")])   # duplicate filing
+
+    def test_interrupted_registration_with_two_principals_and_held_individual(self):
+        csv_text = ("Foreign Principal Termination Date,Foreign Principal,Foreign Principal Registration Date,Country/Location Represented,"
+                    "Registration Number,Registrant Date,Registrant Name,Address 1,Address 2,City,State,Zip\n"
+                    "01/31/2012,Embassy of Example,01/15/2011,TURKEY,700,01/01/2011,Example Partners LLC,,,,,\n"
+                    ",Ministry of Example Affairs,01/10/2024,TURKEY,700,01/01/2011,Example Partners LLC,,,,,\n"
+                    ",Embassy of Example,03/03/2024,TURKEY,701,01/01/2020,Alex Example,,,,,\n"
+                    "01/01/2010,Embassy of Example,01/01/2015,TURKEY,702,01/01/2015,Valid Group LLC,,,,,\n")
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("FARA_All_ForeignPrincipals.csv", csv_text.encode("latin-1"))
+        nodes, edges, audit = N.parse_fara(buf.getvalue(), {"TURKEY": "TUR"}, today="2026-12-21")
+        self.assertEqual([n["name"] for n in nodes], ["Example Partners LLC"])          # Alex Example held, not published
+        e = edges[0]
+        self.assertEqual([(p["since"], p["until"]) for p in e["periods"]], [("2011-01-15", "2012-01-31"), ("2024-01-10", None)])
+        self.assertEqual({p["name"]: p["periods"] for p in e["principal_periods"]},
+                         {"Embassy of Example": [{"since": "2011-01-15", "until": "2012-01-31"}],
+                          "Ministry of Example Affairs": [{"since": "2024-01-10", "until": None}]})
+        self.assertEqual((e["id"], e["periods"][1]["id"], e["verified"]), ("fa:700:TUR", "fa:700:TUR:2", "2026-12-21"))
+        self.assertEqual(audit["held_by_reason"], {"no organisational evidence (held for review)": 1})
+        self.assertEqual(audit["rows_with_invalid_dates"], 1)                            # end before start
+        self.assertEqual(audit["review"], [{"registration": "701", "reason": "no organisational evidence (held for review)"}])
+
+    def test_publish_drops_person_shaped_firms_from_older_state(self):
+        st = {"fetched": 1, "blocs": {"nodes": [], "edges": []}, "status": {},
+              "fara": {"nodes": [{"id": "fara:1", "type": "firm", "name": "Alex Example"}, {"id": "fara:2", "type": "firm", "name": "Example Group LLC"}],
+                       "edges": [{"source": "fara:1", "target": "TUR", "type": "foreign_agent", "since": "2020", "until": None},
+                                 {"source": "fara:2", "target": "TUR", "type": "foreign_agent", "since": "2020", "until": None}]},
+              "fara_audit": {"published_firms": 1, "review": [{"registration": "1", "reason": "x"}]}}
+        pub = N.publish(st, {}, [], "g")
+        self.assertEqual(sorted(n["id"] for n in pub["nodes"]), ["TUR", "fara:2"])
+        self.assertTrue(all(e["source"] != "fara:1" for e in pub["edges"]))
+        self.assertNotIn("review", pub["fara_audit"])                                   # the review list stays in state
+        self.assertTrue(all(e.get("id") and e.get("date_precision") for e in pub["edges"]))
 
 
 if __name__ == "__main__":

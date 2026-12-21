@@ -1,4 +1,13 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.15.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.15.1
+
+**1.15.1 (21 Dec 2026):** 165 unit tests (25 new: manifest, health, release qualification, organisation evidence,
+relationship periods), 137 offline browser checks, 49 resilience checks and 16 accessibility views pass; security
+checks, schemas and the documentation check pass. Classifier: no change on any evaluation set (real blind2 n=150,
+real holdout n=100, real tuning n=77, synthetic holdout n=70, synthetic tuning n=131; same figures before and after).
+Measured on live stored events (1,134): 201 duplicate reports merged, 27 re-attributed from a nationality to the acting
+government, 10 dropped under the tightened rules. FARA, current file: 647 firms published, 258 registrations held, 71
+relationships with a previously hidden gap. Status: PASS WITH LIMITATIONS (health thresholds experimental; manual
+accessibility checks still outstanding).
 
 **1.15.0 (21 Dec 2026):** 140 unit tests, 137 offline browser checks (3D network: positions on every node, keyboard
 turning and zooming, selecting a node in 3D, the flat drawing on request), 49 resilience checks and 16 accessibility

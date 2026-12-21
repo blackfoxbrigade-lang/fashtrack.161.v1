@@ -156,7 +156,11 @@ function netPanZoom(svg, g, W, H) {
   NETZOOM2D = z => { if (z === "in") zoom(1.4); else if (z === "out") zoom(1 / 1.4); else { s = 1; tx = ty = 0; apply() } };
 }
 
-const netDates = e => `${e.since ? e.since.slice(0, 4) : "?"}–${e.until ? e.until.slice(0, 4) : "present"}`;
+const netSpan = p => `${p.since ? p.since.slice(0, 4) : "?"}–${p.until ? p.until.slice(0, 4) : "present"}`;
+// every separate period, so a relationship that stopped and resumed never reads as continuous
+const netDates = e => (e.periods && e.periods.length ? e.periods : [e]).map(netSpan).join(", ");
+const netPrincipals = e => e.principal_periods ? e.principal_periods.map(p => `${esc(p.name)} (${p.periods.map(netSpan).join(", ")})`).join("; ")
+  : esc((e.principals || []).join("; "));
 function netList(id, edges) {
   const n = NET.by[id], other = e => NET.by[e.source === id ? e.target : e.source];
   const groups = {};
@@ -164,7 +168,7 @@ function netList(id, edges) {
   const hidden = (NET.adj[id] || []).length - edges.length;
   return `<h3>${esc(n.name)}</h3><p class="meta">${esc(n.type === "government" ? "Government" + (n.score != null ? " · WWAM score " + n.score : "") : n.type === "bloc" ? (n.kind || "") + " bloc" : n.type === "firm" ? "Firm registered under the US Foreign Agents Registration Act (registration " + n.registration + ")" : "Organisation (owner-approved profile)")}
     ${n.type === "government" ? ` · <a class="up" href="#/c/${esc(n.id)}">country page</a>` : ""}${n.source_url ? ` · <a class="up" href="${safe(n.source_url)}" target="_blank" rel="noopener noreferrer">source record</a>` : ""}${n.profile ? ` · <a class="up" href="#/e/${esc(n.profile)}">profile</a>` : ""}</p>
-    ${Object.entries(groups).map(([k, l]) => `<h4>${esc(NETSTYLE[k].label)} (${l.length})</h4><ul>${l.map(e => { const o = other(e); return `<li><a class="up" href="#/network/${encodeURIComponent(o.id)}">${esc(o.name)}</a> <span class="meta">${netDates(e)}${e.until ? " (ended)" : ""}${e.principals ? " · for " + esc(e.principals.join("; ")) : ""}${e.source_url ? ` · <a class="up" href="${safe(e.source_url)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</span></li>` }).join("")}</ul>`).join("") || `<p class="meta">No connections with the current filters.</p>`}
+    ${Object.entries(groups).map(([k, l]) => `<h4>${esc(NETSTYLE[k].label)} (${l.length})</h4><ul>${l.map(e => { const o = other(e); return `<li><a class="up" href="#/network/${encodeURIComponent(o.id)}">${esc(o.name)}</a> <span class="meta">${netDates(e)}${e.until ? " (ended)" : ""}${e.principals ? " · for " + netPrincipals(e) : ""}${e.source_url ? ` · <a class="up" href="${safe(e.source_url)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</span></li>` }).join("")}</ul>`).join("") || `<p class="meta">No connections with the current filters.</p>`}
     ${hidden > 0 ? `<p class="meta">${hidden} more ${hidden === 1 ? "connection is" : "connections are"} hidden by the filters${NETOPT.ended ? "" : " (for example ended ones)"}.</p>` : ""}
     <p class="noprint"><button type="button" class="share" style="position:static" id="netcsv">Download these connections (CSV)</button></p>`;
 }
@@ -176,7 +180,12 @@ function netOverview(nodes, edges) {
 document.addEventListener("click", e => {
   if (e.target.id !== "netcsv" || !NET || !NETF) return;
   const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`, other = x => NET.by[x.source === NETF ? x.target : x.source];
-  const rows = [["from", "to", "type", "since", "until", "detail", "source"], ...(NET.adj[NETF] || []).filter(netShown).map(x => [NET.by[NETF].name, other(x).name, x.type, x.since || "", x.until || "", (x.principals || []).join("; "), x.source_url || (NET.sources[x.type] || {}).url || ""])];
+  // one row per period of each relationship, with its identifiers, principals and source
+  const rows = [["relationship_id", "period_id", "from", "to", "type", "since", "until", "principals", "evidence", "verified", "source"],
+    ...(NET.adj[NETF] || []).filter(netShown).flatMap(x => (x.periods && x.periods.length ? x.periods : [{ id: x.id, since: x.since, until: x.until }]).map(p =>
+      [x.id || "", p.id || "", NET.by[NETF].name, other(x).name, x.type, p.since || "", p.until || "",
+       (x.principal_periods ? x.principal_periods.map(q => q.name) : x.principals || []).join("; "), x.evidence || "", x.verified || "",
+       x.source_url || (NET.sources[x.type] || {}).url || ""]))];
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], { type: "text/csv" })); a.download = `wwam-network-${NETF.replace(/[^A-Za-z0-9]/g, "_")}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 

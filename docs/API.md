@@ -148,6 +148,14 @@ failed. Bloc memberships come from Wikidata (CC0); `foreign_agent` edges from th
 data (firms only, governments and political bodies only, active or ended since 2010); profile links only from
 owner-approved profiles. Descriptive; never part of any score.
 
+Since 1.15.1 every edge also has `id` (stable), `date_precision` (`since`/`until`: day, month, year, unknown or open)
+and `evidence`. FARA edges (`foreign_agent`) add `periods` (each separate period of registration, with its own `id`,
+`since`, `until`; a gap of 31 days or more starts a new period, so `since`–`until` alone may span a gap: use
+`periods`), `principal_periods` (each government principal with its own periods), `registration` and `verified` (date
+of the reading that produced it). Firm nodes add `org_evidence` (why the registrant counts as an organisation). The
+top-level `fara_audit` gives counts only: firms published, registrations held for lack of organisational evidence by
+reason, and filing rows skipped for invalid dates. Held registrants appear nowhere in the public files.
+
 ## `data/wwam-release.zip` (research package)
 
 The whole release as one ZIP, rebuilt at every deploy: every dataset listed in `data/release.json` plus the manifest
@@ -227,3 +235,24 @@ c = json.load(urllib.request.urlopen(base + "data/countries.json"))["countries"]
 for iso, x in sorted(c.items(), key=lambda kv: -kv[1]["score"])[:10]:
     print(iso, x["name"], x["score"], x["confidence"])
 ```
+
+## `data/health.json` (since 1.15.1)
+
+Publication health of the run: `state` (HEALTHY, MINOR DEGRADATION, SIGNIFICANT DEGRADATION, CRITICAL DEGRADATION;
+INVALID releases are never published), `level` (0–4), `reasons`, `notes` (optional parts unavailable), `measures`
+(countries expected and scored; feeds configured, normally responsive and answering; collection volume against the
+recent median; GDELT; languages; regions with stories in 72 hours; silent groups), `thresholds`, `experimental`.
+
+## `data/about.json` (since 1.15.1)
+
+Authoritative facts about the release: `application_version`, `commit`, every version identifier of the manifest,
+`configured_sources`, `sources_answering`, `sources_normally_responsive`, `collection_languages`, `scoring_languages`,
+`countries_scored`, `baseline_countries`, `places_scored`, `legislatures_monitored`, `municipal_coverage`, `network`
+(blocs, firms, firms held for review), `observation_period` (first and last archived day, number of days) and
+`publication_health`.
+
+## `build.json` and static pages (since 1.15.1)
+
+`build.json` at the site root: the `commit`, `version`, build time and run of the deployment (used by the release
+workflow). `country/<ISO3>.html`: a plain HTML page per scored country with its score, band, indicators and latest
+headlines, linking into the app; listed in `sitemap.xml`. Same published data, no new computation.

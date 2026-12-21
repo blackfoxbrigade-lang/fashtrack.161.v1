@@ -34,7 +34,7 @@ def main():
     for p in CURRENT:
         if not os.path.exists(os.path.join(ROOT, p)):
             continue
-        for m in re.finditer(r"(\d+) RSS feeds", read(p)):
+        for m in re.finditer(r"(\d+) (?:RSS|news) feeds", read(p)):
             if int(m.group(1)) != n_rss:
                 errs.append(f"{p}: says {m.group(1)} RSS feeds, config has {n_rss}")
     langs = sorted({f.get("lang", "en") for f in cfg["rss"]} - {"en"})
@@ -59,6 +59,9 @@ def main():
     for key in ("activate", "suspend"):
         if f"{round(gate[key] * 100)} %" not in doc:
             errs.append(f"docs/LANGUAGES.md does not state the {key} threshold {round(gate[key] * 100)} %")
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    from project_facts import readme_errors
+    errs += readme_errors()
     for e in errs:
         print("MISMATCH:", e)
     print("docs consistent" if not errs else f"{len(errs)} mismatches")

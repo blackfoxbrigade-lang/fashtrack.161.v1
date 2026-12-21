@@ -2,6 +2,36 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-21 · FARA registrants published only with positive organisational evidence
+An independent test showed "Alex Example" accepted as a firm, and the live map carried at least one personal name.
+Negative patterns cannot prove a name is an organisation, so the rule is now positive: an organisational word, a
+partnership form with named partners, several named partners, or a coined company name. A legal suffix alone does not
+count. Everything else is held out of every public file and listed for the owner by registration number only. The
+cost is coverage: some genuine firms named like people are held (for example single-surname LLCs) until the owner
+confirms them in `config/fara_organisations.json`. Alternatives: a first-name dictionary (culturally narrow, still
+guesswork); FARA's registrant file (it has no entity-type field). Reverse: none intended; adjust `org_evidence`.
+
+## 2026-12-21 · Relationship periods: merge only across gaps shorter than 31 days
+Filings of one firm for one government are merged into periods; a gap of 31 days or more starts a new period, so an
+interruption is never shown as continuous activity. 31 days absorbs re-filings and renewals. Reverse: `GAP_DAYS`.
+
+## 2026-12-21 · Clustering v2: shared distinctive names, applied to the stored window
+One US deportation order produced about 50 separate events, all attributed to Somalia, because headlines worded
+differently never reached the token-overlap threshold and the only country named was the refugees' nationality.
+Reports now merge (same country and type, within 3 days) when they share at least three words of which two are
+distinctive names, or one name with substantial overlap; institution words ("Supreme Court", "Police") never count as
+names, so separate rulings or protests involving one institution stay separate. Stories naming only a nationality
+and an acting government's institutions go to that government. Both rules are re-applied to the stored 30-day window
+each run, so current scores reflect them; archived daily scores are kept as published. Measured on the live store:
+201 merges, 27 re-attributions, no change on the evaluation sets. Reverse: `CLUSTER_V` and `same_story` in
+`pipeline/store.py`; `recheck_countries` in `pipeline/classify.py`.
+
+## 2026-12-21 · Publication health states and release qualification
+The publish gate used fixed floors (80 countries, 3 sources). It now uses five states from separately measured
+signals (pipeline/health.py); only CRITICAL and INVALID block publication. Releases are cut only for the commit that
+is deployed and live-checked. Thresholds are initial experimental values; the run history kept in state allows
+recalibration. Reverse: restore the floors in `scripts/healthcheck.py`; trigger `release.yml` from CI again.
+
 ## 2026-12-21 · 3D network map on a plain canvas, with positions from the pipeline
 The owner asked for the network map in 3D. Drawn with the canvas 2D API and a small perspective camera (no WebGL, no
 library): about 1,000 nodes at most and about 3 ms a frame for the overview, so a GPU pipeline would add weight and

@@ -1,0 +1,5 @@
+{
+  "_note": "Versions to label on their GitHub release pages. Withdrawn: must not be used (state the reason). Deprecated: superseded and no longer recommended. The release workflow applies these labels; nothing is deleted.",
+  "withdrawn": {},
+  "deprecated": {}
+}

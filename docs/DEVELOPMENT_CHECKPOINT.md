@@ -1,34 +1,52 @@
 # Development checkpoint
 
-Last updated: 21 December 2026, 1.15.0 (live, all checks passing; releases are published automatically by the release workflow). Requirement-by-requirement
-status of the external directive: IMPLEMENTATION_MATRIX.md.
+Last updated: 21 December 2026, 1.15.1 (critical repairs of the master directive, section 3, complete; all checks
+passing; releases are published automatically after a successful deployment and live check). Requirement-by-requirement
+status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 
-* **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`.
-* **Last completed phases:** 0 (baseline), 1 (reliability repairs), 2 (archive, evaluation infrastructure), 3 (coverage
-  measurement, shadow models, explanations), parts of 4–5 (AI pass, geography, syndication, sources), parts of 7
-  (compare, filters, accessibility) and 9 (pinned actions, timeouts, concurrency, recovery docs).
-* **Measured results:** VALIDATION_REPORT.md. Simulations: COVERAGE_BIAS.md. Benchmarks: MODEL_COMPARISON.md.
+* **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`
+  (force-pushed single commit by the approved pipeline; never rewritten by hand). Probes on `samples`.
+* **Active phase:** directive section 4 (1.16.0, methodological integrity), then sections 5–15 by the version sequence
+  in section 21.
+* **Measured results:** VALIDATION_REPORT.md. Simulations: COVERAGE_BIAS.md, tests/test_health.py. Benchmarks: MODEL_COMPARISON.md.
 
 ## Outstanding defects and open items
 
-1. Out-of-date admin-1 boundaries outside Kenya and the DR Congo, which were replaced from geoBoundaries (L8).
-2. Pre-1.2 events keep inflated outlet counts until they age out (by 18 Jan 2027); flagged per country with a
-   lower-bound series in `data/experimental.json` since 1.2.2.
-3. Manual accessibility checks (ACCESSIBILITY.md).
-4. No private corrections channel configured (owner decision: set `corrections_email` or `corrections_form_url` in `web/site.json`).
+1. Out-of-date admin-1 boundaries outside Kenya and the DR Congo (L8).
+2. Pre-1.2 events keep inflated outlet counts until they age out (by 18 Jan 2027).
+3. Manual accessibility checks (ACCESSIBILITY.md): needs a person with a screen reader.
+4. Publication health thresholds are experimental (L25): recalibrate from `run_history.json` after a few weeks.
+5. FARA registrants held for lack of organisational evidence (L24): owner confirmation by registration number.
+6. Firefox and Safari untested (L15): add both engines to CI browser tests.
+
+## Owner decisions outstanding
+
+* Public name and address (the URL contains `fashtrack.161.v1`; renaming the repository changes the Pages address).
+* An About statement saying who runs the monitor (or that it is run anonymously).
+* Corrections stay on GitHub Issues (decided).
 
 ## Next exact steps
 
-1. 2 Jan 2027: interim engineering review of model C (no adoption); from 16 Jan 2027 (28 days) a production
-   recommendation is possible under the criteria in COVERAGE_BIAS.md.
-2. From mid-January 2027 (28 days of history): publish model D's deterioration/recovery flag as a separate signal.
-3. Rank-correlation check against Freedom House and RSF yearly scores (inputs never used in scoring).
-4. Legislatures: 11 of 14 Canadian legislatures are monitored. Prince Edward Island (search webform only), Yukon (bot
-   challenge) and the Northwest Territories (403 to automated requests) need another route; none is worked around.
-5. History page with a timeline slider once 30 archived days exist.
-6. Watch the first Nova Scotia detail fetches (8 bill pages per 6-hour cycle) and the institution watch's first live
-   matches; check the daily backup-and-restore-drill runs.
-7. GDELT translingual GKG for coverage counts in non-English media (counts only until performance can be measured).
+1. 1.16.0 (directive 4): accidental-control exposure accounting and incomplete-control states; greedy vs optimal
+   matching benchmark for cross-language corroboration; evidence lifecycle states; score sensitivity explorer
+   (recalculations in the browser from published contributions, never changing official scores); classification
+   research benchmark extensions.
+2. 1.17.0 (directives 5–13): network relationship-period playback and filters; transparency dashboard; citation
+   formats (APA, MLA, Chicago, BibTeX); primary-source library from legislative records; UK Parliament bills adapter if
+   its official API is reachable from runners; institution timelines.
+3. 1.18.0 (directive 13–14): Explore / Monitor / Research navigation; mobile bottom navigation; French interface;
+   font size and data-saving settings.
+4. 2 Jan 2027: interim review of model C; from 16 Jan 2027: production recommendation possible (not automatic).
+5. ~18 Jan 2027: first 30-day comparisons; public announcement recommended after that (release candidate 2.0.0-rc.1).
+
+## Continuation directive (for a new session)
+
+Read this file, then IMPLEMENTATION_MATRIX.md and the latest CHANGELOG section. Verify the repository state
+(`git log -5`, `python -m pytest -q tests`, `python scripts/check_docs.py`). Continue with "Next exact steps" in order.
+Keep every constraint in the master directive sections 1 and 25: $0, static front end, no private individuals, no
+fabricated data or results, never work around access restrictions, ideology never scored, AI labels never presented
+as human. Release by moving `## Unreleased` to a version heading and bumping `pyproject.toml`; the release workflow
+publishes only after the deployment is live-checked. Update this file at each milestone.
 
 ## Added in 1.2.2 and 1.3.0
 

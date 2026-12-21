@@ -283,7 +283,7 @@ async function release(page, mods) {
   { await pg.focus("#net3dwrap"); const y0 = await pg.evaluate(() => N3.cam.yaw); await pg.keyboard.press("ArrowRight"); await pg.keyboard.press("+");
     ok(await pg.evaluate(() => N3.cam.yaw) !== y0 && await pg.evaluate(() => N3.auto) === false, "network map: keyboard turns and zooms the 3D map"); }
   await hash("#/network/TUR"); await pg.waitForTimeout(600);
-  { const t = await txt("#netside"); ok(/Türkiye|Turkey/.test(t) && /Example Security Pact/.test(t) && /Example Economic Union/.test(t) && /Example Strategies LLC/.test(t) && /for Embassy of Example/.test(t) && /2019–present/.test(t), "network map: a government's blocs and registered firms, with dates and principals"); }
+  { const t = await txt("#netside"); ok(/Türkiye|Turkey/.test(t) && /Example Security Pact/.test(t) && /Example Economic Union/.test(t) && /Example Strategies LLC/.test(t) && /for Embassy of Example \(2012–2013, 2019–present\)/.test(t) && /2012–2013, 2019–present/.test(t), "network map: a government's blocs and registered firms, with dates and principals"); }
   await hash("#/network/PAK"); await pg.waitForTimeout(500);
   ok(/hidden by the filters/.test(await txt("#netside")) && !/Example Strategies/.test(await txt("#netside")), "network map: ended connections hidden by default");
   await pg.check("#netended"); await pg.waitForTimeout(300);

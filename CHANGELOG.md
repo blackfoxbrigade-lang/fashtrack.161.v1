@@ -1,10 +1,60 @@
 # Changelog
 
-## Unreleased
+## 1.15.1 — 21 Dec 2026
 
-* **The Netherlands appears in its blocs.** Wikidata records NATO and EU membership on the Netherlands (Q55) while the
-  ISO code NLD sits on the Kingdom of the Netherlands (Q29999), so the country had no bloc memberships at all; the bloc
-  query now maps the Netherlands item to NLD (checked against Wikidata from GitHub's runners).
+Critical repairs (directive section 3) and the fixes from the 21 December release-readiness audit.
+
+* **Network privacy: organisations only, by positive evidence.** A FARA registrant is published only when its name shows
+  it is an organisation (an organisational word, a partnership form with named partners, several named partners, or a
+  coined company name). A legal suffix alone is not enough: "Alex Example LLC" is held. Held registrants never reach
+  the map, the JSON or CSV files, the research package or search; they are listed for the owner by registration number
+  only (never by name) and counted by reason in `fara_audit`. On the current FARA file: 647 firms published, 258
+  registrations held (142 personal "Last, First" names, 80 person-named companies, 33 with no organisational evidence,
+  2 sole practitioners, 1 with a personal title). The owner can confirm organisations in `config/fara_organisations.json`.
+* **Network periods kept separate.** A firm that represented a government in 2011–2012 and again from 2024 now shows
+  "2011–2012, 2024–present", not "2011–present". Filings closer than 31 days are one period; longer gaps are kept. Each
+  relationship and each period has a stable identifier, each government principal keeps its own dates, and every
+  relationship states its evidence, date precision and last verification. 71 FARA relationships on the current file
+  had a gap that the old merge hid. CSV downloads now have one row per period.
+* **Strict release manifests.** `release.verify` rejected nothing when given `{}`; it now requires a known schema, a
+  well-formed release ID that matches the generation time and the required files, every version identifier, every
+  required dataset, valid sizes and checksums, one generation, an explicit valid state, and no leftover temporary file.
+  Duplicate keys are rejected. 9 negative regression tests.
+* **Publication health states.** Each run is HEALTHY, MINOR, SIGNIFICANT or CRITICAL DEGRADATION, or INVALID, from
+  separately measured signals: baseline countries scored, normally responsive feeds that answered, collection volume
+  against the median of recent runs, GDELT, languages, regions with recent stories, and failures concentrated in one
+  region or language (shown as a possible blackout, never as calm). CRITICAL and INVALID keep the last good release
+  live; other states publish with their reasons in the status line and on the Data page (`data/health.json`).
+  Thresholds are experimental and checked by controlled simulations.
+* **Releases only after a successful deployment.** The release workflow now runs after the live check and publishes
+  only if the deployed commit (the new `build.json`) is the candidate, CI passed on it, the live version and the
+  changelog agree, publication health is acceptable and a rollback point exists. Pre-release versions (-alpha, -beta,
+  -rc) are published as pre-releases; -dev never. Deprecated or withdrawn versions are labelled from
+  `config/release_status.json`.
+* **Fewer duplicate and misplaced stories.** Reports of one development are now merged when they share distinctive
+  names (for example "Rubio … Somali refugees" in differently worded headlines), not only near-identical wording; the
+  rule is applied to the stored 30-day window too. On the live data this merged 201 duplicate reports (one deportation
+  order had been counted about 50 times). Stories that name only a nationality ("Somali refugees") and an acting
+  government's institutions ("Rubio", "ICE", "Home Office") are attributed to that government (27 stored stories
+  moved). A data-processing change, not a political one: archived scores are unchanged.
+* **Classification fixes:** lifestyle and celebrity headlines excluded ("a pixie cut that broke the internet" was filed
+  under Media); internet cuts recognised by phrase, not by any "cut" near "internet"; a junta named in a combat report
+  is not a rule-of-law event; a court dismissing a case is ordinary judicial work. No change on any evaluation set.
+* **Country names:** six scored countries (São Tomé and Príncipe, Vanuatu, Barbados, Vatican City, Solomon Islands,
+  Seychelles) and 30 governments on the network map showed ISO codes; former states are named as such.
+* **Coverage of silent high-risk countries:** 15 new feeds checked from GitHub's runners: Enab Baladi, Syria Direct, The
+  Syrian Observer and North Press Agency (Syria), Daily NK and NK News (North Korea), Libya Herald and Libya Review,
+  SOS Médias Burundi, Human Village (Djibouti), Lefaso.net (Burkina Faso), Turkmen.news, 14ymedio and Diario de Cuba,
+  Corbeau News (Central African Republic). 220 feeds in all. Two candidates refused automated requests (403) and were
+  not added.
+* **Faster start:** the network data (393 KB, a third of the start-up data) now loads only when the Network tab opens.
+* **Findable and shareable:** every page sets its own title; links show a preview image; a static, indexable page per
+  scored country (`country/<ISO3>.html`) with its score, indicators and latest headlines; a sitemap of all of them.
+* **Authoritative facts:** `data/about.json` each run (version, commit, every version identifier, sources configured and
+  answering, languages, countries scored, legislatures, network coverage, observation period, health); the README facts
+  table is generated from the repository and checked in CI. The MIT licence and the data licence are now separate files
+  (`LICENSE`, `LICENSE-DATA.md`), so GitHub recognises the code licence; sources and reuse terms completed
+  (`docs/DATA_SOURCES.md`, `docs/DATA_LICENSING.md`).
 
 ## 1.15.0 — 21 Dec 2026
 

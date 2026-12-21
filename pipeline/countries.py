@@ -188,6 +188,29 @@ for _line in RAW.splitlines():
         _TERMS[_t] = _p[0]
 
 ISO3 = set(NAMES)
+# Display names only (1.15.1): small states, territories and historical states that appear in the expert baseline or
+# in bloc and registration records. Not added to headline matching, so classification is unchanged.
+DISPLAY_ONLY = {
+    "ABW": "Aruba", "AIA": "Anguilla", "ALA": "Åland Islands", "AND": "Andorra", "ASM": "American Samoa",
+    "ATF": "French Southern Territories", "ATG": "Antigua and Barbuda", "BES": "Caribbean Netherlands", "BLM": "Saint Barthélemy",
+    "BMU": "Bermuda", "BRB": "Barbados", "BVT": "Bouvet Island", "CCK": "Cocos (Keeling) Islands", "COK": "Cook Islands",
+    "CSK": "Czechoslovakia (former)", "CUW": "Curaçao", "CXR": "Christmas Island", "CYM": "Cayman Islands", "DMA": "Dominica",
+    "FLK": "Falkland Islands", "FRO": "Faroe Islands", "FSM": "Micronesia", "GGY": "Guernsey", "GIB": "Gibraltar",
+    "GLP": "Guadeloupe", "GRD": "Grenada", "GUF": "French Guiana", "GUM": "Guam", "HMD": "Heard Island and McDonald Islands",
+    "IMN": "Isle of Man", "IOT": "British Indian Ocean Territory", "JEY": "Jersey", "KIR": "Kiribati", "KNA": "Saint Kitts and Nevis",
+    "LCA": "Saint Lucia", "LIE": "Liechtenstein", "MAC": "Macao", "MAF": "Saint Martin (French part)", "MCO": "Monaco",
+    "MHL": "Marshall Islands", "MNP": "Northern Mariana Islands", "MSR": "Montserrat", "MTQ": "Martinique", "MYT": "Mayotte",
+    "NCL": "New Caledonia", "NFK": "Norfolk Island", "NIU": "Niue", "NRU": "Nauru", "PCN": "Pitcairn Islands", "PLW": "Palau",
+    "PRI": "Puerto Rico", "PYF": "French Polynesia", "REU": "Réunion", "SCG": "Serbia and Montenegro (former)",
+    "SGS": "South Georgia and the South Sandwich Islands", "SHN": "Saint Helena", "SJM": "Svalbard and Jan Mayen",
+    "SLB": "Solomon Islands", "SMR": "San Marino", "SPM": "Saint Pierre and Miquelon", "STP": "São Tomé and Príncipe",
+    "SUN": "Soviet Union (former)", "SXM": "Sint Maarten", "SYC": "Seychelles", "TCA": "Turks and Caicos Islands",
+    "TKL": "Tokelau", "TON": "Tonga", "TUV": "Tuvalu", "UMI": "United States Minor Outlying Islands", "VAT": "Vatican City (Holy See)",
+    "VCT": "Saint Vincent and the Grenadines", "VGB": "British Virgin Islands", "VIR": "United States Virgin Islands",
+    "VUT": "Vanuatu", "WLF": "Wallis and Futuna", "WSM": "Samoa", "YUG": "Yugoslavia (former)", "DDR": "East Germany (former)",
+}
+for _k, _v in DISPLAY_ONLY.items():
+    NAMES.setdefault(_k, _v)
 _US_HINT = re.compile(r"Atlanta|Savannah|Peach State|Fulton County|Republican|Democrat|Senate|Trump|Biden|U\.S\.|\bUS\b|[Gg]overnor|Kemp|Raffensperger|state legislature|General Assembly")
 
 
@@ -229,7 +252,26 @@ def find_countries(text):
 # person noun describes someone's nationality; such a country yields to any other place named in the headline.
 _PERSON = re.compile(r"\s*(?:-?Americans?|immigrants?|nationals?|citizens?|man|woman|men|women|boy|girl|students?|workers?|tourists?|"
                      r"engineers?|businessm[ae]n|journalists?|reporters?|lawyers?|writers?|nurses?|doctors?|teen(?:ager)?s?|couple|family|families|migrants?|expats?|"
-                     r"descent|origin|-born|-origin)\b", re.I)
+                     r"descent|origin|-born|-origin|refugees?|asylum[- ]seekers?|diaspora|communit(?:y|ies)|prisoners?|detainees?|deportees?|"
+                     r"pilgrims?|fishermen|seafarers?|sailors?|hostages?|captives?|evacuees?|returnees?|exiles?|dissidents? abroad)\b", re.I)
+
+# Institutions that name the acting government without naming its country ("Rubio orders deportation of Somali
+# refugees" is a US action). Used only to decide between a nationality and the actor: never adds a country alone.
+ACTORS = [(re.compile(p), c) for p, c in [
+    (r"\b(?:White House|State Department|Department of Homeland Security|DHS|ICE|Pentagon|US Congress|Capitol Hill|"
+     r"Trump(?:'s)? administration|Trump|Rubio|Hegseth|Noem|Vance|FBI|Justice Department)\b", "USA"),
+    (r"\b(?:Home Office|Downing Street|Whitehall|Westminster)\b", "GBR"),
+    (r"\b(?:Kremlin|State Duma|Rosgvardia|FSB)\b", "RUS"),
+    (r"\b(?:Knesset|IDF|Shin Bet)\b", "ISR"),
+    (r"\b(?:Bundestag|Bundesrat|Verfassungsschutz)\b", "DEU"),
+    (r"\b(?:[ÉE]lys[ée]e|Assembl[ée]e nationale)\b", "FRA"),
+    (r"\b(?:Lok Sabha|Rajya Sabha)\b", "IND"),
+    (r"\b(?:Ottawa|RCMP|House of Commons of Canada)\b", "CAN"),
+]]
+
+
+def actor_countries(text):
+    return list(dict.fromkeys(c for rx, c in ACTORS if rx.search(text)))
 
 
 def nationality_only(text, code):

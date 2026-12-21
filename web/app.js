@@ -142,7 +142,21 @@ function lazyView(v) {
     el.querySelector(".modfail button").onclick = () => { el.querySelector(".modfail").remove(); lazyView(v) };
   });
 }
-function route() {
+// page titles: the browser tab, bookmarks and history name the page that is open
+const TITLES = { map: "World map", briefing: "Daily briefing", rankings: "Rankings", news: "Daily news", data: "Open data", method: "Method",
+  corrections: "Corrections", compare: "Compare countries", legislation: "Legislation monitor", network: "Network map", review: "Profile review" };
+function setTitle() {
+  const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), site = "World Wide Authoritarianism Monitor";
+  let t = TITLES[a] || "";
+  if (a === "c" && D.c[r[0]]) t = `${D.c[r[0]].name}: risk ${D.c[r[0]].score} of 100 (${lab(D.c[r[0]].score)})`;
+  else if (a === "c" && NAME[r[0]]) t = NAME[r[0]];
+  else if (a === "p" && PL[decodeURIComponent(r.slice(r.length > 1 && /^[A-Z]{3}$/.test(r[0]) ? 1 : 0).join("/"))]) t = PL[decodeURIComponent(r.slice(r.length > 1 && /^[A-Z]{3}$/.test(r[0]) ? 1 : 0).join("/"))].name;
+  else if (a === "e" && ENT[decodeURIComponent(r.join("/"))]) t = ENT[decodeURIComponent(r.join("/"))].name;
+  else if (a === "ev") t = "Event record";
+  document.title = t ? `${t} · ${site}` : site;
+}
+function route() { routeView(); setTitle() }
+function routeView() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), b = decodeURIComponent(r.join("/"));
   if (a === "c" && (NAME[r[0]] || D.c[r[0]])) return openCountry(r[0], r[1] ? decodeURIComponent(r[1]) : null);   // #/c/ISO3 or #/c/ISO3/Tab
   if (a === "p") { const c3 = /^[A-Z]{3}$/.test(r[0] || "") && r.length > 1 ? r[0] : null, id = decodeURIComponent(c3 ? r.slice(1).join("/") : r.join("/")); return openPlace(id, c3) }
@@ -583,7 +597,7 @@ async function loadRelease(first) {
   const out = {}, bad = [];
   if (rel && rel.datasets) {
     // only what the page needs on load; the archive and experimental models are fetched on demand
-    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain/.test(u)).map(async ([u, info]) => {
+    await Promise.all(Object.entries(rel.datasets).filter(([u, info]) => info.required || !/archive|experimental|sources|legislation|review_candidates|explain|network|validation_external/.test(u)).map(async ([u, info]) => {
       const good = async t => { if (t == null) return false; const h = await sha256(t); return h === null || h === info.sha256 };
       let t = first ? await early(u) : null, ok = await good(t);
       if (!ok) { t = await txt(u + "?r=" + encodeURIComponent(rel.release_id)).catch(() => null); ok = await good(t) }
@@ -609,7 +623,7 @@ function apply(r) {
   if (o["data/entities.json"]) D.ent = o["data/entities.json"].entities || [];
   if (o["data/meta.json"]) D.meta = o["data/meta.json"];
   D.act = o["data/activity.json"] || null; D.soc = o["data/social.json"] || null;
-  D.corr = o["data/corrections.json"] || null; D.cov = o["data/coverage.json"] || null; D.lang = o["data/languages.json"] || null; D.brief = o["data/briefing.json"] || null;
+  D.corr = o["data/corrections.json"] || null; D.cov = o["data/coverage.json"] || null; D.lang = o["data/languages.json"] || null; D.brief = o["data/briefing.json"] || null; D.health = o["data/health.json"] || null;
   if (o["imagery/meta.json"]) D.img = o["imagery/meta.json"]; if (o["site.json"]) D.site = o["site.json"];
   PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
   REL.cur = r.rel; if (r.rel && !r.bad.length) REL.last_ok = r.rel;
@@ -629,7 +643,9 @@ function status() {
   else if (hours > 4) { cls = "stale"; msg = `Stale: the data is ${Math.round(hours)} hours old. The hourly update may have failed; showing the last good release.` }
   else if (hours > 1.5) { cls = "delayed"; msg = `Delayed: last update ${ago(D.gen)}. Hourly runs sometimes start late.` }
   else msg = `<span class="live-dot" aria-hidden="true"></span>Live · updated ${ago(D.gen)} · ${Object.keys(D.c).length} countries · ${D.pl.length} places · ${D.ev.length} recent stories`;
-  if (D.gen && degraded) msg += ` · ${failed} of ${src.length} sources failed in the last run`;
+  const hs = D.health && D.health.state;
+  if (D.gen && hs && hs !== "HEALTHY") msg += ` · <a href="#/data" class="up hlink">${esc(hs[0] + hs.slice(1).toLowerCase())}</a>: ${esc((D.health.reasons || [])[0] || "")}`;
+  else if (D.gen && degraded) msg += ` · ${failed} of ${src.length} sources failed in the last run`;
   if (REL.updating) msg = "Updating… " + msg;
   bar.className = "bar " + cls; bar.innerHTML = msg + (retry ? ` <button type="button" id="retry">Retry</button>` : "");
   const b = $("#retry"); if (b) b.onclick = () => refresh(true);

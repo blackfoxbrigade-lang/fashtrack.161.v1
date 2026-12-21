@@ -57,6 +57,56 @@ SOLE = re.compile(r"\blaw offices? of\b", re.I)               # a sole practitio
 CORP = re.compile(r"\b(?:llc|inc|l\.l\.c|llp|ltd|corp|co\.|group|associates|partners|strategies|consulting|company|law|pllc|international|"
                   r"global|communications|affairs|public|advisors|advisers|lp|plc|gmbh|firm|solutions|holdings)\b", re.I)
 
+# Positive evidence that a registrant is an organisation (directive 3.1). A legal-form suffix alone is not enough: a
+# one-person company ("Alex Example LLC") is still, in practice, one person. A registrant is published only with an
+# organisational word in its name, a partnership form or several named partners; everything else is held out of every
+# public output and listed for review by registration number only (no names), so nothing questionable is republished.
+ORG_WORDS = re.compile(
+    r"\b(?:group|grupo|associates|associés|asociados|partners|partnership|strateg(?:y|ies)|consult(?:ing|ants?|ores|ancy)?|conseil|"
+    r"communications?|affairs|relations|advis(?:ors|ers|ory)|agency|agencia|agence|company|compañía|compagnie|corporation|incorporated|"
+    r"holdings?|solutions|international|internacional|worldwide|global|media|foundation|fundaci[oó]n|fondation|stiftung|institute|"
+    r"instituto|institut|council|association|asociaci[oó]n|society|soci[eé]t[eé]|sociedad|gesellschaft|cent(?:er|re)|centro|university|"
+    r"universidad|universit[eé]|college|bank|services|management|capital|ventures|enterprises?|network|coalition|alliance|fund|trust|"
+    r"federation|chamber|committee|organi[sz]ation|authority|office|bureau|board|commission|tourism|tourist|digital|technolog(?:y|ies)|"
+    r"research|analytics|marketing|advocacy|counsel|law\s+(?:group|firm)|firm|pr|public\s+relations|studios?|productions|broadcasting|"
+    r"news|press|publishing|resources|industries|systems|logistics|energy|airlines?|trading|investments?|properties|realty|"
+    r"development|projects?|governance|diplomacy|lobbying|campaigns?|policy|initiatives?)\b", re.I)
+PARTNERSHIP_FORM = re.compile(r"\b(?:l\.?l\.?p|l\.?p|p\.?c|plc|s\.?c|partnerschaft|kg|ohg|s\.?e\.?n\.?c\.?)\.?(?:\W|$)", re.I)
+LEGAL_FORM = re.compile(r"\b(?:l\.?l\.?c|inc|ltd|limited|corp|co|pllc|p\.?a|gmbh|ag|s\.?a|s\.?a\.?s|s\.?r\.?l|sarl|b\.?v|n\.?v|pty|"
+                        r"k\.?k|oy|ab|a/s|s\.?p\.?a|l\.?l\.?p|l\.?p|plc|p\.?c)\.?(?=\W|$)", re.I)
+HONORIFIC = re.compile(r"\b(?:esq|esquire|mr|mrs|ms|dr|hon|sir|dame|jr|sr|ph\.?d|m\.?d|j\.?d)\b\.?", re.I)
+ORG_V = 1      # bump when the organisation test changes (forces a fresh read of FARA)
+
+
+def org_evidence(name, approved=()):
+    """(publishable, reason) for a FARA registrant name. Reasons are aggregate categories, never the name."""
+    n = re.sub(r"\s+", " ", (name or "").strip())
+    if not n or not re.search(r"[A-Za-z]", n):
+        return False, "invalid name"
+    many = len([x for x in re.split(r"\s*(?:&|\band\b|,)\s*", n) if re.search(r"[A-Za-z]{2}", x)]) >= 3 and re.search(r"&|\band\b", n)
+    if PERSON.match(n) and not ORG_WORDS.search(n) and not many:
+        return False, "personal name (Last, First)"
+    if SOLE.search(n):
+        return False, "sole practitioner (law office of)"
+    if HONORIFIC.search(n) and not ORG_WORDS.search(n):
+        return False, "personal title or honorific"
+    if approved:
+        return True, "approved by the owner"
+    if ORG_WORDS.search(n):
+        return True, "organisational word"
+    stem = LEGAL_FORM.sub(" ", PARTNERSHIP_FORM.sub(" ", re.sub(r"\b(?:d/?b/?a|dba)\b.*$", "", n, flags=re.I)))
+    parties = [x for x in re.split(r"\s*(?:&|\band\b|,|\+)\s*", stem) if re.search(r"[A-Za-z]{2}", x)]
+    if PARTNERSHIP_FORM.search(n) and (len(parties) >= 2 or len(stem.split()) >= 2):
+        return True, "partnership form with named partners"
+    if len(parties) >= 3 or (len(parties) == 2 and re.search(r"&|\band\b", stem)):
+        return True, "several named partners"
+    toks = re.sub(r"[,.]", " ", stem).split()
+    if len(toks) == 1 and (re.search(r"[A-Za-z]\d|\d[A-Za-z]", toks[0]) or re.fullmatch(r"[A-Z0-9]{2,6}", toks[0]) or re.search(r"[a-z][A-Z]", toks[0])):
+        return True, "coined or abbreviated name"
+    if LEGAL_FORM.search(n):
+        return False, "company named like a person (held for review)"
+    return False, "no organisational evidence (held for review)"
+
 
 def _year(v):
     m = re.search(r"(\d{4})", v or "")
@@ -105,6 +155,10 @@ def parse_blocs(data):
     return nodes, merge_memberships(edges)
 
 
+def precision(d):
+    return "unknown" if not d else {4: "year", 7: "month"}.get(len(d), "day")
+
+
 def merge_memberships(edges):
     """One row per membership spell. Wikidata often states the same membership twice (on the country and on the bloc,
     or with dates of different precision, such as 1949 and 1949-04-04); overlapping spells of one country in one bloc
@@ -144,40 +198,78 @@ def merge_memberships(edges):
     return out
 
 
-def parse_fara(raw_zip, countries):
-    """FARA foreign-principals bulk file -> (firm nodes, foreign_agent edges), one edge per firm and country."""
+GAP_DAYS = 31   # two filings closer than this are one continuous relationship; a longer gap is a break
+
+
+def _days(d):
+    import datetime as dt
+    return dt.date(int(d[:4]), int(d[5:7] or 1), int(d[8:10] or 1)).toordinal() if d else None
+
+
+def periods(spans):
+    """[(start, end)] -> merged periods. Overlapping spans, or spans less than GAP_DAYS apart, are one period; longer
+    gaps are kept, so a relationship that stopped and resumed never reads as continuous. An unknown start sorts first
+    and stays unknown; an open end (still registered) makes the period current."""
+    out = []
+    for a, b in sorted(spans, key=lambda x: (x[0] or "0000", x[1] or "9999")):
+        if out:
+            last = out[-1]
+            reach = None if last[1] is None else _days(last[1])
+            if reach is None or (a and _days(a) <= reach + GAP_DAYS) or (not a):
+                last[1] = None if (last[1] is None or b is None) else max(last[1], b)
+                if not last[0] and a:
+                    last[0] = a
+                continue
+        out.append([a, b])
+    return [tuple(p) for p in out]
+
+
+def parse_fara(raw_zip, countries, approved=(), today=None):
+    """FARA foreign-principals bulk file -> (firm nodes, foreign_agent edges, audit). One edge per firm and country,
+    carrying each separate period of registration and each government principal with its own dates. Registrants
+    without positive evidence of being an organisation are held out (counted by reason in the audit, never named)."""
     with zipfile.ZipFile(io.BytesIO(raw_zip)) as z:
         name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
         text = z.read(name).decode("latin-1")
-    links = {}
+    approved = {str(a) for a in approved}
+    links, verdict, held, bad_rows = {}, {}, {}, 0
     for r in csv.DictReader(io.StringIO(text)):
         fp, reg, firm = (r.get("Foreign Principal") or "").strip(), (r.get("Registration Number") or "").strip(), (r.get("Registrant Name") or "").strip()
         iso = countries.get((r.get("Country/Location Represented") or "").strip())
         if not (fp and reg and firm and iso) or not GOV.search(fp):
             continue
-        if (PERSON.match(firm) and not CORP.search(firm)) or SOLE.search(firm):
-            continue
         start, end = _iso_date(r.get("Foreign Principal Registration Date")), _iso_date(r.get("Foreign Principal Termination Date"))
         if end and int(end[:4]) < FARA_SINCE:
             continue
-        k = (reg, iso)
-        e = links.setdefault(k, {"source": f"fara:{reg}", "target": iso, "type": "foreign_agent", "since": start, "until": end, "principals": [],
-                                 "_firm": firm, "_active": False})
-        e["since"] = min(x for x in (e["since"], start) if x) if (e["since"] or start) else None
-        if not end:
-            e["_active"] = True
-        else:
-            e["until"] = max(x for x in (e["until"], end) if x) if e["until"] else end
-        if fp not in e["principals"] and len(e["principals"]) < 6:
-            e["principals"].append(fp)
+        if start and end and end < start:
+            bad_rows += 1                      # a filing row whose end precedes its start: skipped, counted
+            continue
+        if reg not in verdict:
+            verdict[reg] = org_evidence(firm, approved=reg in approved)
+        ok, why = verdict[reg]
+        if not ok:
+            held.setdefault(why, set()).add(reg)
+            continue
+        e = links.setdefault((reg, iso), {"_firm": firm, "spans": [], "by_fp": {}})
+        e["spans"].append((start, end))
+        e["by_fp"].setdefault(fp, []).append((start, end))
     nodes, edges = {}, []
-    for (reg, _), e in sorted(links.items()):
-        if e.pop("_active"):
-            e["until"] = None
-        firm = e.pop("_firm")
-        nodes[f"fara:{reg}"] = {"id": f"fara:{reg}", "type": "firm", "name": firm, "registration": reg}
-        edges.append(e)
-    return list(nodes.values()), edges
+    for (reg, iso), e in sorted(links.items()):
+        per = periods(e["spans"])
+        nodes[f"fara:{reg}"] = {"id": f"fara:{reg}", "type": "firm", "name": e["_firm"], "registration": reg,
+                                "org_evidence": verdict[reg][1]}
+        pp = sorted(({"name": fp, "periods": [{"since": a, "until": b} for a, b in periods(sp)]} for fp, sp in e["by_fp"].items()),
+                    key=lambda x: (x["periods"][-1]["until"] is not None, x["name"]))
+        edges.append({"id": f"fa:{reg}:{iso}", "source": f"fara:{reg}", "target": iso, "type": "foreign_agent",
+                      "since": per[0][0], "until": per[-1][1],
+                      "periods": [{"id": f"fa:{reg}:{iso}:{i + 1}", "since": a, "until": b} for i, (a, b) in enumerate(per)],
+                      "principals": [x["name"] for x in pp][:6], "principal_periods": pp[:12],
+                      "registration": reg, "evidence": "registration filed with the US Department of Justice",
+                      "verified": today})
+    audit = {"published_firms": len(nodes), "held_registrations": len({r for v in held.values() for r in v}),
+             "held_by_reason": {k: len(v) for k, v in sorted(held.items())}, "rows_with_invalid_dates": bad_rows}
+    held_list = sorted({(reg, why) for why, regs in held.items() for reg in regs})
+    return list(nodes.values()), edges, {**audit, "review": [{"registration": r, "reason": w} for r, w in held_list]}
 
 
 def profile_links(entities):
@@ -199,12 +291,19 @@ def profile_links(entities):
     return nodes, edges
 
 
-def build(fetch=True, previous=None, countries=None, entities=None, now=0):
-    """Rebuild the sourced parts at most every EVERY_DAYS (keeping the previous part when a source fails), then add
-    profile links (always current). Returns the record kept in state."""
-    prev = previous or {}
+def rules_version():
     import hashlib
-    version = hashlib.sha256((blocs_query() + str(FARA_SINCE) + GOV.pattern + PERSON.pattern + SOLE.pattern).encode()).hexdigest()[:10]
+    return hashlib.sha256((blocs_query() + str(FARA_SINCE) + GOV.pattern + PERSON.pattern + SOLE.pattern + ORG_WORDS.pattern
+                           + LEGAL_FORM.pattern + f"{ORG_V}:{GAP_DAYS}").encode()).hexdigest()[:10]
+
+
+def build(fetch=True, previous=None, countries=None, entities=None, now=0, approved=()):
+    """Rebuild the sourced parts at most every EVERY_DAYS (keeping the previous part when a source fails), then add
+    profile links (always current). Returns the record kept in state. `approved`: FARA registration numbers the
+    owner has confirmed as organisations (config/fara_organisations.json)."""
+    prev = previous or {}
+    import time as _t
+    version = rules_version()
     out = {"fetched": prev.get("fetched", 0), "version": prev.get("version"), "blocs": prev.get("blocs") or {"nodes": [], "edges": []},
            "fara": prev.get("fara") or {"nodes": [], "edges": []}, "status": dict(prev.get("status") or {})}
     if fetch and (now - out["fetched"] >= EVERY_DAYS * 86400 or out["version"] != version):     # weekly, or when the rules change
@@ -219,10 +318,13 @@ def build(fetch=True, previous=None, countries=None, entities=None, now=0):
             log("network: Wikidata blocs failed:", ex)
             out["status"]["blocs"] = f"failed: {str(ex)[:100]} (previous data kept)"
         try:
-            n, e = parse_fara(http_get(FARA_FP, timeout=120, retries=1, binary=True), countries or {})
+            today = _t.strftime("%Y-%m-%d", _t.gmtime(now or _t.time()))
+            n, e, audit = parse_fara(http_get(FARA_FP, timeout=120, retries=1, binary=True), countries or {}, approved, today)
             if n:
                 out["fara"] = {"nodes": n, "edges": e}
-            out["status"]["fara"] = f"ok: {len(n)} firms, {len(e)} firm-government links since {FARA_SINCE}"
+                out["fara_audit"] = audit
+            out["status"]["fara"] = (f"ok: {len(n)} firms, {len(e)} firm-government links since {FARA_SINCE}; "
+                                     f"{audit['held_registrations']} registrations held for lack of organisational evidence")
         except Exception as ex:
             log("network: FARA failed:", ex)
             out["status"]["fara"] = f"failed: {str(ex)[:100]} (previous data kept)"
@@ -330,8 +432,17 @@ def scaled(pos):
 def publish(state, scores, entities, generated):
     """The published graph: sourced parts from state, profile links, and a node for every government involved."""
     pn, pe = profile_links(entities)
-    nodes = {n["id"]: n for n in state["blocs"]["nodes"] + state["fara"]["nodes"] + pn}
-    edges = merge_memberships(state["blocs"]["edges"]) + state["fara"]["edges"] + pe
+    # defence in depth: a firm reaches the public files only with positive organisational evidence, even from older state
+    firms = [n for n in state["fara"]["nodes"] if n.get("org_evidence") or org_evidence(n.get("name"))[0]]
+    fids = {n["id"] for n in firms}
+    nodes = {n["id"]: n for n in state["blocs"]["nodes"] + firms + pn}
+    edges = merge_memberships(state["blocs"]["edges"]) + [e for e in state["fara"]["edges"] if e["source"] in fids] + pe
+    for e in edges:                                   # stable identifiers and date precision on every relationship
+        if not e.get("id"):
+            e["id"] = (f"m:{e['source']}:{e['target']}:{e.get('since') or 'u'}" if e["type"] == "member_of"
+                       else f"{e['type']}:{e['source']}:{e['target']}")
+        e.setdefault("evidence", "Wikidata statement" if e["type"] == "member_of" else "owner-approved profile")
+        e["date_precision"] = {"since": precision(e.get("since")), "until": precision(e.get("until")) if e.get("until") else "open"}
     for e in edges:
         for end in (e["source"], e["target"]):
             if re.fullmatch(r"[A-Z]{3}", end) and end not in nodes:
@@ -354,7 +465,9 @@ def publish(state, scores, entities, generated):
             lay = {"key": None, "pos": {}}
         state["layout"] = lay
     pos = scaled(lay.get("pos") or {})
+    audit = {k: v for k, v in (state.get("fara_audit") or {}).items() if k != "review"}    # counts and reasons only, never names
     return {"generated": generated, "fetched": state.get("fetched"), "status": state.get("status", {}), "types": TYPES, "sources": SOURCES,
+            "fara_audit": audit,
             "nodes": sorted(({**n, "degree": deg.get(n["id"], 0), **({"xyz": pos[n["id"]]} if n["id"] in pos else {})} for n in nodes.values()),
                             key=lambda n: (n["type"], n["name"])),
             "edges": edges,

@@ -1,5 +1,7 @@
 """Publish gate. Exits non-zero (so the deploy is skipped and the last good site stays live) if the new build looks broken.
-Usage: python scripts/healthcheck.py dist/data [--min-countries 80] [--max-age-hours 24] [--min-sources-ok 3]"""
+Usage: python scripts/healthcheck.py dist/data [--max-age-hours 24]
+The run's own health assessment (data/health.json, pipeline/health.py) decides on degradation: CRITICAL DEGRADATION
+and INVALID RELEASE block publication. --min-countries and --min-sources-ok apply only to builds without health.json."""
 import argparse
 import json
 import os
@@ -27,13 +29,22 @@ def check(d, min_countries=80, max_age_hours=24, min_sources_ok=3):
         json.load(open(os.path.join(d, "entities.json"), encoding="utf-8"))
     except Exception as e:
         return [f"unreadable output: {e}"]
-    if len(countries) < min_countries:
+    # adaptive publication health (pipeline/health.py): CRITICAL keeps the last good site; lesser states publish with reasons
+    hp = os.path.join(d, "health.json")
+    if os.path.exists(hp):
+        try:
+            h = json.load(open(hp, encoding="utf-8"))
+        except Exception as e:
+            return [f"health.json unreadable: {e}"]
+        if h.get("state") not in ("HEALTHY", "MINOR DEGRADATION", "SIGNIFICANT DEGRADATION"):
+            errs.append(f"publication health {h.get('state')}: " + "; ".join(h.get("reasons", []))[:300])
+    elif len(countries) < min_countries:
         errs.append(f"only {len(countries)} countries scored (need {min_countries}); baseline fetch probably failed")
     age = (datetime.now(UTC) - datetime.fromisoformat(meta["generated"])).total_seconds() / 3600
     if age > max_age_hours:
         errs.append(f"data is {age:.0f} h old")
     srcs = meta.get("sources", [])
-    if srcs and sum(1 for s in srcs if s.get("ok")) < min_sources_ok:
+    if not os.path.exists(hp) and srcs and sum(1 for s in srcs if s.get("ok")) < min_sources_ok:
         errs.append(f"only {sum(1 for s in srcs if s.get('ok'))} sources answered (need {min_sources_ok})")
     bad = [s for s in countries.values() if not (0 <= s["score"] <= 100)]
     if bad:

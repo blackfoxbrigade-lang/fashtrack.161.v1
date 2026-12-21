@@ -128,6 +128,20 @@ Actions → **build-geo** → Run workflow. It rebuilds the gazetteer, state/pro
 | A story is in the wrong category | Note the headline | Add it with the right label to `tests/headlines_real_tuning.txt`, adjust `pipeline/classify.py`, rerun Part C step 3 |
 | Globe is plain blue/green | Data page / imagery note under Layers | NASA imagery failed; the site falls back automatically and retries within 6 hours |
 
+## Part F2. Releases, health states and held registrants
+
+* **Publication health** (`data/health.json`, the status line, the Data page): HEALTHY, MINOR, SIGNIFICANT or CRITICAL
+  DEGRADATION, or INVALID. CRITICAL and INVALID keep the last good release live (the deploy is skipped); the reasons
+  are printed in the update run's log ("publication health: …"). A silent region or language is a coverage problem to
+  investigate (a blackout, or a blocked group of feeds), never a sign of calm.
+* **Releases** are published by `release.yml` after a successful live check, only for the commit the live site reports
+  in `build.json`, after CI passed on it, with a CHANGELOG section for its version. To release: move `## Unreleased` to
+  `## X.Y.Z — date`, bump `pyproject.toml`, push. Pre-releases: `X.Y.Z-rc.N` (or -beta.N, -alpha.N); `-dev.N` is never
+  published. To label a release as deprecated or withdrawn, add it to `config/release_status.json`.
+* **Held FARA registrants:** the network state on the `data` branch lists them in `fara_audit.review` by registration
+  number and reason, never by name. Look each up at https://efile.fara.gov/ ; if it is an organisation, add the number
+  to `config/fara_organisations.json`. Never add an individual.
+
 ## Part G. Recovery and rollback
 
 **The live site shows old data (Delayed or Stale).** The publish gate kept the last good release because a build looked

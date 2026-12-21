@@ -74,7 +74,10 @@ def main(site):
                                        {"source": "TUR", "target": "Q900002", "type": "member_of", "since": "1995-01-01", "until": None},
                                        {"source": "KEN", "target": "Q900002", "type": "member_of", "since": "2000-07-07", "until": None}]},
                    "fara": {"nodes": [{"id": "fara:9001", "type": "firm", "name": "Example Strategies LLC (fixture)", "registration": "9001"}],
-                            "edges": [{"source": "fara:9001", "target": "TUR", "type": "foreign_agent", "since": "2019-01-05", "until": None, "principals": ["Embassy of Example"]},
+                            "edges": [{"id": "fa:9001:TUR", "source": "fara:9001", "target": "TUR", "type": "foreign_agent", "since": "2012-03-01", "until": None, "principals": ["Embassy of Example"],
+                                       "periods": [{"id": "fa:9001:TUR:1", "since": "2012-03-01", "until": "2013-01-31"}, {"id": "fa:9001:TUR:2", "since": "2019-01-05", "until": None}],
+                                       "principal_periods": [{"name": "Embassy of Example", "periods": [{"since": "2012-03-01", "until": "2013-01-31"}, {"since": "2019-01-05", "until": None}]}],
+                                       "registration": "9001", "evidence": "registration filed with the US Department of Justice", "verified": "2026-12-20"},
                                       {"source": "fara:9001", "target": "PAK", "type": "foreign_agent", "since": "2015-02-01", "until": "2017-03-01", "principals": ["Ministry of Example"]}]}},
                   open(os.path.join(d, "state", "network.json"), "w"))
         # invented comparison statistics (the real ones need the network), so the data page and schema can be tested offline

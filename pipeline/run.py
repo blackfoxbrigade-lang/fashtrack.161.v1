@@ -30,6 +30,14 @@ from . import (
     sources,
 )
 from . import baseline as bl
+from . import health as health_mod
+
+try:
+    import tomllib as _toml
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pyproject.toml"), "rb") as _f:
+        APP_VERSION = _toml.load(_f)["project"]["version"]
+except Exception:                      # noqa: BLE001
+    APP_VERSION = "unknown"
 from .countries import NAMES, find_countries
 from .store import Store
 from .util import HttpCache, load_json, log, save_json
@@ -234,6 +242,10 @@ def run(args):
         added += bool(st.add(e))
     st.prune(now, cfg.get("retention_days", 90))
     rc_changed, rc_dropped = classify.recheck(st.events)
+    rc_moved = classify.recheck_countries(st.events)      # nationality named, acting government identified: re-placed
+    rc_merged = st.consolidate()                          # reports of one development folded together (CLUSTER_V)
+    if rc_moved or rc_merged:
+        log(f"recheck: {rc_moved} events re-attributed to the acting government, {rc_merged} duplicate reports merged")
     if rc_changed or rc_dropped:
         log("recheck: retyped", rc_changed, "dropped", rc_dropped, "stored events under current rules")
 
@@ -434,7 +446,8 @@ def run(args):
     # network map: documented connections (blocs, registered foreign agents, approved profile links); weekly; never scored
     net_path = os.path.join(args.state, "network.json")
     fara_map = load_json(os.path.join(os.path.dirname(args.config), "fara_countries.json"), {}).get("countries", {})
-    net_state = network.build(net, load_json(net_path, None), fara_map, ent_ok, now)
+    fara_ok = load_json(os.path.join(os.path.dirname(args.config), "fara_organisations.json"), {}).get("approved", [])
+    net_state = network.build(net, load_json(net_path, None), fara_map, ent_ok, now, fara_ok)
     save_json(os.path.join(out, "network.json"), network.publish(net_state, scores, ent_ok, gen))   # adds the cached 3D layout to state
     save_json(net_path, net_state)
     # external comparison with Freedom House (weekly; statistics only, never an input; pipeline/external.py)
@@ -486,6 +499,42 @@ def run(args):
     # public corrections log (config/corrections.json, maintained by hand through pull requests)
     corr = load_json(args.corrections, [])
     save_json(os.path.join(out, "corrections.json"), {"generated": gen, "corrections": sorted(corr, key=lambda x: x.get("date", ""), reverse=True)})
+    # publication health (pipeline/health.py): five states from separately measured signals; the gate blocks only
+    # CRITICAL and INVALID. A quiet region or language is reported as a coverage problem, never as calm.
+    hist_path = os.path.join(args.state, "run_history.json")
+    run_hist = load_json(hist_path, [])
+    reg_c = regions.get("countries", {})
+    recent_regions = {reg_c[i][0] for e in st.events if e.get("ts", 0) >= now - 72 * 3600 for i in e.get("iso3", []) if reg_c.get(i)}
+    hl = health_mod.assess(
+        now=now, expected_countries=len(base) if base or net else len(scores), scored_countries=len(scores), sources=health,
+        feed_state=load_json(os.path.join(args.state, "feed_health.json"), {}), feeds_cfg=cfg.get("rss", []) if net else [],
+        raw_items=len(raw), history=run_hist, regions=reg_c if net else None, recent_event_regions=recent_regions if net else None,
+        languages_cfg={f.get("lang", "en") for f in cfg.get("rss", [])} if net else None,
+        languages_seen={it.get("lang", "en") for it in raw} if net else None,
+        optional={"social sample": social is not None or not cfg.get("social", {}).get("enabled"),
+                  "network map": not any(str(v).startswith("failed") for v in (net_state.get("status") or {}).values())})
+    save_json(os.path.join(out, "health.json"), {"generated": gen, **hl})
+    # authoritative facts about this release (directive 3.6): what the documents and the About page quote
+    lst = load_json(os.path.join(args.state, "languages_state.json"), {})
+    aix = archive.index(os.path.join(args.state, "archive"))
+    save_json(os.path.join(out, "about.json"), {
+        "generated": gen, "application_version": APP_VERSION, "commit": os.environ.get("GITHUB_SHA", "")[:40],
+        **versions, "configured_sources": {"rss": len(cfg.get("rss", [])), "gdelt": bool(cfg.get("gdelt", {}).get("files"))},
+        "sources_answering": hl["measures"]["feeds"]["answered"], "sources_normally_responsive": hl["measures"]["feeds"]["normally_responsive"],
+        "collection_languages": sorted({f.get("lang", "en") for f in cfg.get("rss", [])}),
+        "scoring_languages": ["en"] + sorted(k for k, v in (lst.get("languages") or lst).items()
+                                             if isinstance(v, dict) and v.get("state") in ("active", "eligible")),
+        "countries_scored": len(scores), "baseline_countries": len(base), "places_scored": len(places),
+        "legislatures_monitored": len(cfg.get("legislation", {}).get("jurisdictions", [])) if cfg.get("legislation", {}).get("enabled") else 0,
+        "municipal_coverage": "none yet (Waterloo Region pilot planned)",
+        "network": {"blocs": len(net_state.get("blocs", {}).get("nodes", [])), "firms": len(net_state.get("fara", {}).get("nodes", [])),
+                    "firms_held_for_review": (net_state.get("fara_audit") or {}).get("held_registrations", 0)},
+        "observation_period": {"first_day": aix["first"], "last_day": aix["last"], "archived_days": aix["observed_days"],
+                               "live_collection_since": "2026-12-18"},
+        "publication_health": hl["state"]})
+    if net:
+        save_json(hist_path, (run_hist + [health_mod.history_entry(now, hl, len(raw))])[-health_mod.HISTORY_RUNS:])
+    log("publication health:", hl["state"], "; ".join(hl["reasons"]))
     window = {"events_from": datetime.fromtimestamp(now - sc["window_days"] * 86400, UTC).isoformat(timespec="seconds"),
               "events_to": gen, "published_stories_days": 14, "retention_days": cfg.get("retention_days", 90)}
     rel = release.build(out, gen, versions, window)

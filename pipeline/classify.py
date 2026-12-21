@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-from .countries import ISO3, find_countries, nationality_only
+from .countries import ISO3, actor_countries, find_countries, nationality_only
 from .util import domain, http_post, log, sha
 
 TYPES = ["violence", "press", "courts", "elections", "minorities"]
@@ -24,7 +24,10 @@ def near(a, b, gap=8):
     return re.compile(r"(?:\b(?:%s)\b%s\b(?:%s)\b)|(?:\b(?:%s)\b%s\b(?:%s)\b)" % (a, w, b, b, w, a), re.I)
 
 
-NEG = P(r"\b(football|soccer|cricket|rugby|tennis|olympic\w*|box office|album|concert|celebrity|recipe|fashion|premier league)\b")
+NEG = P(r"\b(football|soccer|cricket|rugby|tennis|olympic\w*|box office|album|concert|celebrity|recipe|fashion|premier league)\b",
+        # lifestyle and entertainment (1.15.1): "a new pixie cut that broke the internet" is not about connectivity
+        r"\b(pixie cut|hair ?cut|hairstyle|makeover|red carpet|swimsuit|bikini|outfit|skincare|horoscope|dating show|reality (?:tv|show)|"
+        r"broke the internet|went viral|goes viral)\b")
 HAZARD = P(r"\b(rains?|rainfall|monsoon|flood\w*|earthquake\w*|wildfire\w*|hurricane\w*|typhoon\w*|cyclone\w*|storm\w*|drought\w*|outbreak\w*|pandemic|covid\w*|ebola|cholera|landslide\w*|tsunami\w*|heat ?wave|blizzard\w*|volcan\w*|measles|dengue)\b")
 CONFLICT = P(r"airstrikes?", r"missiles?", r"shelling", r"drone strikes?", r"\boffensive\b", r"front ?lines?", r"ceasefire", r"artillery", r"troops advance")
 CIVIC = P(r"protesters?", r"demonstrators?", r"opposition", r"activists?", r"journalists?", r"dissidents?", r"critics?")
@@ -54,10 +57,12 @@ LEX = {
     },
     "press": {
         "strict": P(r"press freedom", r"media freedom", r"freedom of the press", r"internet (?:shutdown|blackout|restrictions?)",
+                    r"(?:cuts?|cutting|cut) (?:off )?(?:the |all )?(?:internet|mobile data|mobile internet|connectivity|phone lines)(?! (?:subsid\w*|prices?|tax\w*|costs?|bills?|fees?|tariffs?|rates?|spending|budget))",
+                    r"internet (?:access |service |connections? )?(?:was |is |were |has been |have been )?cut",
                     r"censorship", r"foreign agents? law", r"media law", r"spyware"),
         "near": [near(PRESS_S, PRESS_A), near(PRESS_S, r"foreign agents?"),
                  near(r"twitter|facebook|telegram|whatsapp|youtube|tiktok|social media|internet|websites?|accounts?", r"block\w*|ban\w*|shut\w*|throttl\w*"),
-                 near(r"internet|mobile data|connectivity|mobile networks?", r"cut|shut\w*|restrict\w*|disrupt\w*|blackout"),
+                 near(r"internet|mobile data|connectivity|mobile networks?", r"cut off|cuts? (?:to|access|internet|mobile)|cutting|shut\w*|restrict\w*|disrupt\w*|blackout"),
                  near(r"documentar\w*|films?|books?|plays?|songs?|novels?|exhibitions?", r"ban\w*|censor\w*|jailed|sentenc\w*|pulled|withdrawn"),
                  near(r"facial recognition|surveillance", r"protest\w*|activists?|journalists?|opposition|dissidents?")],
     },
@@ -135,7 +140,12 @@ def ideology_mentions(text):
 
 # A defendant asking a court to dismiss charges, or a case being dismissed, is ordinary criminal procedure.
 CRIM = P(r"(?:motion|bid|request|move\w*|asks?|asked|seeks?|sought)\s+(?:\w+\s+){0,3}?(?:to\s+)?dismiss\w*\s+(?:\w+\s+){0,2}?(?:charges?|case|indictment|lawsuit|suit|complaint|appeal|petition)",
-         r"(?:charges?|case|indictment|lawsuit|suit|complaint|appeal|petition)\s+(?:was |were |is |are |has been |have been )?dismissed")
+         r"(?:charges?|case|indictment|lawsuit|suit|complaint|appeal|petition)\s+(?:was |were |is |are |has been |have been )?dismissed",
+         # a court or judge dismissing a case or challenge is ordinary judicial work, not an attack on the courts
+         r"(?:courts?|judges?|tribunal)\s+(?:\w+\s+){0,2}?(?:dismiss\w*|throws? out|rejects?)\s+(?:\w+\s+){0,3}?(?:case|charges?|suit|lawsuit|appeal|petition|complaint|challenge)")
+
+
+JUNTA = P(r"\bjuntas?\b", r"military (?:government|regime|rulers?)")
 
 
 def rule_type(title):
@@ -153,8 +163,12 @@ def rule_type(title):
                 strict_hits[t] = len(LEX["courts"]["strict"].findall(EMERG.sub("", title)))
             if t != "press" and not strict_hits[t] and not (t == "courts" and near(r"judges?|courts?|prosecutors?|supreme court", CT_A).search(title)):
                 scores.pop(t)
-    if "violence" in scores and CONFLICT.search(title) and not CIVIC.search(title):
-        scores.pop("violence")        # inter-state or insurgent combat is out of scope
+    if CONFLICT.search(title) and not CIVIC.search(title):
+        scores.pop("violence", None)  # inter-state or insurgent combat is out of scope
+        # "the junta shells a region" is combat; a junta mentioned in a war report is not, by itself, a rule-of-law event
+        if "courts" in scores and not LEX["courts"]["strict"].findall(JUNTA.sub(" ", CRIM.sub(" ", title))) \
+                and not any(rx.search(JUNTA.sub(" ", CRIM.sub(" ", title))) for rx in LEX["courts"]["near"]):
+            scores.pop("courts")
     if not scores:
         return None
     return max(PRIORITY, key=lambda t: (scores.get(t, 0), -PRIORITY.index(t)))
@@ -187,6 +201,12 @@ def resolve_countries(rt, gaz):
             masked = masked[:s0] + " " * (e0 - s0) + masked[e0:]
     codes = find_countries(masked)
     places = gaz.infer(rt) if gaz else []
+    # only nationalities named ("Somali refugees") and an acting government identified by its institutions: the story
+    # is about that government's action, not the country the affected people come from
+    if codes and all(nationality_only(rt, c) for c in codes) and not [p for p in places if p not in codes]:
+        act = [c for c in actor_countries(rt) if c not in codes]
+        if act:
+            return act
     if len(codes) + len(places) > 1:
         nat = [c for c in codes if nationality_only(rt, c)]
         rest = [c for c in codes if c not in nat] + [c for c in places if c not in codes]
@@ -322,6 +342,24 @@ def recheck(events):
         elif new != e["type"]:
             e["type"] = new; changed += 1
     return changed, dropped
+
+
+def recheck_countries(events):
+    """Retroactive country fix (1.15.1): a stored event whose countries all come from nationalities in its headline
+    ("Somali refugees") is moved to the government named as acting ("Rubio", "ICE"). Nothing else is re-placed.
+    Returns the number of events changed."""
+    n = 0
+    for e in events:
+        if e.get("cfrom") not in ("headline", None) or e.get("origin") == "acled":
+            continue
+        t = strip_site_suffix(e["title"])
+        if not e["iso3"] or not all(nationality_only(t, c) for c in e["iso3"]):
+            continue
+        act = [c for c in actor_countries(t) if c not in e["iso3"]]
+        if act:
+            e["iso3"], e["cfrom"], e["places"] = act, "actor", []
+            n += 1
+    return n
 
 
 SITE_SEP = re.compile(r"\s+(?:\||::|–|—|-)\s+")
