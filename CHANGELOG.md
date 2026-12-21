@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-* **The Netherlands appears in its blocs.** Wikidata records NATO and EU membership on the Kingdom of the Netherlands
-  while the ISO code NLD sits on the Netherlands itself, so the country had no bloc memberships at all; the bloc query
-  now maps the kingdom to NLD (and the Kingdom of Denmark to DNK, whose memberships were already found).
+* **The Netherlands appears in its blocs.** Wikidata records NATO and EU membership on the Netherlands (Q55) while the
+  ISO code NLD sits on the Kingdom of the Netherlands (Q29999), so the country had no bloc memberships at all; the bloc
+  query now maps the Netherlands item to NLD (checked against Wikidata from GitHub's runners).
 
 ## 1.15.0 — 21 Dec 2026
 

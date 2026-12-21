@@ -73,15 +73,15 @@ def _iso_date(v):
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}".replace("-00", "-01") if m else None
 
 
-STATE_ISO = {"Q29999": "NLD", "Q756617": "DNK"}   # sovereign-state items whose ISO code is on a constituent country
+STATE_ISO = {"Q55": "NLD"}   # items that hold a country's memberships while its ISO code is on another item
 
 
 def blocs_query():
     names = " ".join('"' + n.replace('"', "") + '"@en' for n, _ in BLOCS)
     # the name may be the item's label or an alias; membership may be recorded on the country ("member of") or on the
-    # bloc ("has part"); only items with an ISO 3166 alpha-3 code (countries) count. Some memberships are recorded on
-    # the sovereign state while the ISO code sits on its constituent country (the Kingdom of the Netherlands, Q29999,
-    # holds NATO and EU membership; the Netherlands, Q55, holds "NLD"), so those states are mapped explicitly.
+    # bloc ("has part"); only items with an ISO 3166 alpha-3 code (countries) count. Some memberships sit on one item
+    # while the ISO code sits on another (checked by the diagnose workflow, 21 Dec 2026: the Netherlands, Q55, holds the
+    # NATO and EU memberships; the Kingdom of the Netherlands, Q29999, holds "NLD"), so those items are mapped explicitly.
     return ("SELECT ?name ?org ?iso ?start ?end WHERE { VALUES ?name { " + names + " } ?org rdfs:label|skos:altLabel ?name . "
             "{ ?c p:P463 ?st . ?st ps:P463 ?org . } UNION { ?org p:P527 ?st . ?st ps:P527 ?c . } "
             "{ ?c wdt:P298 ?iso . } UNION { VALUES (?c ?iso) { " + " ".join(f'(wd:{q} "{iso}")' for q, iso in STATE_ISO.items()) + " } } "
