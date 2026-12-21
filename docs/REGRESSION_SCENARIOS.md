@@ -1,14 +1,14 @@
 # Regression scenarios (master directive, section 18)
 
 Each scenario, its status and the test that covers it. A skipped or simulated test is reported as such; a scenario is
-"Covered" only when an automated test exercises it. Status counts: Covered 47, Covered by design 1, Known limitation 1, Not applicable yet 1, Not covered 8, Partial 7.
+"Covered" only when an automated test exercises it. Status counts: Covered 48, Covered by design 1, Known limitation 1, Not applicable yet 1, Not covered 8, Partial 6.
 
 | # | Scenario | Status | Test or reason |
 |---|---|---|---|
 | 1 | One article reproduced 100 times | Covered | `test_source_balanced_counts_copies_once`, `test_copy_detection_ignores_publisher_suffix`, `test_status_describes_reporting` (copies are syndication, never corroboration) |
 | 2 | Fifty additional feeds for one country | Covered (simulation) | `scripts/compare_models.py` feed-expansion scenarios (COVERAGE_BIAS.md); diminishing returns `test_diminishing_returns` |
 | 3 | Independent reporting disappears | Covered | `test_regional_blackout_is_a_visible_coverage_problem`; scores never lowered for silence (`test_pooled_model_is_flagged_for_silent_countries`) |
-| 4 | Internet shutdown | Partial | Shutdown headlines classified (rules, 1.15.1); a region going silent is a visible degradation (`test_regional_blackout_…`). No dedicated end-to-end fixture yet |
+| 4 | Internet shutdown | Covered | `test_shutdown_headlines_are_press_events`, `test_silence_after_the_shutdown_is_a_coverage_problem_not_calm` |
 | 5 | Unrelated bilingual reports | Covered | `test_gate_and_scoring_exclusion` (topic alone never corroborates) |
 | 6 | One article matching several unrelated events | Covered | `test_gate_and_scoring_exclusion` (one-to-one matching) |
 | 7 | Language eligibility crossing | Covered | `test_eligibility_state_machine` |

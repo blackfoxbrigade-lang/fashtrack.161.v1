@@ -327,6 +327,8 @@ async function release(page, mods) {
   await pg.evaluate(() => { const s = document.querySelector("#nety"); s.value = 2012; s.dispatchEvent(new Event("input")) }); await pg.waitForTimeout(400);
   ok(/Türkiye|Turkey/.test(await txt("#netside")) && !/Pakistan/.test(await txt("#netside")), "network map: an interrupted relationship is active in its first period");
   await pg.evaluate(() => { const s = document.querySelector("#nety"); s.value = s.max; s.dispatchEvent(new Event("input")); s.dispatchEvent(new Event("change")) }); await pg.waitForTimeout(300);
+  { const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }).catch(() => null), pg.click("#netimg")]);
+    ok(dl && /^wwam-network-.*\.png$/.test(dl.suggestedFilename()), "network map: saves a captioned image of the view"); }
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");

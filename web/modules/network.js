@@ -35,6 +35,7 @@ async function netPage() {
   }
   if (NETQ !== null) { NETF = NET.by[NETQ] ? NETQ : ""; NETQ = null }
   $$(".netzoom button[data-z]").forEach(b => b.onclick = () => { const z = b.dataset.z; if (netFlat()) NETZOOM2D(z); else if (z === "in") n3Zoom(N3.cam.dist / 1.3); else if (z === "out") n3Zoom(N3.cam.dist * 1.3); else n3Reset() });
+  $("#netimg").onclick = netSaveImage;
   $$(".netmode button").forEach(b => { b.hidden = !N3.ok; b.onclick = () => { PREF.net2d = b.dataset.m === "flat"; savePref(); netDraw() } });
   netControls(); netDraw();
 }
@@ -454,3 +455,23 @@ function n3Bind() {
 }
 // screen position of a node in the 3D map (page coordinates), for the browser tests
 function net3dScreen(id) { const p = N3.proj && N3.proj.get(id); if (!p) return null; const r = $("#net3d").getBoundingClientRect(); return [r.left + p[0], r.top + p[1]] }
+
+// a printable, citable picture of the current view: the drawing, its caption, the date and the sources
+function netSaveImage() {
+  const cap = (netFlat() ? $("#netcap") : $("#net3dcap")).textContent.split(". 3D map")[0], day = new Date().toISOString().slice(0, 10);
+  const foot = `World Wide Authoritarianism Monitor · ${day} · Sources: ${Object.values(NET.sources || {}).map(x => x.name).join(", ")}`;
+  const a = document.createElement("a"); a.download = `wwam-network-${(NETF || "overview").replace(/[^\w-]/g, "_")}-${day}`;
+  if (netFlat()) {
+    const svg = $("#netsvg").cloneNode(true); svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    svg.insertAdjacentHTML("afterbegin", `<rect width="100%" height="100%" fill="#07131a"/>`);
+    svg.insertAdjacentHTML("beforeend", `<text x="16" y="24" fill="#fff" font-family="sans-serif" font-size="16">${esc(cap)}</text><text x="16" y="628" fill="#9db2bb" font-family="sans-serif" font-size="11">${esc(foot)}</text>`);
+    a.href = URL.createObjectURL(new Blob([svg.outerHTML], { type: "image/svg+xml" })); a.download += ".svg";
+  } else {
+    const src = $("#net3d"), c = document.createElement("canvas"), pad = 64 * N3.dpr; c.width = src.width; c.height = src.height + pad;
+    const x = c.getContext("2d"); x.fillStyle = "#07131a"; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, pad / 2);
+    x.fillStyle = "#fff"; x.font = `${15 * N3.dpr}px sans-serif`; x.fillText(cap, 14 * N3.dpr, 22 * N3.dpr);
+    x.fillStyle = "#9db2bb"; x.font = `${11 * N3.dpr}px sans-serif`; x.fillText(foot, 14 * N3.dpr, c.height - 10 * N3.dpr);
+    a.href = c.toDataURL("image/png"); a.download += ".png";
+  }
+  document.body.appendChild(a); a.click(); a.remove();
+}

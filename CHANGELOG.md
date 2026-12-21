@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Save the network map as a picture.** "Save image" writes the current view (3D as PNG, flat as SVG) with its
+  caption, the date and the sources printed on it, ready to print or cite.
 * **French interface** (Français, in the header, in More and on the Data page): navigation, page titles, headings,
   labels, buttons and settings in French, remembered in this browser; the page's language is set for screen readers.
   Headlines, sources, names and longer explanations stay in their original language, and classification never depends

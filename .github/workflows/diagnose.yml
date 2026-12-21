@@ -47,6 +47,12 @@ jobs:
                       t = r.read().decode("utf-8", "replace")
                   print(host, r.status, len(t), t[:700])
                   open(f"/tmp/samples/legis/escribe-{host}.json", "w").write(t)
+                  links = [d["Url"] for m in json.loads(t)["d"] for d in m.get("MeetingDocumentLink") or [] if d.get("Format") == "HTML" and d.get("Type") == "Agenda"]
+                  for i, link in enumerate(links[:2]):
+                      import time; time.sleep(2)
+                      with urllib.request.urlopen(urllib.request.Request(f"https://{host}.escribemeetings.com{link}", headers={"User-Agent": UA["User-Agent"]}), timeout=30) as r2:
+                          h = r2.read().decode("utf-8", "replace")
+                      print(host, "agenda", i, r2.status, len(h)); open(f"/tmp/samples/legis/escribe-{host}-agenda{i}.html", "w").write(h)
               except Exception as e:
                   print(host, "error", e)
           PY

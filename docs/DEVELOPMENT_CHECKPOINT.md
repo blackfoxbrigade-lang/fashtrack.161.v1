@@ -7,7 +7,7 @@ status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`
   (force-pushed single commit by the approved pipeline; never rewritten by hand). Probes on `samples`.
 * **Active phase:** 1.18.0 (interface and performance: French interface, high-contrast theme, printable network
-  diagram), then 1.19.0 qualification. Regression scenarios: docs/REGRESSION_SCENARIOS.md (47 covered, 7 partial,
+  diagram), then 1.19.0 qualification. Regression scenarios: docs/REGRESSION_SCENARIOS.md (48 covered, 6 partial,
   8 not covered). Measured performance: docs/PERFORMANCE.md.
 * **Measured results:** VALIDATION_REPORT.md. Simulations: COVERAGE_BIAS.md, tests/test_health.py. Benchmarks: MODEL_COMPARISON.md.
 
