@@ -458,6 +458,28 @@ class EscribeTest(unittest.TestCase):
         later = L.escribe("CA-ON-WR", {}, None, recs, date(2028, 2, 1), lambda u, b: {"d": []}, get, sleeps.append)
         self.assertEqual(later, [])                                      # a year after the meeting, items leave the list
 
+    def test_too_many_requests_ends_reading_for_the_run(self):
+        import urllib.error
+        from datetime import date
+        cal = self.cal(*[(f"m{i:07d}-x", "Committee", "2026-12-0" + str(i + 1)) for i in range(4)])
+        gets = []
+
+        def get(u):
+            gets.append(u)
+            raise urllib.error.HTTPError(u, 429, "Too Many Requests", {}, None)
+        recs = L.escribe("CA-ON-KIT", {}, None, [], date(2026, 12, 21), lambda u, b: cal, get, lambda s: None)
+        self.assertEqual((len(gets), recs), (1, []))
+
+    def test_procedural_items_and_committee_types_are_not_subjects(self):
+        for t in ("Declarations Conflict of Interest", "Election of Committee Chair & Vice Chair", "Approval of Minutes",
+                  "Nominating Committee - 2026 Appointments to Advisory and Quasi-judicial Committees, COR-20"):
+            self.assertTrue(L.PROCEDURAL.match(t), t)
+        self.assertFalse(L.PROCEDURAL.match("Waterloo Regional Police Service 2027 Budget"))
+        old = [{"jurisdiction": "CA-ON-WR", "id": "x", "meeting_id": "m1", "title": "Declarations Conflict of Interest", "categories": ["oversight"],
+                "meeting_date": "2026-12-15", "latest": "2026-12-15"},
+               {"jurisdiction": "CA-ON-WR", "id": "y", "meeting_id": "m1", "title": "Police Services Board Report", "categories": [], "latest": "2026-12-15"}]
+        self.assertEqual([(r["id"], r["categories"]) for r in L._refilter(old)], [("y", ["policing_security"])])   # stored items re-judged
+
     def test_agendas_per_run_are_capped(self):
         from datetime import date
         cal = self.cal(*[(f"m{i:07d}-x", "Committee", "2026-12-0" + str(i + 1)) for i in range(5)])

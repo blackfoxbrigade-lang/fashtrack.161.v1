@@ -16,7 +16,8 @@ keeping the list by hand (stale). Reverse: `set_leaders([])` restores institutio
 Region of Waterloo and Kitchener publish agendas through eSCRIBE, whose robots.txt excludes only one unrelated
 crawler. Only item titles and links are read, so no resident's name, address or delegation text is stored; procedural
 items are dropped; past agendas are read once and upcoming ones again only when the meeting is within two days, at
-most 20 pages per municipality per run. Agenda items get their own stage ("on a municipal agenda") because a subject
+most 6 pages per municipality per run, 6 seconds apart, stopping at the first refusal or "too many requests" answer
+(Kitchener answered 429 to the first, faster run). Agenda items get their own stage ("on a municipal agenda") because a subject
 listed for discussion is not a decision. Alternatives: minutes (later, needs decision parsing); the municipal open-data
 portals (no agenda feed). Reverse: remove `CA-ON-WR` and `CA-ON-KIT` from the legislation jurisdictions.
 

@@ -14,7 +14,7 @@ from .util import http_get, log
 
 SPARQL = "https://query.wikidata.org/sparql?format=json&query="
 EVERY_HOURS = 24
-V = 1      # bump when the matching rules change, so the published list is rebuilt
+V = 2      # bump when the queries change, so the list is fetched again at once
 
 # family names shared by too many public figures to point at one government on their own (the full name still does)
 COMMON = {"Lee", "Kim", "Park", "Choi", "Chung", "Khan", "Singh", "Kumar", "Ali", "Ahmed", "Ahmad", "Mohammed", "Muhammad", "Hassan",
@@ -22,7 +22,27 @@ COMMON = {"Lee", "Kim", "Park", "Choi", "Chung", "Khan", "Singh", "Kumar", "Ali"
           "King", "May", "Price", "Rich", "Young", "Bush", "Rice", "Love", "Wong", "Chan", "Nguyen", "Tran", "Le", "Wang", "Li", "Zhang",
           "Liu", "Chen", "Garcia", "Rodriguez", "Martinez", "Lopez", "Gonzalez", "Perez", "Sanchez", "Silva", "Santos", "Costa", "Diallo",
           "Traore", "Toure", "Kone", "Ba", "Sy", "Mohamed", "Musa", "Bello", "Ruto", "Al", "Bin", "Ben", "Abu", "Van", "De", "Da", "Von"}
+COMMON |= {"Fernandez", "Hernandez", "Gomez", "Diaz", "Torres", "Flores", "Rivera", "Morales", "Ortiz", "Castro", "Romero", "Alvarez",
+           "Ruiz", "Mendoza", "Vargas", "Herrera", "Medina", "Ramos", "Pereira", "Ferreira", "Oliveira", "Souza", "Lima", "Gomes", "Martins",
+           "Rocha", "Alves", "Ribeiro", "Levy", "Cohen", "Hasan", "Mahmood", "Mahmoud", "Ahmadi", "Mohammadi", "Novak", "Horvat", "Nagy",
+           "Toth", "Martin", "Thomas", "Robert", "Richard", "Muller", "Schmidt", "Fischer", "Weber", "Meyer", "Wagner", "Rossi", "Russo",
+           "Popov", "Ivanov", "Petrov", "Mensah", "Banda", "Phiri", "Moyo", "Diop", "Ndiaye", "Barry", "Camara", "Keita", "Coulibaly",
+           "Traore", "Abbas", "Mahama", "Kaya", "Yilmaz", "Celik", "Demir", "Sahin",
+           # English family names and words, and common given names, that appear in headlines about other people
+           "Davis", "Mason", "Taylor", "Wilson", "Moore", "White", "Harris", "Clark", "Lewis", "Walker", "Hall", "Allen", "Wright",
+           "Scott", "Green", "Baker", "Adams", "Nelson", "Hill", "Campbell", "Mitchell", "Roberts", "Carter", "Phillips", "Evans",
+           "Turner", "Parker", "Collins", "Edwards", "Stewart", "Morris", "Murphy", "Cook", "Rogers", "Morgan", "Cooper", "Reed",
+           "Bailey", "Bell", "Kelly", "Howard", "Ward", "Watson", "Brooks", "Bennett", "Gray", "James", "Hughes", "Ross", "Foster",
+           "Powell", "Perry", "Russell", "Graham", "Marshall", "Hamilton", "Wells", "West", "Cole", "Hayes", "Jordan", "Ford",
+           "Gibson", "Ellis", "Stevens", "Murray", "Wallace", "Grant", "Hunter", "Black", "Stone", "Holmes", "Palmer", "Mills",
+           "Rose", "Dean", "Hart", "Lane", "Hope", "Little", "Pavel", "Heine", "Salam", "Rama", "Talon", "Neves", "Haas", "Addo",
+           "Paul", "John", "Peter", "David", "Daniel", "Michael", "Joseph", "George", "Francis", "Grace", "Faith", "Mercy", "Pierre",
+           "Michal", "Marcos", "Browne", "Burton", "Simons", "Serrano", "Connolly", "Barrow", "Carvalho", "Ortega", "Marrero",
+           "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April",
+           "June", "July", "August", "September", "October", "November", "December"}
 ROMAN = re.compile(r"^(?:[IVX]+|[IVX]+\.)$")
+# well-known names that begin with an office-holder's family name but are something else
+MASK = re.compile(r"Boko\s+Haram")
 
 
 def _q(s):
@@ -37,7 +57,7 @@ def heads_query():
   ?country wdt:P31 wd:Q3624078 ; wdt:P298 ?iso .
   FILTER NOT EXISTS { ?country wdt:P576 ?dissolved }
   VALUES (?p ?ps ?role) { (p:P35 ps:P35 "head of state") (p:P6 ps:P6 "head of government") }
-  ?country ?p ?st . ?st ?ps ?person .
+  ?country ?p ?st . ?st ?ps ?person . ?person wdt:P31 wd:Q5 .
   ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)
   FILTER NOT EXISTS { ?st pq:P582 ?end }
   FILTER NOT EXISTS { ?person wdt:P570 ?died }
@@ -50,13 +70,14 @@ def heads_query():
 
 def offices_query(offices):
     """Current holders of named offices (config "offices": [{"office": "<English Wikidata label>", "iso3": ...}]),
-    from the holders' own "position held" (P39) statements."""
+    from the holders' own "position held" (P39) statements. The office must belong to that country (labels such as
+    "Minister of the Interior" are shared by many countries)."""
     vals = " ".join(f'("{_q(o["office"])}"@en "{o["iso3"]}")' for o in offices)
     return f"""SELECT ?iso ?role ?person ?personLabel (SAMPLE(?start) AS ?since)
   (GROUP_CONCAT(DISTINCT ?famLabel; separator="|") AS ?fams) (GROUP_CONCAT(DISTINCT ?citIso; separator="|") AS ?cits) WHERE {{
   VALUES (?role ?iso) {{ {vals} }}
-  ?pos rdfs:label ?role .
-  ?person p:P39 ?st . ?st ps:P39 ?pos .
+  ?pos rdfs:label ?role ; (wdt:P1001|wdt:P17) ?jur . ?jur wdt:P298 ?iso .
+  ?person p:P39 ?st . ?st ps:P39 ?pos . ?person wdt:P31 wd:Q5 .
   ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)
   FILTER NOT EXISTS {{ ?st pq:P582 ?end }}
   FILTER NOT EXISTS {{ ?person wdt:P570 ?died }}
@@ -79,7 +100,7 @@ def parse(js):
             continue
         rows.setdefault((iso, role), []).append({
             "iso3": iso, "office": role, "name": v(b, "personLabel"), "qid": v(b, "person").rsplit("/", 1)[-1],
-            "since": v(b, "since")[:10] or None, "family": [f for f in v(b, "fams").split("|") if f],
+            "since": v(b, "since")[:10] if re.match(r"\d{4}-\d\d-\d\d", v(b, "since")) else None, "family": [f for f in v(b, "fams").split("|") if f],
             "citizenship": sorted({c.upper() for c in v(b, "cits").split("|") if c})})
     out = []
     for (_iso, _role), rs in sorted(rows.items()):
@@ -128,7 +149,7 @@ def _alt(s):
 
 def patterns(people, is_place=lambda s: False):
     """(regex, iso3) pairs. Every holder's full name matches; the family name alone matches only when it is
-    distinctive: not shared with another office-holder, not a very common name, not a place name. A person who heads
+    distinctive: at least four letters, not shared with another office-holder, not a very common name, not a place. A person who heads
     several states (a monarch of several realms, the French president as co-prince of Andorra) is matched to the
     state of their citizenship, or not at all if that does not settle it."""
     by_person = {}
@@ -148,8 +169,8 @@ def patterns(people, is_place=lambda s: False):
             continue
         names = _alt(p["name"])
         fam = (p.get("family") or [""])[0]
-        if (fam and fam_count.get(fam) == 1 and fam not in COMMON and len(fam) >= 2 and not ROMAN.match(fam)
-                and fam in p["name"] and not is_place(fam)):
+        if (fam and fam_count.get(fam) == 1 and _fold(fam) not in COMMON and len(_fold(fam)) >= 4 and not ROMAN.match(fam)
+                and fam in p["name"] and not is_place(fam) and not is_place(_fold(fam))):
             names |= _alt(fam)
         alts = sorted((n for n in names if n), key=len, reverse=True)
         rx = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(n).replace(r"\ ", " ").replace(" ", r"\s+") for n in alts) + r")(?![\w-])")

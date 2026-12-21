@@ -283,7 +283,9 @@ def set_leaders(people):
 
 def actor_countries(text):
     """Governments identified as acting in a headline by their institutions or their current office-holders."""
-    return list(dict.fromkeys([c for rx, c in ACTORS if rx.search(text)] + [c for rx, c in _LEADERS if rx.search(text)]))
+    from .leaders import MASK
+    named = MASK.sub(" ", text) if _LEADERS else text
+    return list(dict.fromkeys([c for rx, c in ACTORS if rx.search(text)] + [c for rx, c in _LEADERS if rx.search(named)]))
 
 
 def nationality_only(text, code):

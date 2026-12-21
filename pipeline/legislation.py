@@ -892,7 +892,9 @@ def uk_parliament(cfg, cache=None):
 # portal both municipalities use (public pages; robots.txt disallows only one unrelated crawler). Agenda item titles
 # are categorised like bill titles; an item on an agenda is a subject that will be discussed, not a decision.
 ESCRIBE = {"CA-ON-WR": "pub-regionofwaterloo", "CA-ON-KIT": "pub-kitchener"}
-PROCEDURAL = re.compile(r"^\s*(?:declarations? of (?:\w+ )*?interests?|disclosures? of (?:\w+ )*?interests?|commencement$|discussion items?$|approval of (?:the )?(?:minutes|agenda)|"
+PROCEDURAL = re.compile(r"^\s*(?:(?:declarations?|disclosures?)(?: of)? (?:\w+ )*?interests?|commencement$|discussion items?$|"
+                        r"elections? of (?:the )?(?:committee |board |council )?(?:chairs?|vice|co-chairs?|officers?)|"
+                        r"(?:.* )?appointments? (?:of|to) (?:[\w&,-]+ )*?(?:committees?|boards?)|approval of (?:the )?(?:minutes|agenda)|"
                         r"adoption of (?:the )?(?:minutes|agenda)|minutes of|land acknowledge?ment|call to order|welcome|adjourn\w*|motions? to (?:go into|move into|reconvene)|"
                         r"closed (?:session|meeting)|next meeting|confirmatory by-?law|(?:new|unfinished) business$|delegations?$|correspondence$|"
                         r"information items?$|consent agenda$|notice of motions?$|questions?$|presentations?$|reports?$)", re.I)
@@ -910,10 +912,25 @@ def escribe_items(page):
     return out
 
 
+def _muni_categories(title):
+    return categories(re.sub(r"quasi-judicial", " ", title, flags=re.I))     # a municipal committee type, not the courts
+
+
+def _refilter(recs):
+    out = []
+    for r in recs:
+        if r.get("hidden"):
+            out.append(r)
+        elif not PROCEDURAL.match(r.get("title", "")) and (cats := _muni_categories(r.get("title", ""))):
+            out.append({**r, "categories": cats})
+    return out
+
+
 def escribe(jid, cfg, cache=None, prev=None, today=None, post=None, get=None, sleep=None):
     """Agenda items whose titles touch civil liberties, from meetings in the last `days_back` and next `days_ahead`
     days. A meeting's agenda is read once, again while the meeting is near (agendas change until it is held), and
-    never more than `max_agendas` pages per run, with pauses. Items stay listed for a year after their meeting."""
+    never more than `max_agendas` pages per run, with pauses; a refusal or "too many requests" ends reading for the
+    run (unread meetings wait for the next one). Items stay listed for a year after their meeting."""
     import time as _t
     from datetime import date, timedelta
 
@@ -921,18 +938,18 @@ def escribe(jid, cfg, cache=None, prev=None, today=None, post=None, get=None, sl
     host = f"https://{ESCRIBE[jid]}.escribemeetings.com"
     today = today or date.today()
     post = post or (lambda url, body: http_post_json(url, body, timeout=45))
-    get = get or (lambda url: http_get(url, timeout=45, retries=1))
+    get = get or (lambda url: http_get(url, timeout=45, retries=0))
     sleep = sleep or _t.sleep
     start, end = today - timedelta(days=cfg.get("days_back", 45)), today + timedelta(days=cfg.get("days_ahead", 30))
     meetings = post(f"{host}/MeetingsCalendarView.aspx/GetCalendarMeetings",
                     {"calendarStartDate": start.isoformat(), "calendarEndDate": end.isoformat()}).get("d") or []
-    prev = prev or []
+    prev = _refilter(prev or [])          # stored items follow the current rules, without reading the agenda again
     marks = {r["meeting_id"]: r for r in prev if r.get("hidden") and r.get("meeting_id")}
     items_by = {}
     for r in prev:
         if not r.get("hidden") and r.get("meeting_id"):
             items_by.setdefault(r["meeting_id"], []).append(r)
-    out, fetched, seen = [], 0, set()
+    out, fetched, seen, refused = [], 0, set(), False
     for m in sorted(meetings, key=lambda m: m.get("StartDate") or ""):
         mid, day = m.get("ID"), (m.get("StartDate") or "")[:10].replace("/", "-")
         link = next((d.get("Url") for d in m.get("MeetingDocumentLink") or [] if d.get("Type") == "Agenda" and d.get("Format") == "HTML"), None)
@@ -944,23 +961,25 @@ def escribe(jid, cfg, cache=None, prev=None, today=None, post=None, get=None, sl
         if mark and not (near_now and mark.get("checked") != today.isoformat()):
             out += [mark] + items_by.get(mid, [])
             continue
-        if fetched >= cfg.get("max_agendas", 20):
+        if refused or fetched >= cfg.get("max_agendas", 6):
             out += ([mark] if mark else []) + items_by.get(mid, [])
             continue
         if fetched:
-            sleep(cfg.get("pause_seconds", 2.0))
+            sleep(cfg.get("pause_seconds", 6.0))
         url = host + link if link.startswith("/") else link
         try:
             items = escribe_items(get(url))
         except Exception as ex:
             log("legislation", jid, "agenda failed:", str(ex)[:80])
             out += ([mark] if mark else []) + items_by.get(mid, [])
+            if re.search(r"HTTP Error (?:4\d\d)", str(ex)):
+                refused = True         # the site asked us to stop (429) or refused: no more pages this run
             continue
         fetched += 1
         name = re.sub(r"\s+", " ", m.get("MeetingName") or "Meeting").strip()
         out.append({"jurisdiction": jid, "id": f"{jid}-m-{mid}", "meeting_id": mid, "hidden": True, "checked": today.isoformat(), "meeting_date": day})
         for num, title in items:
-            cats = categories(title)
+            cats = _muni_categories(title)
             if cats:
                 out.append({"jurisdiction": jid, "id": f"{jid}-{mid[:8]}-{num}", "meeting_id": mid, "number": num, "session": f"{name}, {day}",
                             "title": title, "long_title": "", "type": "agenda item", "status": f"On the agenda: {name}, {day}",
