@@ -19,12 +19,13 @@ const dstr = ts => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", "
 function dlJson(obj, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
 function citeHtml(title, url, key) {
   const rel = REL.cur ? REL.cur.release_id : "unknown release", mv = (REL.cur && REL.cur.methodology_version) || "", yr = ((REL.cur && REL.cur.generated) || new Date().toISOString()).slice(0, 4);
+  const av = D.about && D.about.application_version ? `, WWAM ${D.about.application_version}` : "";
   const acc = new Date().toISOString().slice(0, 10), accL = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), org = "World Wide Authoritarianism Monitor";
-  const f = { APA: `${org}. (${yr}). ${title} [Data set; release ${rel}; methodology ${mv}]. Retrieved ${accL}, from ${url}`,
-    MLA: `${org}. "${title}." WWAM, release ${rel}, methodology ${mv}, ${yr}, ${url}. Accessed ${accL}.`,
-    Chicago: `${org}. "${title}." Release ${rel}, methodology version ${mv}. Accessed ${accL}. ${url}.`,
+  const f = { APA: `${org}. (${yr}). ${title} [Data set; release ${rel}; methodology ${mv}${av}]. Retrieved ${accL}, from ${url}`,
+    MLA: `${org}. "${title}." WWAM, release ${rel}, methodology ${mv}${av}, ${yr}, ${url}. Accessed ${accL}.`,
+    Chicago: `${org}. "${title}." Release ${rel}, methodology version ${mv}${av}. Accessed ${accL}. ${url}.`,
     BibTeX: `@misc{wwam_${String(key).replace(/[^\w]/g, "_")}_${acc.replace(/-/g, "")},\n  author = {{World Wide Authoritarianism Monitor}},\n  title = {${title}},\n  year = {${yr}},\n  note = {Release ${rel}, methodology ${mv}. Automated assessment; see limitations},\n  url = {${url}},\n  urldate = {${acc}}\n}`,
-    "Plain text": `${title}. World Wide Authoritarianism Monitor (WWAM), release ${rel}, methodology ${mv}. ${url} (retrieved ${acc}). Automated assessment from news reports and expert indices; read with the stated limitations.` };
+    "Plain text": `${title}. World Wide Authoritarianism Monitor (WWAM), release ${rel}, methodology ${mv}${av}. ${url} (retrieved ${acc}). Automated assessment from news reports and expert indices; read with the stated limitations.` };
   return `<details class="cite noprint"><summary>Cite this</summary>${Object.entries(f).map(([k, v]) => `<div class="meta">${k}</div><pre>${esc(v)}</pre>`).join("")}</details>`;
 }
 async function shardEvent(id, m) {
@@ -152,8 +153,19 @@ function sinceHtml() {
   ${moved.slice(0, 6).map(([id, d]) => `<a class="wl" href="#/c/${esc(id)}"><span><b>${esc(cname(id))}</b>${watch.has(id) ? " ★" : ""}<br><span class="meta">${VISIT.s[id]} → ${D.c[id].score} (${sign(d)})</span></span>${num(D.c[id].score)}</a>`).join("")}
   <p class="meta">A change can also come from a methodology change; each country's Explain tab says which. <button type="button" class="share" style="position:static" id="sinceok">Mark as read</button></p>`;
 }
+// display settings (directive 14): text size and data saving; stored in this browser only
+function settingsHtml() {
+  const fs = PREF.fs || 0;
+  return `<fieldset class="sensopt"><legend>Text size</legend>${["Standard", "Large", "Larger"].map((l, i) => `<label><input type="radio" name="fsz" value="${i}" ${fs === i ? "checked" : ""}> ${l}</label>`).join("")}</fieldset>
+  <p><label><input type="checkbox" id="dsave" ${PREF.save ? "checked" : ""}> Save data: start with the flat map and the flat network drawing, no satellite imagery</label></p>
+  <p class="meta">Animations follow your system's reduced-motion setting.</p>`;
+}
+document.addEventListener("change", e => {
+  if (e.target.name === "fsz") { PREF.fs = +e.target.value; savePref(); applyDisplay() }
+  if (e.target.id === "dsave") { PREF.save = e.target.checked; PREF.mode = PREF.save ? "2d" : "auto"; PREF.net2d = PREF.save; savePref(); applyDisplay(); toast(PREF.save ? "Data saving on: the flat map is used from the next page load." : "Data saving off.") }
+});
 function localHtml() {
-  return `<h3>Stored in your browser</h3><p class="meta">Your watchlist, view settings and, if enabled, a snapshot of scores from your last visit are stored only in this browser. Nothing is sent anywhere; there are no accounts or trackers.</p>
+  return `<h3>Display</h3>${settingsHtml()}<h3>Stored in your browser</h3><p class="meta">Your watchlist, view settings and, if enabled, a snapshot of scores from your last visit are stored only in this browser. Nothing is sent anywhere; there are no accounts or trackers.</p>
   <p><label><input type="checkbox" id="histon" ${noHist() ? "" : "checked"}> Remember what I have seen (for “Since your last visit”)</label></p>
   <p class="noprint"><button type="button" class="share" style="position:static" id="lexp">Export my settings (JSON)</button> <label class="share" style="position:static;display:inline-block;cursor:pointer">Import settings <input type="file" id="limp" accept="application/json" class="sr"></label> <button type="button" class="share" style="position:static" id="lclr">Clear everything stored by this site</button> <span id="lmsg" class="meta"></span></p>`;
 }

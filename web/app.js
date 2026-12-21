@@ -37,6 +37,8 @@ let D = { c: {}, ev: [], pl: [], ent: [], meta: null, img: null, gen: null, site
 const S = { co: true, cp: true, cn: true, cb: true, cl: true, ct: true };
 const PREF = (() => { try { return Object.assign({ mode: "auto", light: false }, JSON.parse(localStorage.getItem("wwam.prefs") || "{}")) } catch (e) { return { mode: "auto", light: false } } })();
 const savePref = () => { try { localStorage.setItem("wwam.prefs", JSON.stringify(PREF)) } catch (e) { } };
+const applyDisplay = () => { const r = document.documentElement; r.classList.remove("fs1", "fs2"); if (PREF.fs) r.classList.add("fs" + PREF.fs) };
+applyDisplay();
 /* ---------- map overlays: what colours the countries (every state has a text label in the legend and tooltips) ---------- */
 const SEQ = ["#d4e9f1", "#9fcde0", "#5ea9c9", "#2f7fa8", "#0f4f73"], GRN = ["#dcefe5", "#a9d8bf", "#6fbf97", "#3a9a6e", "#1c6b48"];
 const seq = (v, max, pal) => pal[Math.min(4, Math.floor(Math.max(0, v) / max * 5 - 1e-9))];
@@ -128,7 +130,9 @@ function socialBlock() {
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
 const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", network: "network", review: "review" };
-function go(v) { $$("nav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") }); $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
+const BMODE = { map: "map", rank: "map", compare: "map", network: "map", briefing: "monitor", news: "monitor", legislation: "monitor", corrections: "monitor", data: "research", method: "research" };
+function go(v) { $$(".mainnav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") });
+  $$(".bnav a").forEach(x => x.classList.toggle("on", x.dataset.b === BMODE[v])); const mo = $("#more"); if (mo && !mo.hidden) { mo.hidden = true; $("#bmore").setAttribute("aria-expanded", "false") } $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
 let LGQ = null;      // legislation search from the URL, read by lgPage in modules/views.js
 const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage", network: "netPage" };   // in modules/views.js, modules/network.js
 const LAZYMOD = { network: "network" };
@@ -171,6 +175,12 @@ function routeView() {
   go("map"); home(); view0();
 }
 window.addEventListener("hashchange", route);
+// mobile bottom navigation: Search focuses the search box; More opens every page and the local settings
+document.addEventListener("click", e => {
+  if (e.target.closest("#bsearch")) { const q = $("#q"); if (q) { q.scrollIntoView({ block: "start" }); q.focus() } return }
+  if (e.target.closest("#bmore")) { const mo = $("#more"), open = mo.hidden; mo.hidden = !open; $("#bmore").setAttribute("aria-expanded", String(open)); if (open && typeof settingsHtml === "function") $("#moreset").innerHTML = settingsHtml(); return }
+  if (e.target.closest("#more a")) { $("#more").hidden = true; $("#bmore").setAttribute("aria-expanded", "false") }
+});
 document.addEventListener("click", e => { const q = e.target.closest("a[data-q]"); if (q) { nq = q.dataset.q } });
 document.addEventListener("click", e => { const b = e.target.closest("button.star"); if (!b) return; const id = b.dataset.w, w = new Set(PREF.watch || []); w.has(id) ? w.delete(id) : w.add(id); PREF.watch = [...w].slice(0, 30); savePref(); b.setAttribute("aria-pressed", String(w.has(id))); b.textContent = w.has(id) ? "★ Watching" : "☆ Watch" });
 document.addEventListener("click", e => { const s = e.target.closest("#share"); if (s) { const done = () => { s.textContent = "Copied" }; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(done, () => toast(location.href)) : toast(location.href) } });
@@ -627,7 +637,7 @@ function apply(r) {
   if (o["data/entities.json"]) D.ent = o["data/entities.json"].entities || [];
   if (o["data/meta.json"]) D.meta = o["data/meta.json"];
   D.act = o["data/activity.json"] || null; D.soc = o["data/social.json"] || null;
-  D.corr = o["data/corrections.json"] || null; D.cov = o["data/coverage.json"] || null; D.lang = o["data/languages.json"] || null; D.brief = o["data/briefing.json"] || null; D.health = o["data/health.json"] || null;
+  D.corr = o["data/corrections.json"] || null; D.cov = o["data/coverage.json"] || null; D.lang = o["data/languages.json"] || null; D.brief = o["data/briefing.json"] || null; D.health = o["data/health.json"] || null; D.about = o["data/about.json"] || null;
   if (o["imagery/meta.json"]) D.img = o["imagery/meta.json"]; if (o["site.json"]) D.site = o["site.json"];
   PL = {}; ENT = {}; D.pl.forEach(x => PL[x.id] = x); D.ent.forEach(x => ENT[x.id] = x);
   REL.cur = r.rel; if (r.rel && !r.bad.length) REL.last_ok = r.rel;

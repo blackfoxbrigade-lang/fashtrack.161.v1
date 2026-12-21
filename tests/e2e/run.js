@@ -302,6 +302,13 @@ async function release(page, mods) {
   await pg.click('#netsvg .nd[aria-label^="Example Security Pact"]'); await pg.waitForTimeout(500);
   ok(/#\/network\/Q900001/.test(pg.url()) && /Pakistan/.test(await txt("#netside")), "network map: selecting a node in the flat drawing focuses it");
   await pg.click('.netmode button[data-m="3d"]'); await pg.waitForTimeout(300);
+  // relationship periods over time: in 2016 the fixture firm acted for Pakistan (2015–2017) but not for Turkey (2012–2013, 2019–)
+  await hash("#/network/fara:9001"); await pg.waitForTimeout(500);
+  await pg.evaluate(() => { const s = document.querySelector("#nety"); s.value = 2016; s.dispatchEvent(new Event("input")) }); await pg.waitForTimeout(500);
+  { const t = await txt("#netside"); ok(/Pakistan/.test(t) && !/Türkiye|Turkey/.test(t) && /in 2016/.test(await pg.evaluate(() => document.querySelector("#net3dcap").textContent)), "network map: as-of year shows only relationships active that year"); }
+  await pg.evaluate(() => { const s = document.querySelector("#nety"); s.value = 2012; s.dispatchEvent(new Event("input")) }); await pg.waitForTimeout(400);
+  ok(/Türkiye|Turkey/.test(await txt("#netside")) && !/Pakistan/.test(await txt("#netside")), "network map: an interrupted relationship is active in its first period");
+  await pg.evaluate(() => { const s = document.querySelector("#nety"); s.value = s.max; s.dispatchEvent(new Event("input")); s.dispatchEvent(new Event("change")) }); await pg.waitForTimeout(300);
   // overlays and the local watchlist
   await hash("#/map"); await pg.click("#lbtn"); await pg.selectOption("#ovsel", "coverage"); await pg.waitForTimeout(300);
   ok(/Reporting coverage/.test(await txt("#legend")) && /No score/.test(await txt("#legend")), "overlay switch updates the legend (reporting coverage)");

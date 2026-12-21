@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+* **Navigation by purpose:** the menu is grouped into Explore (map, rankings, compare, network), Monitor (briefing,
+  news, laws) and Research (data, method); every existing address still works. On phones a bottom bar (Map, Monitor,
+  Search, Research, More) replaces the top menu, and More lists every page and the display settings.
+* **Display settings:** text size (standard, large, larger) and a data-saving mode (flat map and flat network drawing,
+  no satellite imagery), stored in this browser only; on the Data page and in More.
+* **Network map over time:** an "As of" year slider and Play button show the connections active in each year from
+  their recorded periods (an interrupted relationship disappears during its gap); filters for ended connections only
+  and for a region.
+* **Citations** now include the WWAM application version.
+
 ## 1.16.0 — 21 Dec 2026
 
 * **Score sensitivity explorer** (new Sensitivity tab on every country): recomputes the score in the browser under

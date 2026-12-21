@@ -5,7 +5,14 @@
    select) or, on request or without canvas support, as a flat SVG. Every view has a text list, which is the accessible
    way through the map. */
 let NET = null, NETF = "", NETZ = null, NETZOOM2D = () => { };
-const NETOPT = { member_of: true, foreign_agent: true, profile: true, ended: false, kinds: { security: true, political: true, economic: true, regional: false } };
+const NETOPT = { member_of: true, foreign_agent: true, profile: true, ended: false, histOnly: false, year: 0, region: "",
+  kinds: { security: true, political: true, economic: true, regional: false } };
+let NETPLAY = null;
+const NOWY = new Date().getUTCFullYear();
+const yr = d => d ? +d.slice(0, 4) : null;
+// a relationship was active in year y if one of its periods covers that year (unknown starts count from the first record)
+const netActiveIn = (e, y) => (e.periods && e.periods.length ? e.periods : [e]).some(p => (yr(p.since) || 0) <= y && (p.until == null || yr(p.until) >= y));
+const netRegionOk = id => { if (!NETOPT.region || typeof REG === "undefined" || !REG) return true; const n = NET.by[id]; if (!n || n.type !== "government") return true; return (REG.countries[id] || [])[0] === NETOPT.region };
 const NETSTYLE = {   // never colour alone: each type also has its own line pattern and marker shape
   member_of: { col: "#5ea9c9", dash: "", label: "Member of a bloc" },
   foreign_agent: { col: "#e39a3b", dash: "6 4", label: "Registered to act for a government (US FARA)" },
@@ -32,6 +39,11 @@ async function netPage() {
   netControls(); netDraw();
 }
 
+function netStopPlay() { if (NETPLAY) clearInterval(NETPLAY); NETPLAY = null }
+function netMinYear() {
+  if (NET && !NET.minYear) NET.minYear = Math.max(1945, Math.min(...NET.edges.flatMap(e => (e.periods || [e]).map(p => yr(p.since) || NOWY))));
+  return (NET && NET.minYear) || 1945;
+}
 function netControls() {
   const names = NET.nodes.filter(n => n.degree).map(n => `<option value="${esc(n.name)}">`).join("");
   const kinds = Object.keys(NETOPT.kinds).map(k => `<label><input type="checkbox" data-kind="${k}" ${NETOPT.kinds[k] ? "checked" : ""}> ${k[0].toUpperCase() + k.slice(1)} blocs</label>`).join(" ");
@@ -39,15 +51,32 @@ function netControls() {
     ${NETF ? `<button type="button" class="share" style="position:static" id="netall">Show all blocs</button>` : ""}
     <span>${Object.entries(NETSTYLE).map(([k, s]) => `<label><input type="checkbox" data-t="${k}" ${NETOPT[k] ? "checked" : ""}> ${esc(s.label.split(" (")[0])}</label>`).join(" ")}</span>
     <label><input type="checkbox" id="netended" ${NETOPT.ended ? "checked" : ""}> Include ended connections</label>
+    <label><input type="checkbox" id="nethist" ${NETOPT.histOnly ? "checked" : ""}> Ended connections only</label>
+    <label>Region <select class="sel" id="netreg"><option value="">All</option>${["Africa", "Americas", "Asia", "Europe", "Oceania"].map(r => `<option ${NETOPT.region === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+    <span class="netyear"><label for="nety">As of</label> <input type="range" id="nety" min="${netMinYear()}" max="${NOWY}" value="${NETOPT.year || NOWY}" aria-valuetext="${NETOPT.year || "today"}">
+    <output id="netyo">${NETOPT.year || "today"}</output> <button type="button" class="share" style="position:static" id="netplay" aria-pressed="${!!NETPLAY}">${NETPLAY ? "Stop" : "Play"}</button>${NETOPT.year ? ` <button type="button" class="share" style="position:static" id="netnow">Today</button>` : ""}</span>
     ${NETF ? "" : `<span class="meta">Overview:</span> ${kinds}`}`;
   $("#netq").onchange = e => { const v = e.target.value.trim().toLowerCase(), n = NET.nodes.find(x => x.name.toLowerCase() === v) || NET.nodes.find(x => x.degree && x.name.toLowerCase().startsWith(v)); if (n) location.hash = "#/network/" + encodeURIComponent(n.id) };
   if ($("#netall")) $("#netall").onclick = () => { location.hash = "#/network" };
   $$("#netctl input[data-t]").forEach(c => c.onchange = () => { NETOPT[c.dataset.t] = c.checked; NETZ = null; netDraw() });
   $$("#netctl input[data-kind]").forEach(c => c.onchange = () => { NETOPT.kinds[c.dataset.kind] = c.checked; NETZ = null; netDraw() });
   $("#netended").onchange = e => { NETOPT.ended = e.target.checked; NETZ = null; netDraw() };
+  $("#nethist").onchange = e => { NETOPT.histOnly = e.target.checked; NETZ = null; netDraw() };
+  $("#netreg").onchange = e => { NETOPT.region = e.target.value; NETZ = null; regP().then(() => { netControls(); netDraw() }) };
+  const setYear = y => { NETOPT.year = y >= NOWY ? 0 : y; NETZ = null; $("#netyo").textContent = NETOPT.year || "today"; $("#nety").setAttribute("aria-valuetext", NETOPT.year || "today"); netDraw() };
+  $("#nety").oninput = e => setYear(+e.target.value);
+  $("#nety").onchange = () => netControls();
+  if ($("#netnow")) $("#netnow").onclick = () => { netStopPlay(); setYear(NOWY); netControls() };
+  $("#netplay").onclick = () => {
+    if (NETPLAY) { netStopPlay(); netControls(); return }
+    let y = NETOPT.year && NETOPT.year < NOWY ? NETOPT.year : netMinYear();
+    const step = () => { if (y > NOWY || $("#network").hidden) { netStopPlay(); netControls(); return } $("#nety").value = y; setYear(y); y += 1 };
+    NETPLAY = setInterval(step, RM() ? 1600 : 900); step(); netControls();
+  };
 }
 
-const netShown = e => NETOPT[netKind(e.type)] && (NETOPT.ended || netActive(e));
+const netShown = e => NETOPT[netKind(e.type)] && netRegionOk(e.source) && netRegionOk(e.target) && (
+  NETOPT.year ? netActiveIn(e, NETOPT.year) : NETOPT.histOnly ? !netActive(e) : (NETOPT.ended || netActive(e)));
 
 const NTORD = { bloc: 0, government: 1, organisation: 2, firm: 3 };
 function netSelect() {
@@ -72,12 +101,13 @@ function netDraw() {
   const { nodes, edges } = netSelect(), flat = netFlat();
   $("#net3dwrap").hidden = flat; $("#netsvg").toggleAttribute("hidden", !flat);   // an SVG element has no .hidden property
   $$(".netmode button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.m === "flat") === flat)));
-  const cap = NETF ? `Connections of ${NET.by[NETF].name}: ${edges.length}` : `Bloc overview: ${nodes.length} governments, blocs and firms, ${edges.length} connections`;
+  const when = NETOPT.year ? ` in ${NETOPT.year}` : NETOPT.histOnly ? ", ended only" : "", where = NETOPT.region ? `, ${NETOPT.region}` : "";
+  const cap = NETF ? `Connections of ${NET.by[NETF].name}${when}${where}: ${edges.length}` : `Bloc overview${when}${where}: ${nodes.length} governments, blocs and firms, ${edges.length} connections`;
   if (flat) { n3Stop(); netDraw2d(nodes, edges); $("#netcap").textContent = cap }
   else { $("#net3dcap").textContent = cap + ". 3D map: drag to turn it, scroll or pinch to zoom, or use the arrow keys and plus and minus. The list beside the map has every connection."; n3Show(nodes, edges) }
   $("#netside").innerHTML = NETF ? netList(NETF, edges) : netOverview(nodes, edges);
   $("#netlegend").innerHTML = Object.values(NETSTYLE).map(s => `<span style="margin-right:14px"><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="${s.col}" stroke-width="2" stroke-dasharray="${s.dash}"/></svg> ${esc(s.label)}</span>`).join("")
-    + ` · Squares: blocs; circles: governments, coloured by WWAM score; diamonds: registered firms. Faded lines have ended. ${esc(NET.note || "")} Sources: ${Object.values(NET.sources || {}).map(s => `<a class="up" href="${safe(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join(", ")}. Updated weekly; last read ${NET.fetched ? new Date(NET.fetched * 1000).toISOString().slice(0, 10) : "not yet"}.`;
+    + ` · Squares: blocs; circles: governments, coloured by WWAM score; diamonds: registered firms. Faded lines have ended. "As of" shows the connections active in that year, from their recorded periods (Wikidata and FARA dates; a missing start date counts from the first record). ${esc(NET.note || "")} Sources: ${Object.values(NET.sources || {}).map(s => `<a class="up" href="${safe(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join(", ")}. Updated weekly; last read ${NET.fetched ? new Date(NET.fetched * 1000).toISOString().slice(0, 10) : "not yet"}.`;
 }
 
 const netFill = n => n.type === "government" ? (n.score != null ? col(n.score) : "#5d6b72") : n.type === "bloc" ? "#2a7f9e" : n.type === "firm" ? "#b8b8b8" : "#c983d6";

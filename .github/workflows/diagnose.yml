@@ -27,7 +27,7 @@ jobs:
       - name: Legislation sources (LEGISinfo, openparliament.ca, Legislative Assembly of Ontario)
         run: |
           mkdir -p /tmp/samples/legis
-          for u in "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fc%20%3Fp%20%3Fv%20WHERE%20%7B%20VALUES%20%3Fc%20%7B%20wd%3AQ55%20wd%3AQ29999%20%7D%20%7B%20%3Fc%20wdt%3AP298%20%3Fv%20.%20BIND%28%22P298%22%20AS%20%3Fp%29%20%7D%20UNION%20%7B%20%3Fc%20wdt%3AP463%20%3Fv%20.%20BIND%28%22P463%22%20AS%20%3Fp%29%20%7D%20UNION%20%7B%20%3Fv%20wdt%3AP527%20%3Fc%20.%20BIND%28%22hasPart%22%20AS%20%3Fp%29%20%7D%20%7D" "https://efile.fara.gov/bulk/zip/FARA_All_ForeignPrincipals.csv.zip" "https://efile.fara.gov/bulk/zip/FARA_All_Registrants.csv.zip" "https://efile.fara.gov/robots.txt" "https://www.fara.gov/robots.txt"; do
+          for u in "https://bills-api.parliament.uk/api/v1/Bills?SortOrder=DateUpdatedDescending&Take=5" "https://efile.fara.gov/bulk/zip/FARA_All_ForeignPrincipals.csv.zip" "https://bills-api.parliament.uk/api/v1/Stages" "https://bills-api.parliament.uk/robots.txt" "https://www.fara.gov/robots.txt"; do
             f=/tmp/samples/legis/$(echo "$u" | md5sum | cut -c1-8)
             curl -sS -L -A "WWAM/1.1 (+https://github.com/blackfoxbrigade-lang/fashtrack.161.v1)" -o "$f" -w "$u status=%{http_code} type=%{content_type} size=%{size_download}\n" "$u" || true
             echo "$u" > "$f.url"; head -c 600 "$f"; echo; echo ----

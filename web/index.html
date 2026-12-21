@@ -33,7 +33,14 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:9px 2
 .brand svg{flex:none}
 h1{font:700 20px/1.1 var(--serif);margin:0;letter-spacing:-.012em;color:#fff}
 .tag1{color:var(--deskmute);font-size:12px;margin-top:1px}
-nav{display:flex;gap:2px}
+nav{display:flex;gap:2px}.mainnav{flex-wrap:wrap}.ng{display:flex;gap:2px}.ng+.ng{border-left:1px solid #ffffff22;margin-left:6px;padding-left:6px}
+.bnav,.more{display:none}:root.fs1 .page,:root.fs1 #panel{zoom:1.12}:root.fs2 .page,:root.fs2 #panel{zoom:1.25}
+@media (max-width:640px){.mainnav{display:none}body{padding-bottom:62px}
+.bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--desk);border-top:1px solid #ffffff1a;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11.5px 'Public Sans',sans-serif;color:var(--deskmute);background:none;border:0;padding:6px 0;text-decoration:none;min-height:44px}
+.bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}.bnav .on,.bnav [aria-expanded="true"]{color:#fff}
+.more:not([hidden]){display:block;position:fixed;left:0;right:0;bottom:62px;max-height:70vh;overflow:auto;z-index:29;background:var(--panel);border-top:1px solid var(--line);padding:12px 18px 18px;box-shadow:0 -8px 24px #0003}
+.moreg h2{font:700 15px/1.3 var(--serif);margin:12px 0 4px}.moreg a{display:block;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}}
 nav a,nav button{font:inherit;font-size:14.5px;font-weight:600;background:none;border:0;color:var(--deskmute);padding:8px 11px 7px;border-bottom:2px solid transparent;cursor:pointer}
 nav a{text-decoration:none}nav a:hover,nav button:hover{color:#fff}nav a.on,nav button.on{color:#fff;border-bottom-color:#6cc3df}nav a:focus-visible{outline:2px solid #6cc3df;outline-offset:2px;border-radius:4px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -57,7 +64,7 @@ main{flex:1;min-height:0;position:relative}
 #tline button:disabled{opacity:.5;cursor:default}
 #tline input{width:min(260px,40vw)}
 #tlab{white-space:nowrap}
-.page.netpage{max-width:1280px}.netctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.page.netpage{max-width:1280px}.netctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}.netyear{display:inline-flex;align-items:center;gap:6px}.netyear input{width:180px}.netyear output{font-variant-numeric:tabular-nums;min-width:3.5em;font-weight:600}
 .netwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}.netgraph{position:relative;border-radius:8px;background:radial-gradient(ellipse 70% 65% at 50% 48%,#123142 0%,#0a1d28 55%,#061017 100%);align-self:start;overflow:hidden;box-shadow:0 0 0 1px #ffffff0d inset}
 .net3d{position:relative;aspect-ratio:1000/640;outline:none}.net3d:focus-visible{box-shadow:inset 0 0 0 2px #6cc3df;border-radius:8px}#net3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 .nettip{position:absolute;pointer-events:none;background:#0f2230f2;color:#eef4f6;font-size:12.5px;padding:5px 9px;border-radius:5px;border:1px solid #2b4655;max-width:240px;z-index:2}
@@ -158,7 +165,7 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <a class="brand" href="#/map" style="text-decoration:none;color:inherit"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#0c2a3a" stroke="#5db6d6" stroke-width="1.5"/><path d="M4 17h26M17 3c-6 5-6 23 0 28M17 3c6 5 6 23 0 28M7 9c6 3 14 3 20 0M7 25c6-3 14-3 20 0" fill="none" stroke="#5db6d6" stroke-width="1" opacity=".7"/><circle cx="23" cy="12" r="3.2" fill="#d9534f"/></svg>
 <div><h1>World Wide Authoritarianism Monitor</h1><div class="tag1">Daily tracking of threats to democratic governance</div></div></a>
 <div class="sw"><input id="q" placeholder="Search countries, cities, groups, headlines" aria-label="Search" autocomplete="off" role="combobox" aria-controls="res" aria-expanded="false" aria-autocomplete="list"><div id="res" role="listbox"></div></div>
-<nav aria-label="Main"><a href="#/map" data-v="map">Map</a><a href="#/briefing" data-v="briefing">Briefing</a><a href="#/rankings" data-v="rank">Rankings</a><a href="#/news" data-v="news">News</a><a href="#/compare" data-v="compare">Compare</a><a href="#/legislation" data-v="legislation">Laws</a><a href="#/network" data-v="network">Network</a><a href="#/data" data-v="data">Data</a><a href="#/method" data-v="method">Method</a></nav>
+<nav aria-label="Main" class="mainnav"><span class="ng" role="group" aria-label="Explore"><a href="#/map" data-v="map">Map</a><a href="#/rankings" data-v="rank">Rankings</a><a href="#/compare" data-v="compare">Compare</a><a href="#/network" data-v="network">Network</a></span><span class="ng" role="group" aria-label="Monitor"><a href="#/briefing" data-v="briefing">Briefing</a><a href="#/news" data-v="news">News</a><a href="#/legislation" data-v="legislation">Laws</a></span><span class="ng" role="group" aria-label="Research"><a href="#/data" data-v="data">Data</a><a href="#/method" data-v="method">Method</a></span></nav>
 </header>
 <div class="bar loading" id="bar" role="status">Loading data</div>
 <main>
@@ -193,4 +200,6 @@ a.wl{text-decoration:none}a.wl:hover,tr.r:hover{background:var(--chip)}
 <script src="early.js"></script>
 <script src="modules/evidence.js"></script>
 <script src="app.js"></script>
+<nav class="bnav noprint" aria-label="Quick"><a href="#/map" data-v="map" data-b="map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Map</a><a href="#/briefing" data-v="briefing" data-b="monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Monitor</a><button type="button" id="bsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Search</button><a href="#/data" data-v="data" data-b="research"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Research</a><button type="button" id="bmore" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>More</button></nav>
+<div id="more" class="more noprint" hidden><div class="moreg"><h2>Explore</h2><a href="#/map">Map</a><a href="#/rankings">Rankings</a><a href="#/compare">Compare</a><a href="#/network">Network map</a></div><div class="moreg"><h2>Monitor</h2><a href="#/briefing">Daily briefing</a><a href="#/news">News</a><a href="#/legislation">Legislation</a><a href="#/corrections">Corrections</a></div><div class="moreg"><h2>Research</h2><a href="#/data">Open data and status</a><a href="#/method">Method</a></div><div class="moreg"><h2>Settings</h2><div id="moreset"></div></div></div>
 </body></html>
