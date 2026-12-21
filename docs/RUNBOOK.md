@@ -142,6 +142,10 @@ Actions → **build-geo** → Run workflow. It rebuilds the gazetteer, state/pro
   number and reason, never by name. Look each up at https://efile.fara.gov/ ; if it is an organisation, add the number
   to `config/fara_organisations.json`. Never add an individual.
 
+* **Before pushing:** run the unit tests in a virtual environment built from `requirements.txt` only (optional
+  libraries such as scipy absent), because the update workflow runs the same tests before every build: a failing
+  test pauses data updates until it is fixed (see docs/INCIDENTS.md, 21 Dec 2026).
+
 ## Part G. Recovery and rollback
 
 **The live site shows old data (Delayed or Stale).** The publish gate kept the last good release because a build looked
