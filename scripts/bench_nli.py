@@ -70,7 +70,8 @@ def onnx_scorer(model, quantize=False, threads=2):
     so = ort.SessionOptions()
     so.intra_op_num_threads, so.inter_op_num_threads = threads, 1
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-    s.net = OrtNet(ort.InferenceSession(path, so, providers=["CPUExecutionProvider"]), names, torch)
+    sess = ort.InferenceSession(path, so, providers=["CPUExecutionProvider"])
+    s.net = OrtNet(sess, [i.name for i in sess.get_inputs()], torch)      # the exporter drops inputs the model ignores
     return s, export_s, round(os.path.getsize(path) / 1e6, 1)
 
 
