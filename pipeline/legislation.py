@@ -888,6 +888,97 @@ def uk_parliament(cfg, cache=None):
     return out
 
 
+# Municipal pilot (Waterloo Region, 1.18.0): council and committee agendas published through eSCRIBE, the meeting
+# portal both municipalities use (public pages; robots.txt disallows only one unrelated crawler). Agenda item titles
+# are categorised like bill titles; an item on an agenda is a subject that will be discussed, not a decision.
+ESCRIBE = {"CA-ON-WR": "pub-regionofwaterloo", "CA-ON-KIT": "pub-kitchener"}
+PROCEDURAL = re.compile(r"^\s*(?:declarations? of (?:\w+ )*?interests?|disclosures? of (?:\w+ )*?interests?|commencement$|discussion items?$|approval of (?:the )?(?:minutes|agenda)|"
+                        r"adoption of (?:the )?(?:minutes|agenda)|minutes of|land acknowledge?ment|call to order|welcome|adjourn\w*|motions? to (?:go into|move into|reconvene)|"
+                        r"closed (?:session|meeting)|next meeting|confirmatory by-?law|(?:new|unfinished) business$|delegations?$|correspondence$|"
+                        r"information items?$|consent agenda$|notice of motions?$|questions?$|presentations?$|reports?$)", re.I)
+_EITEM = re.compile(r"class='AgendaItemCounter'[^>]*>([^<]*)</DIV>.*?class='AgendaItemTitle'[^>]*>\s*(?:<a[^>]*>)?(.*?)</", re.S)
+
+
+def escribe_items(page):
+    """(number, title) for every item on an eSCRIBE agenda page, procedural items left out."""
+    import html as _h
+    out = []
+    for num, title in _EITEM.findall(page):
+        t = re.sub(r"\s+", " ", _h.unescape(re.sub(r"<[^>]+>", " ", title))).strip()
+        if t and not PROCEDURAL.match(t):
+            out.append((num.strip().rstrip("."), t))
+    return out
+
+
+def escribe(jid, cfg, cache=None, prev=None, today=None, post=None, get=None, sleep=None):
+    """Agenda items whose titles touch civil liberties, from meetings in the last `days_back` and next `days_ahead`
+    days. A meeting's agenda is read once, again while the meeting is near (agendas change until it is held), and
+    never more than `max_agendas` pages per run, with pauses. Items stay listed for a year after their meeting."""
+    import time as _t
+    from datetime import date, timedelta
+
+    from .util import http_post_json
+    host = f"https://{ESCRIBE[jid]}.escribemeetings.com"
+    today = today or date.today()
+    post = post or (lambda url, body: http_post_json(url, body, timeout=45))
+    get = get or (lambda url: http_get(url, timeout=45, retries=1))
+    sleep = sleep or _t.sleep
+    start, end = today - timedelta(days=cfg.get("days_back", 45)), today + timedelta(days=cfg.get("days_ahead", 30))
+    meetings = post(f"{host}/MeetingsCalendarView.aspx/GetCalendarMeetings",
+                    {"calendarStartDate": start.isoformat(), "calendarEndDate": end.isoformat()}).get("d") or []
+    prev = prev or []
+    marks = {r["meeting_id"]: r for r in prev if r.get("hidden") and r.get("meeting_id")}
+    items_by = {}
+    for r in prev:
+        if not r.get("hidden") and r.get("meeting_id"):
+            items_by.setdefault(r["meeting_id"], []).append(r)
+    out, fetched, seen = [], 0, set()
+    for m in sorted(meetings, key=lambda m: m.get("StartDate") or ""):
+        mid, day = m.get("ID"), (m.get("StartDate") or "")[:10].replace("/", "-")
+        link = next((d.get("Url") for d in m.get("MeetingDocumentLink") or [] if d.get("Type") == "Agenda" and d.get("Format") == "HTML"), None)
+        if not mid or not link or not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+            continue
+        seen.add(mid)
+        mark = marks.get(mid)
+        near_now = abs((date.fromisoformat(day) - today).days) <= 2
+        if mark and not (near_now and mark.get("checked") != today.isoformat()):
+            out += [mark] + items_by.get(mid, [])
+            continue
+        if fetched >= cfg.get("max_agendas", 20):
+            out += ([mark] if mark else []) + items_by.get(mid, [])
+            continue
+        if fetched:
+            sleep(cfg.get("pause_seconds", 2.0))
+        url = host + link if link.startswith("/") else link
+        try:
+            items = escribe_items(get(url))
+        except Exception as ex:
+            log("legislation", jid, "agenda failed:", str(ex)[:80])
+            out += ([mark] if mark else []) + items_by.get(mid, [])
+            continue
+        fetched += 1
+        name = re.sub(r"\s+", " ", m.get("MeetingName") or "Meeting").strip()
+        out.append({"jurisdiction": jid, "id": f"{jid}-m-{mid}", "meeting_id": mid, "hidden": True, "checked": today.isoformat(), "meeting_date": day})
+        for num, title in items:
+            cats = categories(title)
+            if cats:
+                out.append({"jurisdiction": jid, "id": f"{jid}-{mid[:8]}-{num}", "meeting_id": mid, "number": num, "session": f"{name}, {day}",
+                            "title": title, "long_title": "", "type": "agenda item", "status": f"On the agenda: {name}, {day}",
+                            "stage": "agenda", "categories": cats, "dates": {"meeting": day}, "latest": day, "sponsor": None,
+                            "sponsor_role": None, "days_to_assent": None, "url": url})
+    keep_from = (today - timedelta(days=365)).isoformat()      # items from meetings now outside the calendar window
+    out += [r for r in prev if r.get("meeting_id") not in seen and (r.get("meeting_date") or r.get("latest") or "") >= keep_from]
+    return out
+
+
+def region_of_waterloo(cfg, cache=None, prev=None):
+    return escribe("CA-ON-WR", cfg, cache, prev)
+
+
+def kitchener(cfg, cache=None, prev=None):
+    return escribe("CA-ON-KIT", cfg, cache, prev)
+
+
 def _days(a, b):
     from datetime import date
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
@@ -906,7 +997,11 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
                       "https://nslegislature.ca/legislative-business/bills-statutes/current-bills"),
             "CA-NL": ("Newfoundland and Labrador (House of Assembly)", "House of Assembly of Newfoundland and Labrador", newfoundland,
                       "https://www.assembly.nl.ca/HouseBusiness/Bills/"),
-            "GB-UK": ("United Kingdom (Parliament)", "UK Parliament Bills API", uk_parliament, "https://bills.parliament.uk/")}
+            "GB-UK": ("United Kingdom (Parliament)", "UK Parliament Bills API", uk_parliament, "https://bills.parliament.uk/"),
+            "CA-ON-WR": ("Region of Waterloo (regional council and committees; municipal pilot)", "Regional Municipality of Waterloo, eSCRIBE agendas",
+                         region_of_waterloo, "https://pub-regionofwaterloo.escribemeetings.com/"),
+            "CA-ON-KIT": ("City of Kitchener (council and committees; municipal pilot)", "City of Kitchener, eSCRIBE agendas", kitchener,
+                          "https://pub-kitchener.escribemeetings.com/")}
 
 
 def transient(j):
@@ -952,6 +1047,7 @@ def collect(cfg, previous, cache=None, only=None, workers=6):
             "stages": {"introduced": "Introduced", "second_reading": "Second reading", "committee": "In committee or report stage",
                        "third_reading": "Third reading", "passed": "Passed third reading, awaiting Royal Assent",
                        "enacted": "Royal Assent (enacted; may not yet be in force)",
-                       "defeated": "Defeated", "not_proceeded": "Not proceeded with"},
+                       "defeated": "Defeated", "not_proceeded": "Not proceeded with",
+                       "agenda": "On a municipal council or committee agenda (a subject for discussion, not a decision)"},
             "note": "Descriptive tracking of bills whose titles touch civil liberties. Never scored. A category is a subject, "
                     "not a judgement; proposed bills are not law."}

@@ -419,3 +419,48 @@ class ParallelCollectTest(unittest.TestCase):
         self.assertEqual([j["id"] for j in out["jurisdictions"]], ["B", "A", "C"])
         self.assertEqual([b["id"] for b in out["bills"]], ["B-1", "A-1", "C-old"])  # the failed one keeps its old records
         self.assertTrue(out["jurisdictions"][2]["stale"])
+
+
+class EscribeTest(unittest.TestCase):
+    """Municipal pilot: eSCRIBE agendas (Region of Waterloo, Kitchener)."""
+    PAGE = open(os.path.join(os.path.dirname(__file__), "fixtures", "escribe_agenda.html"), encoding="utf-8").read()
+
+    def test_agenda_items_without_procedure(self):
+        self.assertEqual(L.escribe_items(self.PAGE), [("7.1", "Kitchener Central Transit Hub Recommended Art Proposal for PAAC Endorsement")])
+
+    def cal(self, *ms):
+        return {"d": [{"ID": mid, "MeetingName": name, "StartDate": day.replace("-", "/") + " 13:00:00",
+                       "MeetingDocumentLink": [{"Type": "Agenda", "Format": "HTML", "Url": f"/Meeting.aspx?Id={mid}&Agenda=Agenda&lang=English"}]}
+                      for mid, name, day in ms]}
+
+    def test_categorised_items_listed_and_agendas_read_once(self):
+        from datetime import date
+        page = ("<DIV class='AgendaItemCounter' >3.</DIV><DIV class='AgendaItemTitle' ><a>Declarations of Pecuniary Interest</a></DIV>"
+                "<DIV class='AgendaItemCounter' >6.1</DIV><DIV class='AgendaItemTitle' ><a>Waterloo Regional Police Service 2027 Budget</a></DIV>"
+                "<DIV class='AgendaItemCounter' >6.2</DIV><DIV class='AgendaItemTitle' ><a>Snow Clearing Contract</a></DIV>")
+        gets, sleeps = [], []
+        cal = self.cal(("aaaaaaaa-1", "Regional Council", "2027-01-10"), ("bbbbbbbb-2", "Planning Committee", "2026-12-01"))
+
+        def get(url):
+            gets.append(url)
+            return page
+        recs = L.escribe("CA-ON-WR", {}, None, [], date(2026, 12, 21), lambda u, b: cal, get, sleeps.append)
+        shown = [r for r in recs if not r.get("hidden")]
+        self.assertEqual([(r["number"], r["stage"], r["categories"], r["dates"]["meeting"]) for r in shown],
+                         [("6.1", "agenda", ["policing_security"], "2026-12-01"), ("6.1", "agenda", ["policing_security"], "2027-01-10")])
+        self.assertTrue(shown[0]["url"].startswith("https://pub-regionofwaterloo.escribemeetings.com/Meeting.aspx?Id=bbbbbbbb-2"))
+        self.assertEqual((len(gets), len(sleeps)), (2, 1))
+        again = L.escribe("CA-ON-WR", {}, None, recs, date(2026, 12, 22), lambda u, b: cal, get, sleeps.append)
+        self.assertEqual(len(gets), 2)                                   # neither meeting is within two days: not read again
+        self.assertEqual(sorted(r["id"] for r in again), sorted(r["id"] for r in recs))
+        L.escribe("CA-ON-WR", {}, None, recs, date(2027, 1, 9), lambda u, b: {"d": cal["d"][:1]}, get, sleeps.append)
+        self.assertEqual(len(gets), 3)                                   # the meeting is tomorrow: its agenda may have changed
+        later = L.escribe("CA-ON-WR", {}, None, recs, date(2028, 2, 1), lambda u, b: {"d": []}, get, sleeps.append)
+        self.assertEqual(later, [])                                      # a year after the meeting, items leave the list
+
+    def test_agendas_per_run_are_capped(self):
+        from datetime import date
+        cal = self.cal(*[(f"m{i:07d}-x", "Committee", "2026-12-0" + str(i + 1)) for i in range(5)])
+        gets = []
+        recs = L.escribe("CA-ON-KIT", {"max_agendas": 2}, None, [], date(2026, 12, 21), lambda u, b: cal, lambda u: gets.append(u) or "", lambda s: None)
+        self.assertEqual((len(gets), sum(1 for r in recs if r.get("hidden"))), (2, 2))

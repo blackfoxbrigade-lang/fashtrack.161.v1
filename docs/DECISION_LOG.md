@@ -2,6 +2,24 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-21 · Office-holders from Wikidata instead of hand-kept names
+Hand-kept names (Trump, Rubio, Hegseth, Noem, Vance) went stale the day an office changed hands and broke the rule
+that nothing is maintained by hand. Heads of state and government come from Wikidata's P35 and P6 statements without
+an end date (holder alive; most recently started wins; more than three undated holders means the office is left out),
+and named offices from the holders' own "position held" statements. A family name alone matches only if no other
+office-holder shares it, it is not very common and it is not a place; a person heading several states is matched by
+citizenship. Names now also place a headline that names no country, before the outlet's home country is used,
+because the acting government is the more specific fact. Alternatives: news-based leader extraction (unreliable);
+keeping the list by hand (stale). Reverse: `set_leaders([])` restores institution-only attribution.
+
+## 2026-12-21 · Municipal pilot reads agenda titles only
+Region of Waterloo and Kitchener publish agendas through eSCRIBE, whose robots.txt excludes only one unrelated
+crawler. Only item titles and links are read, so no resident's name, address or delegation text is stored; procedural
+items are dropped; past agendas are read once and upcoming ones again only when the meeting is within two days, at
+most 20 pages per municipality per run. Agenda items get their own stage ("on a municipal agenda") because a subject
+listed for discussion is not a decision. Alternatives: minutes (later, needs decision parsing); the municipal open-data
+portals (no agenda feed). Reverse: remove `CA-ON-WR` and `CA-ON-KIT` from the legislation jurisdictions.
+
 ## 2026-12-21 · FARA registrants published only with positive organisational evidence
 An independent test showed "Alex Example" accepted as a firm, and the live map carried at least one personal name.
 Negative patterns cannot prove a name is an organisation, so the rule is now positive: an organisational word, a

@@ -22,6 +22,7 @@ from . import (
     geo,
     indicators,
     languages,
+    leaders,
     legislation,
     models,
     network,
@@ -40,7 +41,7 @@ try:
         APP_VERSION = _toml.load(_f)["project"]["version"]
 except Exception:                      # noqa: BLE001
     APP_VERSION = "unknown"
-from .countries import NAMES, find_countries
+from .countries import NAMES, find_countries, set_leaders
 from .store import Store
 from .util import HttpCache, load_json, log, save_json
 
@@ -131,6 +132,12 @@ def run(args):
             b["fetched"] = now
             st.baseline = b
     base = (st.baseline or {}).get("data", {})
+    # current office-holders (Wikidata, daily): names in headlines identify the acting government; the list follows
+    # leadership changes by itself, and the last good list is kept if a refresh fails
+    lead_path = os.path.join(args.state, "leaders.json")
+    lead = leaders.refresh(load_json(lead_path, None), cfg.get("offices", []), now, fetch=net)
+    save_json(lead_path, lead)
+    log("office-holders:", lead.get("status"), "|", set_leaders(lead.get("people") or []), "matchable")
 
     llm_on = bool(cfg.get("llm", {}).get("enabled") and os.environ.get("ANTHROPIC_API_KEY") and net)
     nli_cfg = cfg.get("nli", {})
@@ -526,12 +533,19 @@ def run(args):
         languages_seen={it.get("lang", "en") for it in raw} if net else None,
         optional={"social sample": social is not None or not cfg.get("social", {}).get("enabled"),
                   "network map": not any(str(v).startswith("failed") for v in (net_state.get("status") or {}).values())})
+    # feeds whose headlines are in a different language from their configuration (routed by the detected language)
+    hl["language_mismatches"] = [{"feed": h["name"], **h["language_mismatch"]} for h in health if h.get("language_mismatch")]
     save_json(os.path.join(out, "health.json"), {"generated": gen, **hl, "history": run_hist[-72:]})
     # score sensitivity explorer inputs (pipeline/sensitivity.py): the exact scoring inputs, recomputed in the browser
     save_json(os.path.join(out, "sensitivity.json"), sensitivity.build(st.events, base, now, sc, scores, gen))
     # authoritative facts about this release (directive 3.6): what the documents and the About page quote
     lst = load_json(os.path.join(args.state, "languages_state.json"), {})
     aix = archive.index(os.path.join(args.state, "archive"))
+    save_json(os.path.join(out, "leaders.json"), {
+        "generated": gen, "source": "Wikidata (CC0)", "status": lead.get("status"),
+        "note": "Current heads of state and government, and the offices configured for attribution. Used only to tell which "
+                "government a headline is about; no one is scored. Refreshed daily; a former holder stops matching.",
+        "people": [{k: p.get(k) for k in ("iso3", "office", "name", "qid", "since")} for p in lead.get("people") or []]})
     save_json(os.path.join(out, "about.json"), {
         "generated": gen, "application_version": APP_VERSION, "commit": os.environ.get("GITHUB_SHA", "")[:40],
         **versions, "configured_sources": {"rss": len(cfg.get("rss", [])), "gdelt": bool(cfg.get("gdelt", {}).get("files"))},
@@ -540,8 +554,11 @@ def run(args):
         "scoring_languages": ["en"] + sorted(k for k, v in (lst.get("languages") or lst).items()
                                              if isinstance(v, dict) and v.get("state") in ("active", "eligible")),
         "countries_scored": len(scores), "baseline_countries": len(base), "places_scored": len(places),
-        "legislatures_monitored": len(cfg.get("legislation", {}).get("jurisdictions", [])) if cfg.get("legislation", {}).get("enabled") else 0,
-        "municipal_coverage": "none yet (Waterloo Region pilot planned)",
+        "legislatures_monitored": len([j for j in cfg.get("legislation", {}).get("jurisdictions", []) if j not in legislation.ESCRIBE])
+        if cfg.get("legislation", {}).get("enabled") else 0,
+        "municipal_coverage": "pilot: Region of Waterloo and City of Kitchener council and committee agendas (eSCRIBE), descriptive only",
+        "office_holders": {"count": len(lead.get("people") or []), "status": lead.get("status"), "source": "Wikidata (CC0)",
+                           "fetched": datetime.fromtimestamp(lead["fetched"], UTC).isoformat(timespec="seconds") if lead.get("fetched") else None},
         "network": {"blocs": len(net_state.get("blocs", {}).get("nodes", [])), "firms": len(net_state.get("fara", {}).get("nodes", [])),
                     "firms_held_for_review": (net_state.get("fara_audit") or {}).get("held_registrations", 0)},
         "observation_period": {"first_day": aix["first"], "last_day": aix["last"], "archived_days": aix["observed_days"],

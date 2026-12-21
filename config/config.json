@@ -1550,7 +1550,9 @@
       "CA-NU",
       "CA-NS",
       "CA-NL",
-      "GB-UK"
+      "GB-UK",
+      "CA-ON-WR",
+      "CA-ON-KIT"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1593,6 +1595,18 @@
     "GB-UK": {
       "pages": 4,
       "pause_seconds": 1.0
+    },
+    "CA-ON-WR": {
+      "days_back": 45,
+      "days_ahead": 30,
+      "max_agendas": 20,
+      "pause_seconds": 2.0
+    },
+    "CA-ON-KIT": {
+      "days_back": 45,
+      "days_ahead": 30,
+      "max_agendas": 20,
+      "pause_seconds": 2.0
     }
   },
   "languages": {
@@ -1603,5 +1617,43 @@
     "suspend": 0.25,
     "sustain_days": 14,
     "suspend_days": 7
-  }
+  },
+  "offices": [
+    {
+      "office": "Vice President of the United States",
+      "iso3": "USA"
+    },
+    {
+      "office": "United States Secretary of State",
+      "iso3": "USA"
+    },
+    {
+      "office": "United States Secretary of Defense",
+      "iso3": "USA"
+    },
+    {
+      "office": "United States Secretary of War",
+      "iso3": "USA"
+    },
+    {
+      "office": "United States Secretary of Homeland Security",
+      "iso3": "USA"
+    },
+    {
+      "office": "United States Attorney General",
+      "iso3": "USA"
+    },
+    {
+      "office": "Home Secretary",
+      "iso3": "GBR"
+    },
+    {
+      "office": "Minister of the Interior",
+      "iso3": "FRA"
+    },
+    {
+      "office": "Federal Minister of the Interior",
+      "iso3": "DEU"
+    }
+  ]
 }

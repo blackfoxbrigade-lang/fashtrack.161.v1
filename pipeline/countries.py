@@ -259,7 +259,7 @@ _PERSON = re.compile(r"\s*(?:-?Americans?|immigrants?|nationals?|citizens?|man|w
 # refugees" is a US action). Used only to decide between a nationality and the actor: never adds a country alone.
 ACTORS = [(re.compile(p), c) for p, c in [
     (r"\b(?:White House|State Department|Department of Homeland Security|DHS|ICE|Pentagon|US Congress|Capitol Hill|"
-     r"Trump(?:'s)? administration|Trump|Rubio|Hegseth|Noem|Vance|FBI|Justice Department)\b", "USA"),
+     r"FBI|Justice Department)\b", "USA"),
     (r"\b(?:Home Office|Downing Street|Whitehall|Westminster)\b", "GBR"),
     (r"\b(?:Kremlin|State Duma|Rosgvardia|FSB)\b", "RUS"),
     (r"\b(?:Knesset|IDF|Shin Bet)\b", "ISR"),
@@ -270,8 +270,20 @@ ACTORS = [(re.compile(p), c) for p, c in [
 ]]
 
 
+# office-holders' names (pipeline/leaders.py, from Wikidata, refreshed daily); institutions above never change hands
+_LEADERS = []
+
+
+def set_leaders(people):
+    """Use these office-holders (leaders.refresh()["people"]) for attribution from now on; returns how many matchable."""
+    from .leaders import patterns
+    _LEADERS[:] = patterns(people, lambda s: bool(find_countries(s)))
+    return len(_LEADERS)
+
+
 def actor_countries(text):
-    return list(dict.fromkeys(c for rx, c in ACTORS if rx.search(text)))
+    """Governments identified as acting in a headline by their institutions or their current office-holders."""
+    return list(dict.fromkeys([c for rx, c in ACTORS if rx.search(text)] + [c for rx, c in _LEADERS if rx.search(text)]))
 
 
 def nationality_only(text, code):

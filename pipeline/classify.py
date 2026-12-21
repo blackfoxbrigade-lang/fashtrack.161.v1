@@ -75,7 +75,14 @@ LEX = {
                     r"suspend\w* (?:the )?(?:parliament|constitution)", r"prorogu\w+", r"judicial independence", r"rule of law",
                     r"democratic backsliding", r"authoritarian (?:drift|turn|creep|slide|rule)", r"seiz\w* power", r"president for life",
                     r"(?:third|fourth) (?:term|mandate)", r"term extension", r"seek\w* (?:a )?(?:another|new) term",
-                    r"extend\w* (?:the |his |her |their )?(?:presidential )?(?:term|transition|rule)"),
+                    r"extend\w* (?:the |his |her |their )?(?:presidential )?(?:term|transition|rule)",
+                    # freedom of assembly (1.18.0): bans on protests, marches and gatherings, never a protest that demands a ban
+                    r"(?:ban\w*|outlaw\w*|prohibit\w*|forbid\w*|criminali[sz]\w*) (?:all |the |a |an |any |street |public |planned |anti-government |"
+                    r"opposition |weekend |further |future )*(?:protests?|demonstrations?|rall(?:y|ies)|marches|gatherings|sit-ins?)",
+                    r"(?:protests?|demonstrations?|rall(?:y|ies)|marches|gatherings|sit-ins?) (?:were |was |are |is |have been |has been |to be )?"
+                    r"(?:banned|outlawed|prohibited|forbidden|criminali[sz]ed)",
+                    r"(?:protest|demonstration|rally|march|assembly) bans?", r"bans? on (?:all |street |public )?(?:protests?|demonstrations?|rallies|marches|gatherings)",
+                    r"(?:curb\w*|restrict\w*|limit\w*|crack\w* down on|clamp\w* down on) (?:the )?(?:right to protest|freedom of assembly|right to assemble)"),
         "near": [near(CT_S, CT_A),
                  near(r"military|army|soldiers|officers|troops|generals?", r"takeover|take(?:s|n)? (?:over|power|control)|taken power|overthrow\w*|seiz\w* (?:power|control)|ousted? (?:the )?(?:president|government|prime minister)"),
                  near(r"judges?", r"remov\w*|sack\w*|ousted"),
@@ -103,7 +110,9 @@ LEX = {
                     r"citizenship (?:stripped|revoked)", r"strips? citizenship", r"mass deportation\w*", r"discriminatory (?:law|bill|policy)",
                     r"immigration crackdown", r"(?:temporary protected status|deportation protection) (?:for|ended|ending|revoked|terminated)",
                     r"(?:end\w*|revok\w*|terminat\w*|strip\w*) (?:temporary protected status|deportation protection)",
-                    r"criminali[sz]\w* (?:same-sex|homosexual\w*|gay)", r"same-sex (?:relations|marriage|acts?|relationships?) (?:criminali[sz]ed|outlawed|banned)"),
+                    r"criminali[sz]\w* (?:same-sex|homosexual\w*|gay)",
+                    r"(?:ban\w*|outlaw\w*|prohibit\w*|forbid\w*) (?:the |a |an |this year's |budapest |istanbul )?(?:pride|lgbt\w*|lgbtq\w*) (?:march|parade|event|festival|gathering)s?",
+                    r"(?:pride|lgbt\w*) (?:march|parade|event|festival)s? (?:were |was |are |is |have been |has been )?(?:banned|outlawed|prohibited|forbidden)", r"same-sex (?:relations|marriage|acts?|relationships?) (?:criminali[sz]ed|outlawed|banned)"),
         "near": [near(MI_S, MI_A),
                  near(r"\bICE\b|immigration (?:agents?|officers?|enforcement)|federal agents|masked (?:armed )?agents", r"raid\w*|arrest\w*|detain\w*|crackdown|deport\w*"),
                  near(r"women|girls", r"banned from|ban on|barred from|(?:school|university|education|work|medical school) bans?|restrict\w*"),
@@ -240,6 +249,10 @@ def classify(item, allow_weak=False, gaz=None, candidates=False):
         return None
     codes = resolve_countries(rt, gaz)
     cfrom = ("headline" if set(codes) & set(find_countries(ORG_NAMES.sub(" ", rt))) else "headline_place") if codes else None
+    if not codes:
+        act = actor_countries(rt)       # no country named, but the acting government is ("Milei decrees...", "Kremlin bans...")
+        if act:
+            codes, cfrom = act, "actor"
     if not codes and item.get("geo", {}).get("iso3"):
         codes, cfrom = [item["geo"]["iso3"]], "outlet"     # local outlet, headline names no country: the outlet's own country
     if not codes and gaz and item.get("loc"):

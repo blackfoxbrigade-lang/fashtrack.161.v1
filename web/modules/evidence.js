@@ -10,7 +10,7 @@ const LIFE = { retracted: "Retracted (corrections log)", corrected: "Corrected (
   disputed: "Disputed by a later report (unverified)", possibly_reversed: "A later report describes a reversal (unverified)",
   primary_source_supported: "Supported by an official source", corroborated: "Independently corroborated", unconfirmed: "Unconfirmed" };
 const BASIS = { rules: "deterministic rules", model: "rules, then the English zero-shot model", "multilingual model": "multilingual zero-shot model (no English rules)" };
-const CFROM = { headline: "named in the headline", headline_place: "a place named in the headline", article_location: "the article's location (GDELT)", outlet: "the outlet's home country" };
+const CFROM = { headline: "named in the headline", headline_place: "a place named in the headline", article_location: "the article's location (GDELT)", outlet: "the outlet's home country", actor: "the acting government named in the headline (an institution or a current office-holder)" };
 const EVARCH = {};
 const FUK = { reversal: "Possible reversal or release", confirmation: "Possible confirmation", dispute: "Disputed or denied", correction: "Correction or retraction" };
 let BR = null, BRD = null, SINCE_OK = false, VISIT_SAVED = false;

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+* **Leadership changes followed automatically.** Current heads of state and government of every country, and a few
+  configured offices (such as the US Secretary of State), now come from Wikidata each day and identify the acting
+  government in a headline ("Milei decrees...", "Orbán government bans..."), including headlines that name no
+  country. The previous hand-kept names are gone: when an office changes hands, the new holder starts counting and the
+  former holder stops. A family name shared with another office-holder or very common matches only as a full name; a
+  person heading several states is matched by citizenship. The list is published (`data/leaders.json`).
+* **Bans on protests, marches and gatherings are now recognised** (they were missed entirely), and bans on Pride
+  marches count as minority-rights events. A protest that calls for some other ban is not an event.
+* **Municipal pilot: Region of Waterloo and City of Kitchener.** Council and committee agenda items whose titles touch
+  civil liberties (policing, public order, surveillance and so on) appear in the legislation monitor and the document
+  library, linked to the official agenda. An agenda item is a subject for discussion, not a decision; never scored.
+* **Feed language check.** A feed whose headlines are clearly in a different language from its configuration is read
+  in the language its headlines are in (so its stories are not silently missed) and listed on the Data page.
 * **Save the network map as a picture.** "Save image" writes the current view (3D as PNG, flat as SVG) with its
   caption, the date and the sources printed on it, ready to print or cite.
 * **French interface** (Français, in the header, in More and on the Data page): navigation, page titles, headings,

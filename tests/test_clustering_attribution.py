@@ -6,7 +6,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import classify  # noqa: E402
+from pipeline.countries import set_leaders  # noqa: E402
 from pipeline.store import Store, same_story  # noqa: E402
+from tests.test_leaders import PEOPLE  # noqa: E402
 
 T0 = 2_000_000_000
 
@@ -35,6 +37,12 @@ class ClusteringTest(unittest.TestCase):
 
 
 class AttributionTest(unittest.TestCase):
+    def setUp(self):              # office-holders normally come from Wikidata each day (pipeline/leaders.py)
+        set_leaders(PEOPLE)
+
+    def tearDown(self):
+        set_leaders([])
+
     def test_nationality_named_with_acting_government(self):                          # scenario 15
         self.assertEqual(classify.resolve_countries("Trump, Rubio order mass deportations of Somali refugees", None), ["USA"])
         self.assertEqual(classify.resolve_countries("Home Office to deport Albanian migrants", None), ["GBR"])

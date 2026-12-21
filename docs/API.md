@@ -209,7 +209,8 @@ country score), `events`, `sources`, `by_type`, `watch`.
 
 Tracked bills (descriptive, never scored). `jurisdictions`: one entry per legislature with `source`, `source_url`,
 `ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-QC`, `CA-BC`, `CA-AB`, `CA-SK`, `CA-MB`, `CA-NB`, `CA-NU`), `id`, `number`, `session`, `title`, `stage`
-(`introduced`, `second_reading`, `committee`, `third_reading`, `passed`, `enacted`, `defeated`, `not_proceeded`),
+(`introduced`, `second_reading`, `committee`, `third_reading`, `passed`, `enacted`, `defeated`, `not_proceeded`;
+`agenda` for municipal agenda items, jurisdictions `CA-ON-WR` and `CA-ON-KIT`, since 1.18.0, with `dates.meeting`),
 `status` (the official wording), `categories` (subjects from the title; `expedited_procedure` for Ontario bills with
 time allocation or closure in the procedural record; `fast_passage` for bills with 3 days or fewer from first reading
 to Royal Assent), `days_to_assent`, `in_force` (Alberta: coming-into-force note with statute chapter), `chapter` (British Columbia), `dates`, `latest`, `sponsor`, `url`, and for Ontario
@@ -241,7 +242,9 @@ for iso, x in sorted(c.items(), key=lambda kv: -kv[1]["score"])[:10]:
 Publication health of the run: `state` (HEALTHY, MINOR DEGRADATION, SIGNIFICANT DEGRADATION, CRITICAL DEGRADATION;
 INVALID releases are never published), `level` (0–4), `reasons`, `notes` (optional parts unavailable), `measures`
 (countries expected and scored; feeds configured, normally responsive and answering; collection volume against the
-recent median; GDELT; languages; regions with stories in 72 hours; silent groups), `thresholds`, `experimental`.
+recent median; GDELT; languages; regions with stories in 72 hours; silent groups), `thresholds`, `experimental`. Since
+1.18.0, `language_mismatches`: feeds whose headlines are in another language than configured (`feed`, `configured`,
+`detected`, `share`, `titles`); those feeds are read in the detected language.
 
 ## `data/about.json` (since 1.15.1)
 
@@ -249,7 +252,14 @@ Authoritative facts about the release: `application_version`, `commit`, every ve
 `configured_sources`, `sources_answering`, `sources_normally_responsive`, `collection_languages`, `scoring_languages`,
 `countries_scored`, `baseline_countries`, `places_scored`, `legislatures_monitored`, `municipal_coverage`, `network`
 (blocs, firms, firms held for review), `observation_period` (first and last archived day, number of days) and
-`publication_health`.
+`publication_health`. Since 1.18.0, `office_holders` (`count`, `status`, `source`, `fetched`).
+
+## `data/leaders.json` (since 1.18.0)
+
+Office-holders used to tell which government a headline is about: current heads of state and government of
+sovereign states and the offices configured in `config.json` "offices", from Wikidata (CC0), refreshed daily. Each:
+`iso3`, `office`, `name`, `qid` (Wikidata item), `since` (start of the term where Wikidata records it). Nobody is
+scored; a former holder no longer matches.
 
 ## `build.json` and static pages (since 1.15.1)
 

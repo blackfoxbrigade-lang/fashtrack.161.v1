@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode
 
+from . import langcheck
 from .classify import strip_site_suffix
 from .util import NotModified, canonical_url, domain, http_get, http_post, log
 
@@ -126,15 +127,20 @@ def fetch_rss(feeds, now, max_age_days=3, workers=12, cache=None, health_state=N
                                                    f"after {info['fails']} failed runs: {info.get('error', '')}"[:160]})
             return got, h
         try:
-            for x in parse_feed(http_get(f["url"], timeout=20, retries=1, cache=cache))[:80]:
+            parsed = parse_feed(http_get(f["url"], timeout=20, retries=1, cache=cache))[:80]
+            lang = f.get("lang", "en")
+            mis = langcheck.feed_language([x["title"] for x in parsed], lang)
+            if mis:                       # headlines clearly in another language: route them by what they are, and report it
+                h["language_mismatch"], lang = mis, mis["detected"]
+            for x in parsed:
                 ts = x["ts"] or now
                 if ts >= cutoff:
                     url = canonical_url(x["url"])
                     it = {"title": x["title"], "url": url, "ts": min(ts, now), "source": domain(url) or f["name"], "origin": "rss"}
                     if f.get("geo"):
                         it["geo"] = f["geo"]          # local outlet: its default country/province/city
-                    if f.get("lang", "en") != "en":
-                        it["lang"] = f["lang"]        # non-English: classified by the multilingual model only
+                    if lang != "en":
+                        it["lang"] = lang             # non-English: classified by the multilingual model only
                     got.append(it)
             h["ok"], h["count"] = True, len(got)
         except NotModified:

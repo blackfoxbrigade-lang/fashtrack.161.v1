@@ -1,7 +1,7 @@
 # Regression scenarios (master directive, section 18)
 
 Each scenario, its status and the test that covers it. A skipped or simulated test is reported as such; a scenario is
-"Covered" only when an automated test exercises it. Status counts: Covered 48, Covered by design 1, Known limitation 1, Not applicable yet 1, Not covered 8, Partial 6.
+"Covered" only when an automated test exercises it. Status counts: Covered 50, Covered by design 1, Known limitation 1, Not applicable yet 1, Not covered 6, Partial 6.
 
 | # | Scenario | Status | Test or reason |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Each scenario, its status and the test that covers it. A skipped or simulated te
 | 10 | Existing law repealed | Partial | Legislation stages and recovery tags (`test_recovery_is_split_from_announcements`); repeal as a stage not yet modelled |
 | 11 | Proposed legislation defeated | Covered | `test_stage_mapping`, `test_bills_api_adapter` |
 | 12 | Court reverses a government decision | Covered | `test_followups_need_names_and_a_development`; lifecycle `possibly_reversed`, never resolved automatically (`LifecycleTest`) |
-| 13 | Government leadership changes | Not covered | Actor institutions are listed by office and agency; two current office-holder names are in `ACTORS` and must be updated when they change (L26) |
+| 13 | Government leadership changes | Covered | Office-holders come from Wikidata daily (`pipeline/leaders.py`); `test_leadership_change_moves_attribution`, `test_daily_refresh_keeps_last_good_list` |
 | 14 | Organisational name changes | Not covered | Profiles carry aliases; no automatic rename handling |
 | 15 | Foreign country mentioned incidentally | Covered | `AttributionTest` (nationality yields to the acting government); nationality rules in `pipeline/countries.py` |
 | 16 | Missing historical observations | Covered | `test_gaps_are_missing_not_flat`, `test_unsorted_and_missing_dates` |
@@ -44,7 +44,7 @@ Each scenario, its status and the test that covers it. A skipped or simulated te
 | 37 | Major configuration changes | Covered | `test_fingerprint_changes_with_parameters_and_baseline` |
 | 38 | Historical methodology changes | Covered | `test_methodology_change_is_not_a_political_change`, `test_no_comparison_across_methodology_change` |
 | 39 | Missing optional information | Covered | `resilience.js`: optional files missing; `test_optional_parts_never_decide` |
-| 40 | Incorrect language detection | Not covered | Language comes from each feed's configuration, not detection |
+| 40 | Incorrect language detection | Covered | Headlines checked against each feed's configured language (`pipeline/langcheck.py`); `test_feed_in_another_language_is_reported` |
 | 41 | Ambiguous geography | Covered | Geography fixtures (`test_cases`, `scripts/geo_eval.py --gate`) |
 | 42 | Syndication mistaken for corroboration | Covered | `test_status_describes_reporting`, `test_source_balanced_counts_copies_once` |
 | 43 | Recovery announcement without implementation | Covered | `test_recovery_is_split_from_announcements` |

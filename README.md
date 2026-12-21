@@ -25,6 +25,7 @@ It runs entirely on free infrastructure: GitHub Actions and GitHub Pages, with n
 | Collection languages | 10: English, Arabic, Chinese, French, German, Persian, Portuguese, Russian, Spanish, Turkish |
 | Legislatures monitored | 12: Parliament of Canada, Ontario, Quebec, British Columbia, Alberta, Saskatchewan, Manitoba, New Brunswick, Nunavut, Nova Scotia, Newfoundland and Labrador, UK Parliament |
 | Not yet monitored | Prince Edward Island, Yukon, Northwest Territories |
+| Municipal agendas (pilot) | Region of Waterloo, City of Kitchener |
 | Blocs read for the network map | 27 |
 | Live counts (countries scored, sources answering, health) | `data/about.json` and the Data page |
 <!-- facts:end -->
