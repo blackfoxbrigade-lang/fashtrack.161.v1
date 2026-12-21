@@ -1,13 +1,14 @@
 # Development checkpoint
 
-Last updated: 21 December 2026, 1.15.1 (critical repairs of the master directive, section 3, complete; all checks
-passing; releases are published automatically after a successful deployment and live check). Requirement-by-requirement
+Last updated: 21 December 2026, 1.17.0 (directive sections 3 and 4 done; parts of 5, 6, 10, 13, 14, 16 and 18 done;
+all checks passing; releases are published automatically after a successful deployment and live check). Requirement-by-requirement
 status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`
   (force-pushed single commit by the approved pipeline; never rewritten by hand). Probes on `samples`.
-* **Active phase:** directive section 4 (1.16.0, methodological integrity), then sections 5–15 by the version sequence
-  in section 21.
+* **Active phase:** 1.18.0 (interface and performance: French interface, high-contrast theme, printable network
+  diagram), then 1.19.0 qualification. Regression scenarios: docs/REGRESSION_SCENARIOS.md (47 covered, 7 partial,
+  8 not covered). Measured performance: docs/PERFORMANCE.md.
 * **Measured results:** VALIDATION_REPORT.md. Simulations: COVERAGE_BIAS.md, tests/test_health.py. Benchmarks: MODEL_COMPARISON.md.
 
 ## Outstanding defects and open items
@@ -27,17 +28,16 @@ status: IMPLEMENTATION_MATRIX.md (directive rows D3.x at the top).
 
 ## Next exact steps
 
-1. 1.16.0 (directive 4): accidental-control exposure accounting and incomplete-control states; greedy vs optimal
-   matching benchmark for cross-language corroboration; evidence lifecycle states; score sensitivity explorer
-   (recalculations in the browser from published contributions, never changing official scores); classification
-   research benchmark extensions.
-2. 1.17.0 (directives 5–13): network relationship-period playback and filters; transparency dashboard; citation
-   formats (APA, MLA, Chicago, BibTeX); primary-source library from legislative records; UK Parliament bills adapter if
-   its official API is reachable from runners; institution timelines.
-3. 1.18.0 (directive 13–14): Explore / Monitor / Research navigation; mobile bottom navigation; French interface;
-   font size and data-saving settings.
-4. 2 Jan 2027: interim review of model C; from 16 Jan 2027: production recommendation possible (not automatic).
-5. ~18 Jan 2027: first 30-day comparisons; public announcement recommended after that (release candidate 2.0.0-rc.1).
+1. 1.18.0: French interface (string catalogue for navigation, page titles, panel labels, status line; `lang`
+   attribute; language switch in More); high-contrast theme; printable network diagram; side-by-side network focus.
+2. Close "Not covered" regression scenarios where data allows: internet-shutdown fixture (4), inconsistent model
+   results check (19), state-controlled source flag (27), publication versus event date (47).
+3. More legislatures: US Congress needs a free api.data.gov key (owner action: add it as a repository secret);
+   probe the official APIs of Australia, New Zealand and the EU from the runners before writing adapters.
+4. Municipal pilot (Waterloo Region): probe the eight municipalities' agenda systems from the runners; adapters
+   only where public records are machine-readable and terms allow; no private resident data.
+5. 2 Jan 2027: interim review of model C; from 16 Jan 2027: production recommendation possible (not automatic).
+6. ~18 Jan 2027: first 30-day comparisons; then 2.0.0-rc.1 after fourteen days of unattended stable operation.
 
 ## Continuation directive (for a new session)
 
