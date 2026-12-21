@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.17.0 — 21 Dec 2026
 
 * **Navigation by purpose:** the menu is grouped into Explore (map, rankings, compare, network), Monitor (briefing,
   news, laws) and Research (data, method); every existing address still works. On phones a bottom bar (Map, Monitor,
@@ -11,6 +11,14 @@
   their recorded periods (an interrupted relationship disappears during its gap); filters for ended connections only
   and for a region.
 * **Citations** now include the WWAM application version.
+* **Transparency page** (Research → Transparency): the latest release and its integrity checks, every version
+  identifier, publication health with run-by-run charts of items collected and feeds answering, reporting by region
+  (with the high-risk countries that have no reports), languages and their corroboration, how stories were classified
+  and how many are corroborated, corrections, the observation period, network and legislature coverage. Built only
+  from the release's own files.
+* **UK Parliament in the legislation monitor:** bills from the official Bills API (public, no key), with their stage
+  in either House, withdrawn and defeated bills, and Royal Assent; the first legislature outside Canada. Title patterns
+  now also recognise "public order", "investigatory powers" and "policing".
 
 ## 1.16.0 — 21 Dec 2026
 

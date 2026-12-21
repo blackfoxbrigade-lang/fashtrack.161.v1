@@ -11,11 +11,11 @@ from .util import NotModified, http_get, log
 
 CATEGORIES = {
     "emergency_powers": ("Emergency powers", r"emergenc\w*\b(?!\s+(?:department|care|room|health|medical|ambulance|\"?911))|martial|war measures"),
-    "surveillance_privacy": ("Surveillance and privacy", r"privacy|surveillance|lawful access|interception|personal information|data protection|biometric|cyber ?security"),
-    "assembly_protest": ("Protest and assembly", r"protest\w*|(?<!national )(?<!legislative )(?<!general )(?<!house of )assembl\w*|demonstrat\w*|blockade\w*|critical infrastructure|picket\w*"),
+    "surveillance_privacy": ("Surveillance and privacy", r"privacy|surveillance|lawful access|interception|investigatory powers|personal information|data protection|biometric|cyber ?security"),
+    "assembly_protest": ("Protest and assembly", r"protest\w*|public order|(?<!national )(?<!legislative )(?<!general )(?<!house of )assembl\w*|demonstrat\w*|blockade\w*|critical infrastructure|picket\w*"),
     "elections": ("Elections and democratic process", r"elections?\b|electoral|electors?\b|referend\w*|voting|ballots?\b|political financing|third.party advertising"),
     "courts_justice": ("Courts and judicial independence", r"judges? act|judicial|supreme court|federal courts?|charter of rights|notwithstanding|constitution"),
-    "policing_security": ("Policing, national security and borders", r"police|rcmp|csis|security intelligence|national security|(?<!cross-)border|foreign interference|terroris\w*|peace officers?"),
+    "policing_security": ("Policing, national security and borders", r"police|policing|rcmp|csis|security intelligence|national security|(?<!cross-)border|foreign interference|terroris\w*|peace officers?"),
     "information": ("Access to information and media", r"access to information|freedom of information|broadcast\w*|online news|online harms|media|journalis\w*|telecommunications"),
     "labour": ("Labour rights", r"labou?r code|strike\w*|lock.?out|collective bargaining|back.to.work|unions?|employment equity"),
     "minority_rights": ("Equality and minority rights", r"human rights|discrimin\w*|hate|indian act|indigenous|first nations|inuit|métis|metis|official languages|gender|equality|accessib\w*\b(?!\s+(?:child|health|housing|transit|care))|disabilit\w*|2slgbt\w*|lgbt\w*|sexual orientation|anti.racism"),
@@ -829,6 +829,65 @@ def quebec(cfg, cache=None, previous=()):
     return out
 
 
+UK_API = "https://bills-api.parliament.uk/api/v1/Bills"
+
+
+def _stage_uk(b):
+    """WWAM stage for a UK Parliament bill, from the Bills API (the official stage name is kept as `status`)."""
+    d = ((b.get("currentStage") or {}).get("description") or "").lower()
+    if b.get("isAct") or "royal assent" in d:
+        return "enacted"
+    if b.get("isDefeated"):
+        return "defeated"
+    if b.get("billWithdrawn"):
+        return "not_proceeded"
+    if "amendment" in d or "ping pong" in d:
+        return "passed"
+    if "3rd reading" in d or "third reading" in d:
+        return "third_reading"
+    if "committee" in d or "report" in d:
+        return "committee"
+    if "2nd reading" in d or "second reading" in d:
+        return "second_reading"
+    return "introduced"
+
+
+def uk_parliament(cfg, cache=None):
+    """UK Parliament bills from the official Bills API (bills-api.parliament.uk; public, no key; robots.txt allows it):
+    the most recently updated bills, a few pages with pauses. Titles only are categorised, like every legislature."""
+    import time as _t
+    out, seen = [], set()
+    for page in range(cfg.get("pages", 4)):
+        url = f"{UK_API}?SortOrder=DateUpdatedDescending&Take=100&Skip={page * 100}"
+        data = json.loads(http_get(url, headers={"Accept": "application/json"}, timeout=60, retries=2, cache=cache))
+        items = data.get("items") or []
+        for b in items:
+            bid = b.get("billId")
+            if bid in seen or not b.get("shortTitle"):
+                continue
+            seen.add(bid)
+            title = b["shortTitle"].strip()
+            cats = categories(title)
+            if not cats:
+                continue
+            st = b.get("currentStage") or {}
+            sit = sorted(x.get("date", "")[:10] for x in st.get("stageSittings") or [] if x.get("date"))
+            house = st.get("house") or b.get("currentHouse")
+            out.append({"jurisdiction": "GB-UK", "id": f"UK-{bid}", "number": str(bid), "session": str(b.get("introducedSessionId") or ""),
+                        "title": title, "long_title": "", "type": None,
+                        "status": f"{st.get('description') or 'Introduced'} ({house})" if house else st.get("description"),
+                        "stage": _stage_uk(b), "categories": cats,
+                        "dates": {"withdrawn": _date(b.get("billWithdrawn")) if b.get("billWithdrawn") else None,
+                                  "next_or_last_sitting": sit[-1] if sit else None},
+                        "latest": (b.get("lastUpdate") or "")[:10] or None, "sponsor": None, "sponsor_role": None, "days_to_assent": None,
+                        "url": f"https://bills.parliament.uk/bills/{bid}"})
+        if len(items) < 100:
+            break
+        _t.sleep(cfg.get("pause_seconds", 1.0))
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
 def _days(a, b):
     from datetime import date
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
@@ -846,7 +905,8 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
             "CA-NS": ("Nova Scotia (House of Assembly)", "Nova Scotia House of Assembly", nova_scotia,
                       "https://nslegislature.ca/legislative-business/bills-statutes/current-bills"),
             "CA-NL": ("Newfoundland and Labrador (House of Assembly)", "House of Assembly of Newfoundland and Labrador", newfoundland,
-                      "https://www.assembly.nl.ca/HouseBusiness/Bills/")}
+                      "https://www.assembly.nl.ca/HouseBusiness/Bills/"),
+            "GB-UK": ("United Kingdom (Parliament)", "UK Parliament Bills API", uk_parliament, "https://bills.parliament.uk/")}
 
 
 def transient(j):

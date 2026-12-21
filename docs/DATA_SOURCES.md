@@ -15,6 +15,7 @@
 | UN M49 regions (UN Statistics Division), tabulated by lukes/ISO-3166-Countries-with-Regional-Codes | Regional grouping | CC BY-SA 4.0 (the tabulation). Grouping only, never scored. |
 | geoBoundaries (Kenya, DR Congo provinces) | Province boundaries | Kenya public domain; DR Congo © OpenStreetMap contributors, ODbL. |
 | Natural Earth | Country and province boundaries | Public domain. |
+| UK Parliament Bills API (bills-api.parliament.uk) | UK bill titles, stages and dates | Open Parliament Licence v3.0: "Contains Parliamentary information licensed under the Open Parliament Licence v3.0." |
 | Official legislature websites (Canada, 11 legislatures) | Bill titles, stages and dates | Public records; links to the official pages; each site's crawl delay respected; no access restriction bypassed. |
 | globe.gl (self-hosted, `web/vendor`) | 3D globe | MIT. |
 | Public Sans, Newsreader (self-hosted, `web/fonts`) | Typography | SIL Open Font Licence 1.1. |

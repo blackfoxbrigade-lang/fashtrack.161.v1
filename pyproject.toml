@@ -1,6 +1,6 @@
 [project]
 name = "wwam"
-version = "1.16.0"
+version = "1.17.0"
 description = "World Wide Authoritarianism Monitor: automated, open, source-linked tracking of threats to democratic governance"
 readme = "README.md"
 license = { text = "MIT (code); CC BY-SA 4.0 (published data)" }

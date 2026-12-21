@@ -47,6 +47,28 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class UKParliamentTest(unittest.TestCase):
+    def test_bills_api_adapter(self):
+        import json
+        from unittest import mock
+        page = {"items": [
+            {"billId": 1, "shortTitle": "Public Order Bill", "currentHouse": "Commons", "lastUpdate": "2026-12-20T10:00:00", "isAct": False,
+             "isDefeated": False, "billWithdrawn": None, "introducedSessionId": 40,
+             "currentStage": {"description": "Committee stage", "house": "Commons", "stageSittings": [{"date": "2027-01-05T00:00:00"}]}},
+            {"billId": 2, "shortTitle": "Highways (Financing) Bill", "lastUpdate": "2026-12-21T10:00:00", "currentStage": {"description": "2nd reading"}},
+            {"billId": 3, "shortTitle": "Investigatory Powers (Amendment) Bill", "lastUpdate": "2026-12-19T10:00:00", "isAct": True,
+             "currentStage": {"description": "Royal Assent", "house": "Unassigned"}}], "totalResults": 3}
+        with mock.patch.object(L, "http_get", return_value=json.dumps(page)):
+            recs = L.uk_parliament({"pages": 1})
+        self.assertEqual([(r["id"], r["stage"]) for r in recs], [("UK-1", "committee"), ("UK-3", "enacted")])   # newest first; roads bill not a civil-liberty subject
+        self.assertEqual(recs[0]["categories"], ["assembly_protest"])
+        self.assertEqual(recs[0]["url"], "https://bills.parliament.uk/bills/1")
+        self.assertEqual(recs[0]["dates"]["next_or_last_sitting"], "2027-01-05")
+        self.assertEqual(L._stage_uk({"currentStage": {"description": "Consideration of Lords amendments"}}), "passed")
+        self.assertEqual(L._stage_uk({"isDefeated": True}), "defeated")
+        self.assertEqual(L._stage_uk({"billWithdrawn": "2026-11-01T00:00:00"}), "not_proceeded")
+
+
 class ApprovalTest(unittest.TestCase):
     """The approval script must refuse people, malformed input and invalid sources, and never touch the file then."""
 

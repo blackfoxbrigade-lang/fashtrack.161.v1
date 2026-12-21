@@ -276,6 +276,9 @@ async function release(page, mods) {
   await pg.fill("#lgq", "stage:enacted"); await pg.waitForTimeout(600);
   { const lt = await txt("#lgt"); ok(/Bill 998/.test(lt) && /Bill 997/.test(lt) && !/C-999/.test(lt) && /#\/legislation\/stage%3Aenacted/.test(pg.url()), "legislation search stage: and the address updates"); }
   await pg.fill("#lgq", ""); await pg.waitForTimeout(500);
+  // transparency dashboard: release integrity, health, reporting by region, languages
+  await hash("#/transparency"); await pg.waitForFunction(() => /Reporting by region/.test((document.querySelector("#trbody") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => null);
+  { const t = await txt("#trbody"); ok(/Manifest valid/.test(t) && /Publication health/.test(t) && /Asia/.test(t) && /AI-labelled/.test(t), "transparency dashboard shows release integrity, health and reporting by region"); }
   // score sensitivity explorer: reproduces the published score, then recalculates under a condition (shareable)
   await hash("#/c/PAK/Sensitivity"); await pg.waitForFunction(() => /reproduced exactly/.test((document.querySelector("#sensbox") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => null);
   { const t = await txt("#sensbox"); ok(/(\d+) of \1 published scores are reproduced exactly/.test(t) && /Published\s*\d+/.test(t) && /Experimental recalculation/.test(t), "sensitivity explorer reproduces the published scores");

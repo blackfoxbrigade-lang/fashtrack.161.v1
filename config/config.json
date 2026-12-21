@@ -1549,7 +1549,8 @@
       "CA-NB",
       "CA-NU",
       "CA-NS",
-      "CA-NL"
+      "CA-NL",
+      "GB-UK"
     ],
     "every_hours": 6,
     "CA-federal": {
@@ -1588,6 +1589,10 @@
     },
     "CA-NL": {
       "url": "https://www.assembly.nl.ca/HouseBusiness/Bills/"
+    },
+    "GB-UK": {
+      "pages": 4,
+      "pause_seconds": 1.0
     }
   },
   "languages": {

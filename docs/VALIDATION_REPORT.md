@@ -1,4 +1,10 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.16.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.17.0
+
+**1.17.0 (21 Dec 2026):** 172 unit tests (UK Parliament adapter added), 142 offline browser checks (transparency
+page, network as-of year and interrupted periods, sensitivity), 49 resilience checks and 18 accessibility views
+(transparency and sensitivity added) pass; the Chromium engine smoke test passes locally, Firefox and WebKit run in
+CI. The UK Bills API answered from GitHub's runners (diagnose probe, 21 Dec 2026; robots.txt allows it). Status: PASS
+WITH LIMITATIONS.
 
 **1.16.0 (21 Dec 2026):** 171 unit tests (sensitivity: default reproduces official scores, options only remove
 reports, browser port equals the Python reference; language controls complete and incomplete; lifecycle precedence;

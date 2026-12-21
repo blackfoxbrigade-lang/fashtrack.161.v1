@@ -519,7 +519,7 @@ def run(args):
         languages_seen={it.get("lang", "en") for it in raw} if net else None,
         optional={"social sample": social is not None or not cfg.get("social", {}).get("enabled"),
                   "network map": not any(str(v).startswith("failed") for v in (net_state.get("status") or {}).values())})
-    save_json(os.path.join(out, "health.json"), {"generated": gen, **hl})
+    save_json(os.path.join(out, "health.json"), {"generated": gen, **hl, "history": run_hist[-72:]})
     # score sensitivity explorer inputs (pipeline/sensitivity.py): the exact scoring inputs, recomputed in the browser
     save_json(os.path.join(out, "sensitivity.json"), sensitivity.build(st.events, base, now, sc, scores, gen))
     # authoritative facts about this release (directive 3.6): what the documents and the About page quote

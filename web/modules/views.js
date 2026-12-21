@@ -141,3 +141,42 @@ async function revPage() {
       ${href ? `<a class="up" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Review and approve on GitHub (owner only)</a>` : ""}</div>`;
   }).join("") || `<p class="meta">No organisations are waiting for review. Candidates appear when a name recurs in 3+ reports from 2+ outlets within 14 days.</p>`;
 }
+
+/* ---------- transparency dashboard (directive 13.9) ---------- */
+async function trPage() {
+  const el = $("#trbody"); if (!el) return;
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "n/a", H = D.health || {}, M = H.measures || {}, A = D.about || {}, meta = D.meta || {}, cnt = meta.counts || {};
+  const cs = Object.entries(D.c), regs = await regP();
+  // reporting by region and silent high-risk countries (coverage, not risk)
+  const byReg = {};
+  for (const [id, c] of cs) { const r = (regs.countries[id] || ["Other"])[0]; const x = byReg[r] = byReg[r] || { n: 0, ev: 0, silent: 0, silentHigh: 0 }; x.n++; x.ev += c.events30 || 0; if (!c.events30) { x.silent++; if (c.score >= 65) x.silentHigh++ } }
+  const regRows = Object.entries(byReg).sort((a, b) => b[1].ev - a[1].ev).map(([r, x]) => `<tr><th scope="row">${esc(r)}</th><td>${x.n}</td><td>${x.ev}</td><td>${x.silent}</td><td>${x.silentHigh}</td></tr>`).join("");
+  const top = cs.slice().sort((a, b) => (b[1].events30 || 0) - (a[1].events30 || 0)), totEv = cs.reduce((a, [, c]) => a + (c.events30 || 0), 0);
+  const share5 = top.slice(0, 5).reduce((a, [, c]) => a + (c.events30 || 0), 0);
+  // languages and classification basis of the published stories
+  const L = D.lang && D.lang.gate || {}, langRows = Object.entries(L).sort((a, b) => b[1].kept - a[1].kept).map(([k, g]) => `<tr><th scope="row">${esc(k)}</th><td>${g.kept}</td><td>${g.corroborated}</td><td>${g.net_rate == null ? (g.control && g.control.state === "incomplete" ? "control incomplete" : "n/a") : Math.round(g.net_rate * 100) + "%"}</td></tr>`).join("");
+  const ev = D.ev || [], basis = {}, evs = {};
+  ev.forEach(e => { basis[e.basis || "rules"] = (basis[e.basis || "rules"] || 0) + 1; evs[e.evidence || "?"] = (evs[e.evidence || "?"] || 0) + 1 });
+  const g = (D.cov && D.cov.global) || {}, geo = (D.cov && D.cov.geo_agreement) || null;
+  // run history: collection volume and feeds answering, so coverage changes can be told apart from political change
+  const hist = (H.history || []).filter(h => h.raw_items != null);
+  const line = (vals, color, label) => { if (vals.length < 2) return `<span class="meta">not enough runs yet</span>`; const mx = Math.max(...vals, 1), w = 320, h = 60;
+    const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - v / mx * (h - 4) - 2).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(label)}: from ${vals[0]} to ${vals[vals.length - 1]} over ${vals.length} runs"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/></svg>` };
+  el.innerHTML = `
+  <h3>Latest release</h3><p>Release <b>${esc(REL.cur ? REL.cur.release_id : "unknown")}</b>, generated ${esc(D.gen ? new Date(D.gen * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "n/a")} (${D.gen ? esc(ago(D.gen)) : "n/a"}).
+    ${REL.cur && REL.cur.validation ? `Manifest ${esc(REL.cur.validation.status)}; ${Object.keys(REL.cur.datasets || {}).length} datasets, each checked against its SHA-256 in this browser before display.` : ""}
+    Application ${esc(A.application_version || "n/a")}${A.commit ? `, commit <code>${esc(A.commit.slice(0, 12))}</code>` : ""}; methodology ${esc((REL.cur || {}).methodology_version || "n/a")} (fingerprint ${esc((REL.cur || {}).methodology_fingerprint || "n/a")}); classifier ${esc((REL.cur || {}).classifier_version || "n/a")}; geography ${esc((REL.cur || {}).geography_version || "n/a")}; sources ${esc((REL.cur || {}).source_config_version || "n/a")}.</p>
+  <h3>Publication health</h3><p><b>${esc(H.state ? H.state[0] + H.state.slice(1).toLowerCase() : "not reported")}</b>${(H.reasons || []).length ? ": " + esc(H.reasons.join("; ")) : ""}. Feeds answering ${M.feeds ? `${M.feeds.answered} of ${M.feeds.normally_responsive} normally responsive (${M.feeds.configured} configured)` : "n/a"}; GDELT ${esc(M.gdelt || "n/a")}.</p>
+  <div class="trcharts"><div><span class="meta">Items collected per run</span>${line(hist.map(h => h.raw_items), "#5ea9c9", "Items collected per run")}</div><div><span class="meta">Feeds answering per run</span>${line(hist.map(h => h.answered || 0), "#e39a3b", "Feeds answering per run")}</div></div>
+  <h3>Reporting by region, 30 days</h3><p class="meta">Countries, reported developments, countries with none, and of those, countries with a high structural score (65 or more). The five most-reported countries account for ${pct(share5, totEv)} of all developments.</p>
+  <table class="tbl"><thead><tr><th scope="col">Region</th><th scope="col">Countries</th><th scope="col">Developments</th><th scope="col">With none</th><th scope="col">High-risk with none</th></tr></thead><tbody>${regRows}</tbody></table>
+  <h3>Languages</h3><table class="tbl"><thead><tr><th scope="col">Language</th><th scope="col">Kept stories</th><th scope="col">Corroborated in another language</th><th scope="col">Net corroboration</th></tr></thead><tbody>${langRows || `<tr><td colspan="4" class="meta">No non-English stories yet.</td></tr>`}</tbody></table>
+  <p class="meta">Scored languages: ${esc(((D.lang || {}).scored || ["en"]).join(", "))}. Collected: ${esc((A.collection_languages || []).join(", "))}.</p>
+  <h3>Classification and evidence, published stories</h3><p>${ev.length} stories: ${Object.entries(basis).map(([k, n]) => `${n} classified by ${esc(k)}`).join(", ")}; ${Object.entries(evs).map(([k, n]) => `${n} ${esc((typeof EVS !== "undefined" && EVS[k]) || k).toLowerCase()}`).join(", ")}.
+    The AI pass judged ${cnt.nli_judged ?? "n/a"} headlines in the last run and kept ${cnt.nli_kept ?? "n/a"}. Syndicated share of articles: ${cnt.syndicated_share != null ? Math.round(cnt.syndicated_share * 100) + "%" : "n/a"}. Headlines resolved to a country: ${cnt.headlines_resolved_share != null ? Math.round(cnt.headlines_resolved_share * 100) + "%" : "n/a"}.
+    Accuracy figures come from AI-labelled test sets, never from human labels (see Method).</p>
+  <h3>Corrections and history</h3><p>${((D.corr || {}).corrections || []).length} corrections logged. Observed ${A.observation_period ? `${A.observation_period.archived_days} archived days (${esc(A.observation_period.first_day || "")} to ${esc(A.observation_period.last_day || "")}); live collection since ${esc(A.observation_period.live_collection_since || "")}` : "n/a"}. Changes over 7 days need 7 archived days, over 30 days 30, over 12 weeks 84; until then they are shown as unavailable.</p>
+  <h3>Network and legislatures</h3><p>${A.network ? `${A.network.blocs} blocs; ${A.network.firms} registered firms published; ${A.network.firms_held_for_review} registrations held for lack of organisational evidence.` : ""} ${A.legislatures_monitored ?? ""} legislatures monitored. Municipal coverage: ${esc(A.municipal_coverage || "none")}.</p>
+  <p class="meta">Known limitations: <a class="up" href="https://github.com/blackfoxbrigade-lang/fashtrack.161.v1/blob/main/docs/KNOWN_LIMITATIONS.md" target="_blank" rel="noopener noreferrer">KNOWN_LIMITATIONS.md</a>. Every figure here comes from the release's own files (about.json, health.json, meta.json, coverage.json, languages.json).</p>`;
+}

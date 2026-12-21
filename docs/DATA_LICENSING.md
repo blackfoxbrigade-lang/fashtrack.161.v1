@@ -13,6 +13,7 @@ What the monitor may publish from each source, and what it never republishes. So
 | GeoNames | Place names and coordinates (CC BY 4.0) | Nothing restricted | GeoNames |
 | Bluesky Jetstream | Aggregate topic counts | Posts, accounts, handles | Bluesky |
 | Official legislatures | Bill titles, numbers, stages, dates, links | Documents behind access controls | The legislature, by the link on every bill |
+| UK Parliament Bills API | Bill titles, stages, dates, links | Nothing restricted | Open Parliament Licence v3.0 statement on the Laws page |
 
 Rules that apply everywhere: no private individuals; no personal contact details or addresses; no inferred political
 affiliation; social-media information as aggregates only; corrections and right of reply as in

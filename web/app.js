@@ -129,12 +129,12 @@ function socialBlock() {
 }
 
 /* ---------- routing: every view and panel has a shareable hash URL ---------- */
-const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", network: "network", review: "review" };
-const BMODE = { map: "map", rank: "map", compare: "map", network: "map", briefing: "monitor", news: "monitor", legislation: "monitor", corrections: "monitor", data: "research", method: "research" };
+const VIEWS = { map: "map", briefing: "briefing", rankings: "rank", news: "news", data: "data", method: "method", corrections: "corrections", compare: "compare", legislation: "legislation", network: "network", review: "review", transparency: "transparency" };
+const BMODE = { map: "map", rank: "map", compare: "map", network: "map", briefing: "monitor", news: "monitor", legislation: "monitor", corrections: "monitor", data: "research", method: "research", transparency: "research" };
 function go(v) { $$(".mainnav a").forEach(x => { const on = x.dataset.v === v; x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current") });
   $$(".bnav a").forEach(x => x.classList.toggle("on", x.dataset.b === BMODE[v])); const mo = $("#more"); if (mo && !mo.hidden) { mo.hidden = true; $("#bmore").setAttribute("aria-expanded", "false") } $$(".view").forEach(x => x.hidden = x.id !== v); if (v === "map") fit(); if (v === "rank") rk(); if (v === "news") stories(); if (LAZY[v]) lazyView(v); if (v === "briefing") brPage() }
 let LGQ = null;      // legislation search from the URL, read by lgPage in modules/views.js
-const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage", network: "netPage" };   // in modules/views.js, modules/network.js
+const LAZY = { data: "dataPage", corrections: "corrPage", compare: "cmpPage", legislation: "lgPage", review: "revPage", network: "netPage", transparency: "trPage" };   // in modules/views.js, modules/network.js
 const LAZYMOD = { network: "network" };
 let NETQ = null;     // network focus from the URL (#/network/<id>), read by modules/network.js
 function lazyView(v) {
@@ -148,7 +148,7 @@ function lazyView(v) {
 }
 // page titles: the browser tab, bookmarks and history name the page that is open
 const TITLES = { map: "World map", briefing: "Daily briefing", rankings: "Rankings", news: "Daily news", data: "Open data", method: "Method",
-  corrections: "Corrections", compare: "Compare countries", legislation: "Legislation monitor", network: "Network map", review: "Profile review" };
+  corrections: "Corrections", compare: "Compare countries", legislation: "Legislation monitor", network: "Network map", review: "Profile review", transparency: "Transparency" };
 function setTitle() {
   const [a, ...r] = (location.hash.replace(/^#\/?/, "") || "map").split("/"), site = "World Wide Authoritarianism Monitor";
   let t = TITLES[a] || "";
@@ -724,7 +724,7 @@ function find(v) {
 function draw() { const r = $("#res"); r.style.display = hits.length ? "block" : "none"; $("#q").setAttribute("aria-expanded", String(hits.length > 0)); r.innerHTML = hits.map((h, i) => `<button role="option" aria-selected="${i === sel}" class="${i === sel ? "on" : ""}" data-i="${i}"><span>${esc(h.n)}</span><span class="meta">${esc(h.k)}</span></button>`).join(""); $$("#res button").forEach(b => b.onclick = () => choose(+b.dataset.i)) }
 function choose(i) { const h = hits[i]; if (!h) return; if (h.q) { nq = h.q } $("#q").value = ""; hits = []; draw(); if (location.hash === h.h) route(); else location.hash = h.h }
 let PIDX = null, BIDX = null;   // place index and tracked bills, loaded on the first keystroke
-const BJ = { "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec", "CA-MB": "Manitoba", "CA-SK": "Saskatchewan", "CA-NB": "New Brunswick", "CA-NU": "Nunavut", "CA-NS": "Nova Scotia", "CA-NL": "Newfoundland and Labrador" };
+const BJ = { "CA-federal": "Canada (federal)", "CA-ON": "Ontario", "CA-AB": "Alberta", "CA-BC": "British Columbia", "CA-QC": "Quebec", "CA-MB": "Manitoba", "CA-SK": "Saskatchewan", "CA-NB": "New Brunswick", "CA-NU": "Nunavut", "CA-NS": "Nova Scotia", "CA-NL": "Newfoundland and Labrador", "GB-UK": "United Kingdom" };
 $("#q").oninput = e => { if (!PIDX) { PIDX = []; j("geo/places/_index.json").then(x => { PIDX = x.rows; hits = find($("#q").value); draw() }).catch(() => { }) }
   if (!BIDX) { BIDX = []; j("data/legislation.json" + (REL.cur ? "?r=" + encodeURIComponent(REL.cur.release_id) : "")).then(x => { const st = x.stages || {};
     BIDX = (x.bills || []).map(b => ({ n: `${b.number}: ${b.title}`, s: `${b.number} ${b.title}`.toLowerCase(), j: BJ[b.jurisdiction] || b.jurisdiction, st: (st[b.stage] || b.stage || "").split(" (")[0],
