@@ -53,6 +53,7 @@ GOV = re.compile(r"\b(?:government|embassy|ministry|minist[eè]re|ministerio|off
                  r"prime minister|royal court|kingdom of|republic of|state of|permanent mission|mission of|consulate|parliament|"
                  r"national assembly|cabinet|council of ministers|central bank|armed forces|ruling party|political party|party)\b", re.I)
 PERSON = re.compile(r"^[A-Z][A-Za-z'’\-]+,\s+[A-Z]")      # "Lastname, Firstname": an individual registrant
+SOLE = re.compile(r"\blaw offices? of\b", re.I)               # a sole practitioner's office: a person in practice, left out
 CORP = re.compile(r"\b(?:llc|inc|l\.l\.c|llp|ltd|corp|co\.|group|associates|partners|strategies|consulting|company|law|pllc|international|"
                   r"global|communications|affairs|public|advisors|advisers|lp|plc|gmbh|firm|solutions|holdings)\b", re.I)
 
@@ -116,7 +117,7 @@ def parse_fara(raw_zip, countries):
         iso = countries.get((r.get("Country/Location Represented") or "").strip())
         if not (fp and reg and firm and iso) or not GOV.search(fp):
             continue
-        if PERSON.match(firm) and not CORP.search(firm):
+        if (PERSON.match(firm) and not CORP.search(firm)) or SOLE.search(firm):
             continue
         start, end = _iso_date(r.get("Foreign Principal Registration Date")), _iso_date(r.get("Foreign Principal Termination Date"))
         if end and int(end[:4]) < FARA_SINCE:
@@ -165,7 +166,7 @@ def build(fetch=True, previous=None, countries=None, entities=None, now=0):
     profile links (always current). Returns the record kept in state."""
     prev = previous or {}
     import hashlib
-    version = hashlib.sha256((blocs_query() + str(FARA_SINCE) + GOV.pattern + PERSON.pattern).encode()).hexdigest()[:10]
+    version = hashlib.sha256((blocs_query() + str(FARA_SINCE) + GOV.pattern + PERSON.pattern + SOLE.pattern).encode()).hexdigest()[:10]
     out = {"fetched": prev.get("fetched", 0), "version": prev.get("version"), "blocs": prev.get("blocs") or {"nodes": [], "edges": []},
            "fara": prev.get("fara") or {"nodes": [], "edges": []}, "status": dict(prev.get("status") or {})}
     if fetch and (now - out["fetched"] >= EVERY_DAYS * 86400 or out["version"] != version):     # weekly, or when the rules change

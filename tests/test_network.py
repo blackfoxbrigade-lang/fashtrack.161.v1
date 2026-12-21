@@ -27,7 +27,8 @@ FARA_CSV = ("Foreign Principal Termination Date,Foreign Principal,Foreign Princi
             ",Embassy of Example,03/03/2024,TURKEY,200,01/01/2020,\"Doe, Jane\",,,,,\n"
             ",Example Tourism Board,03/03/2024,TURKEY,300,01/01/2020,Other Group Inc,,,,,\n"
             "01/01/2003,Government of Example,01/01/2001,TURKEY,400,01/01/2001,Old Firm LLC,,,,,\n"
-            ",Republic of Nowhere,03/03/2024,ATLANTIS,500,01/01/2020,Some Firm LLC,,,,,\n")
+            ",Republic of Nowhere,03/03/2024,ATLANTIS,500,01/01/2020,Some Firm LLC,,,,,\n"
+            ",Embassy of Example,03/03/2024,TURKEY,600,01/01/2020,Law Office of Jane Doe,,,,,\n")
 
 
 def fara_zip():
@@ -71,7 +72,7 @@ class NetworkTest(unittest.TestCase):
 
     def test_weekly_refresh_failure_keeps_previous_and_publish_adds_governments(self):
         import hashlib
-        version = hashlib.sha256((N.blocs_query() + str(N.FARA_SINCE) + N.GOV.pattern + N.PERSON.pattern).encode()).hexdigest()[:10]
+        version = hashlib.sha256((N.blocs_query() + str(N.FARA_SINCE) + N.GOV.pattern + N.PERSON.pattern + N.SOLE.pattern).encode()).hexdigest()[:10]
         prev = {"fetched": 1000, "version": version, "blocs": {"nodes": [{"id": "Q1", "type": "bloc", "name": "Bloc", "kind": "security"}],
                                            "edges": [{"source": "TUR", "target": "Q1", "type": "member_of", "since": None, "until": None}]},
                 "fara": {"nodes": [], "edges": []}, "status": {}}
