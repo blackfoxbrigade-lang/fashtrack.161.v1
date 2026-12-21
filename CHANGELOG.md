@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.14.0 — 20 Dec 2026
 
 * **Network map** (new tab): documented connections between governments, blocs and organisations, current and
   historical. Sources: country memberships of 27 security, political and economic blocs with their start and end

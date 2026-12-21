@@ -1,4 +1,10 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.13.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.14.0
+
+**1.14.0 (20 Dec 2026):** 137 unit tests, 133 offline browser checks, 49 resilience checks and 16 accessibility views
+(network map added) pass with no serious or critical violations; security checks and `pip-audit` pass. Live: the
+network map read 23 blocs (537 memberships with dates) from Wikidata and 799 firms (1,419 firm-government links since
+2010) from the FARA bulk data; the AI pass runs on ONNX Runtime float32 (measured: identical decisions, 1.32x
+throughput; INT8 rejected again, recall 0); 21 new feeds bring the total to 205. Status: PASS WITH LIMITATIONS.
 
 **1.13.0 (20 Dec 2026):** 132 unit tests, 128 offline browser checks, 49 resilience checks (including one that
 reproduces the old service-worker bug, where opening a data file replaced the offline page) and 15 accessibility views
