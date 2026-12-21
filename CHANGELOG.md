@@ -13,6 +13,9 @@
   (`#/network/<id>`). Nothing is inferred from news reports, no private individual is shown, and nothing here
   affects a score (DECISION_LOG, 20 Dec 2026).
 
+* **Faster legislation refresh**: the eleven legislatures are now read several at a time instead of one after another
+  (each site still gets its own pauses, such as Nova Scotia's 10-second crawl delay). On the runs that refresh
+  legislation, that part took about 8 minutes; it is now bounded by the slowest single legislature.
 * **21 new sources for under-covered, high-risk countries**, chosen from the coverage gaps WWAM measures and checked
   by the diagnose workflow: Zerkalo (Belarus, Russian), Asia-Plus (Tajikistan), Kun.uz and Gazeta.uz (Uzbekistan),
   Kloop (Kyrgyzstan, Russian), Eurasianet and JAMnews (Central Asia and the Caucasus), Laotian Times, The Vietnamese

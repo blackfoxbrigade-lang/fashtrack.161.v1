@@ -855,30 +855,37 @@ def transient(j):
     return not j.get("ok", True) and not re.search(r"HTTP Error 4\d\d", j.get("error", ""))
 
 
-def collect(cfg, previous, cache=None, only=None):
-    """Fetch every configured jurisdiction (or only those in `only`); a failing source keeps its previous records
-    (marked stale)."""
+def _one(jid, cfg, cache, prev_recs):
+    """Fetch one jurisdiction: (jurisdiction record, bills). A failure keeps the previous records, marked stale."""
+    import inspect
+    name, source, fn, src_url = ADAPTERS[jid]
+    try:
+        recs = fn(cfg.get(jid, {}), cache, prev_recs) if len(inspect.signature(fn).parameters) >= 3 else fn(cfg.get(jid, {}), cache)
+        return {"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": sum(1 for r in recs if not r.get("hidden"))}, recs
+    except NotModified:
+        return {"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": len(prev_recs), "unchanged": True}, prev_recs
+    except Exception as e:
+        log("legislation", jid, "failed:", e)
+        return ({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": False, "error": str(e)[:120], "bills": len(prev_recs),
+                 "stale": True}, prev_recs)
+
+
+def collect(cfg, previous, cache=None, only=None, workers=6):
+    """Fetch every configured jurisdiction (or only those in `only`), several legislatures at a time (each adapter
+    keeps its own pauses between requests to the same site); a failing source keeps its previous records (marked
+    stale). Output order follows the configuration."""
+    from concurrent.futures import ThreadPoolExecutor
     juris, bills = [], []
     prev_by, prev_j = {}, {j["id"]: j for j in (previous or {}).get("jurisdictions", [])}
     for b in (previous or {}).get("bills", []):
         prev_by.setdefault(b["jurisdiction"], []).append(b)
-    for jid in cfg.get("jurisdictions", ["CA-federal"]):
-        name, source, fn, src_url = ADAPTERS[jid]
-        if only is not None and jid not in only and jid in prev_j:
-            juris.append(prev_j[jid])
-            bills += prev_by.get(jid, [])
-            continue
-        try:
-            import inspect
-            recs = fn(cfg.get(jid, {}), cache, prev_by.get(jid, [])) if len(inspect.signature(fn).parameters) >= 3 else fn(cfg.get(jid, {}), cache)
-            juris.append({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": sum(1 for r in recs if not r.get("hidden"))})
-        except NotModified:
-            recs = prev_by.get(jid, [])
-            juris.append({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": True, "bills": len(recs), "unchanged": True})
-        except Exception as e:
-            log("legislation", jid, "failed:", e)
-            recs = prev_by.get(jid, [])
-            juris.append({"id": jid, "name": name, "source": source, "source_url": src_url, "ok": False, "error": str(e)[:120], "bills": len(recs), "stale": True})
+    ids = cfg.get("jurisdictions", ["CA-federal"])
+    todo = [j for j in ids if only is None or j in only or j not in prev_j]
+    with ThreadPoolExecutor(max(1, min(workers, len(todo) or 1))) as ex:
+        done = dict(zip(todo, ex.map(lambda j: _one(j, cfg, cache, prev_by.get(j, [])), todo)))
+    for jid in ids:
+        rec, recs = done.get(jid) or (prev_j[jid], prev_by.get(jid, []))
+        juris.append(rec)
         bills += recs
     return {"jurisdictions": juris, "bills": bills,
             "categories": {k: v[0] for k, v in CATEGORIES.items()},

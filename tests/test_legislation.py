@@ -373,3 +373,27 @@ class NovaScotiaNewfoundlandTest(unittest.TestCase):
         self.assertEqual(L.categories("Accessible Alberta Act"), ["minority_rights"])
         self.assertEqual(L.categories("Cross-border Emergency Ambulance Services Strategy Act"), [])
         self.assertFalse(L.fast("Loan Act, 2026", 0))
+
+
+class ParallelCollectTest(unittest.TestCase):
+    def test_legislatures_fetched_concurrently_in_configured_order(self):
+        import time
+
+        def slow(name):
+            def fn(cfg, cache=None):
+                time.sleep(0.3)
+                return [{"jurisdiction": name, "id": name + "-1", "number": "1", "title": "Act"}]
+            return fn
+
+        def broken(cfg, cache=None):
+            raise OSError("down")
+        fake = {"A": ("A", "a", slow("A"), "u"), "B": ("B", "b", slow("B"), "u"), "C": ("C", "c", broken, "u")}
+        prev = {"jurisdictions": [{"id": "C", "ok": True, "bills": 1}], "bills": [{"jurisdiction": "C", "id": "C-old"}]}
+        with mock.patch.dict(L.ADAPTERS, fake, clear=False), mock.patch.object(L, "log"):
+            t0 = time.time()
+            out = L.collect({"jurisdictions": ["B", "A", "C"]}, prev)
+            dt = time.time() - t0
+        self.assertLess(dt, 0.55)                                                # both 0.3 s adapters ran at once
+        self.assertEqual([j["id"] for j in out["jurisdictions"]], ["B", "A", "C"])
+        self.assertEqual([b["id"] for b in out["bills"]], ["B-1", "A-1", "C-old"])  # the failed one keeps its old records
+        self.assertTrue(out["jurisdictions"][2]["stale"])
