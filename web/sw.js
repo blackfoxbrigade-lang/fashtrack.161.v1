@@ -1,7 +1,7 @@
 /* Service worker: offline app shell and the last verified data release.
    Every cache name starts with "wwam:<scope path>:" so this site never touches caches of other apps on the same
    origin (all GitHub Pages projects of an account share one origin). Bump VERSION to refresh the shell. */
-const VERSION = "v14";
+const VERSION = "v15";
 const SCOPE = new URL(self.registration.scope).pathname;
 const PFX = "wwam:" + SCOPE + ":";
 const C = { shell: PFX + "shell-" + VERSION, data: PFX + "data", geo: PFX + "geo", img: PFX + "img" };

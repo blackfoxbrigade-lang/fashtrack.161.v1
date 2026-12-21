@@ -94,16 +94,48 @@ def parse_blocs(data):
     for name, orgs in sorted(by.items()):
         org, members = max(orgs.items(), key=lambda kv: (len({m[0] for m in kv[1]}), kv[0]))
         nodes.append({"id": org, "type": "bloc", "name": name, "kind": kind.get(name, "regional"), "source_url": f"https://www.wikidata.org/wiki/{org}"})
-        seen = {}
-        for iso, start, end in members:
-            if len(iso) != 3:
-                continue
-            k = (iso, start, end)
-            if k not in seen:
-                seen[k] = 1
-                edges.append({"source": iso, "target": org, "type": "member_of", "since": start, "until": end})
-    # a country listed both with and without an end date (rejoined, or an undated duplicate) keeps both rows
-    return nodes, edges
+        edges += [{"source": iso, "target": org, "type": "member_of", "since": start, "until": end}
+                  for iso, start, end in members if len(iso) == 3]
+    return nodes, merge_memberships(edges)
+
+
+def merge_memberships(edges):
+    """One row per membership spell. Wikidata often states the same membership twice (on the country and on the bloc,
+    or with dates of different precision, such as 1949 and 1949-04-04); overlapping spells of one country in one bloc
+    are merged (earliest start; open if any spell is open). A spell with no dates at all adds nothing when a dated one
+    exists. Separate spells (left, then rejoined) stay separate."""
+    groups, out = {}, []
+    for e in edges:
+        if e.get("type") != "member_of":
+            out.append(e)
+            continue
+        groups.setdefault((e["source"], e["target"]), []).append(e)
+    lo, hi = "0000", "9999"
+    for es in groups.values():
+        dated = [e for e in es if e.get("since") or e.get("until")]
+        if not dated:
+            out.append({**es[0], "since": None, "until": None})
+            continue
+        # several start and end qualifiers on one statement come back as every combination: drop the impossible ones
+        dated = [e for e in dated if not (e.get("since") and e.get("until") and e["until"][:4] < e["since"][:4])] or dated
+        spells = []
+        for e in sorted(dated, key=lambda e: ((e.get("since") or lo)[:4], -len(e.get("since") or ""))):
+            last = spells[-1] if spells else None
+            if last and (e.get("since") or lo)[:4] <= (last.get("until") or hi)[:4]:
+                same_start = (e.get("since") or lo)[:4] == (last.get("since") or lo)[:4]
+                if not last.get("until"):
+                    if e.get("until") and same_start:
+                        last["until"] = e["until"]        # the same spell stated twice: the statement with an end is the fuller one
+                elif e.get("until"):
+                    last["until"] = max(last["until"], e["until"])
+                elif not same_start:
+                    last["until"] = None                  # a later spell that is still open (for example after a merger of states)
+                if not last.get("since") and e.get("since"):
+                    last["since"] = e["since"]
+            else:
+                spells.append(dict(e))
+        out += spells
+    return out
 
 
 def parse_fara(raw_zip, countries):
@@ -193,11 +225,107 @@ def build(fetch=True, previous=None, countries=None, entities=None, now=0):
     return out
 
 
+LAYOUT_V = 1   # bump to force a fresh layout when the algorithm changes
+
+
+def layout3d(nodes, edges, previous=None, iterations=500):
+    """Stable 3D positions for the network map, computed here once rather than in every browser.
+
+    Governments, blocs and organisations get a force-directed layout (Fruchterman-Reingold in 3D: springs along
+    connections, pairwise repulsion, gentle pull to the centre). Registered firms, which almost always connect to a
+    single government, are then placed on a small shell around the government(s) they act for, so a government's
+    lobbying shows as a halo without pushing the rest of the map around. Deterministic: starts from the previous
+    positions where they exist (so the map keeps its shape from week to week) and from a hash of the id otherwise.
+    Returns {id: [x, y, z]} in the layout's own units (see scaled())."""
+    import hashlib
+
+    import numpy as np
+    prev = previous or {}
+    firm = {n["id"] for n in nodes if n.get("type") == "firm"}
+    core = sorted(n["id"] for n in nodes if n["id"] not in firm)
+    if not core:
+        return {}
+    ix = {c: i for i, c in enumerate(core)}
+    N = len(core)
+
+    def seed_pt(nid):
+        h = hashlib.sha256(nid.encode()).digest()
+        u, v = int.from_bytes(h[:4], "big") / 2 ** 32, int.from_bytes(h[4:8], "big") / 2 ** 32
+        y = 1 - 2 * u
+        r = (1 - y * y) ** .5
+        return [60 * r * np.cos(2 * np.pi * v), 60 * y, 60 * r * np.sin(2 * np.pi * v)]
+
+    pairs = sorted({(min(ix[e["source"]], ix[e["target"]]), max(ix[e["source"]], ix[e["target"]]))
+                    for e in edges if e["source"] in ix and e["target"] in ix and e["source"] != e["target"]})
+    nb = {}
+    for a, b in pairs:
+        nb.setdefault(a, []).append(b)
+        nb.setdefault(b, []).append(a)
+    X = np.zeros((N, 3))
+    known = np.zeros(N, bool)
+    for c, i in ix.items():
+        if c in prev and len(prev[c]) == 3:
+            X[i], known[i] = prev[c], True
+    for c, i in ix.items():                                   # new nodes start beside their known neighbours, or at a hashed point
+        if not known[i]:
+            k = [j for j in nb.get(i, []) if known[j]]
+            X[i] = (X[k].mean(axis=0) if k else 0) + np.array(seed_pt(c)) * (.15 if k else 1)
+    warm = known.mean() > .8
+    E = np.array(pairs, dtype=int).reshape(-1, 2)
+    k = 100 * (1 / max(N, 1)) ** (1 / 3) * 1.6                 # ideal edge length for a ball of radius about 100
+    t = 1.5 if warm else 25.0                                  # a warm start only settles the changes
+    steps = iterations // 6 if warm else iterations
+    cool = (.2 / t) ** (1 / max(steps, 1))
+    for _ in range(steps):
+        D = X[:, None, :] - X[None, :, :]
+        d2 = (D ** 2).sum(-1) + 1e-3
+        F = (D * (k * k / d2)[:, :, None]).sum(1)                # repulsion
+        if len(E):
+            de = X[E[:, 0]] - X[E[:, 1]]
+            dl = np.sqrt((de ** 2).sum(-1)) + 1e-6
+            fa = de * (dl / k)[:, None]                            # attraction along connections
+            np.add.at(F, E[:, 0], -fa)
+            np.add.at(F, E[:, 1], fa)
+        F -= X * .02 * k                                         # gravity
+        L = np.sqrt((F ** 2).sum(-1)) + 1e-9
+        X += F / L[:, None] * np.minimum(L, t)[:, None]
+        t *= cool
+    X -= X.mean(axis=0)
+    pos = {c: X[i] for c, i in ix.items()}
+    # firms: a shell around the government(s) each acts for, ordered by name so a halo keeps its shape
+    halo = {}
+    for e in edges:
+        if e["source"] in firm and e["target"] in pos:
+            halo.setdefault(e["source"], set()).add(e["target"])
+    by_gov = {}
+    for f in sorted(halo, key=lambda f: f):
+        by_gov.setdefault(min(halo[f]), []).append(f)
+    golden = np.pi * (3 - 5 ** .5)
+    for g, fs in by_gov.items():
+        n = len(fs)
+        R = 5 + 2.2 * n ** .5
+        for i, f in enumerate(fs):
+            y = 1 - 2 * (i + .5) / n
+            r = (1 - y * y) ** .5
+            base = np.mean([pos[x] for x in halo[f]], axis=0) if len(halo[f]) > 1 else pos[g]
+            pos[f] = base + R * np.array([r * np.cos(golden * i), y, r * np.sin(golden * i)])
+    return {c: [round(float(v), 2) for v in p] for c, p in pos.items()}
+
+
+def scaled(pos):
+    """Layout positions scaled so that 95% of nodes sit within a radius of 100 (what the browser expects)."""
+    if not pos:
+        return {}
+    r = sorted(sum(v * v for v in p) ** .5 for p in pos.values())
+    f = 100 / (r[min(len(r) - 1, int(len(r) * .95))] or 1)
+    return {c: [round(v * f, 1) for v in p] for c, p in pos.items()}
+
+
 def publish(state, scores, entities, generated):
     """The published graph: sourced parts from state, profile links, and a node for every government involved."""
     pn, pe = profile_links(entities)
     nodes = {n["id"]: n for n in state["blocs"]["nodes"] + state["fara"]["nodes"] + pn}
-    edges = state["blocs"]["edges"] + state["fara"]["edges"] + pe
+    edges = merge_memberships(state["blocs"]["edges"]) + state["fara"]["edges"] + pe
     for e in edges:
         for end in (e["source"], e["target"]):
             if re.fullmatch(r"[A-Z]{3}", end) and end not in nodes:
@@ -209,8 +337,20 @@ def publish(state, scores, entities, generated):
     for e in edges:
         for end in (e["source"], e["target"]):
             deg[end] = deg.get(end, 0) + 1
+    # 3D layout: recomputed only when the graph changes (kept in state with a key), warm-started from the last one
+    import hashlib
+    gkey = hashlib.sha256(json.dumps([LAYOUT_V, sorted(nodes), sorted((e["source"], e["target"]) for e in edges)]).encode()).hexdigest()[:16]
+    lay = state.get("layout") or {}
+    if lay.get("key") != gkey:
+        try:
+            lay = {"key": gkey, "pos": layout3d(list(nodes.values()), edges, lay.get("pos"))}
+        except ImportError:                                      # numpy missing: publish without positions (the browser lays it out)
+            lay = {"key": None, "pos": {}}
+        state["layout"] = lay
+    pos = scaled(lay.get("pos") or {})
     return {"generated": generated, "fetched": state.get("fetched"), "status": state.get("status", {}), "types": TYPES, "sources": SOURCES,
-            "nodes": sorted(({**n, "degree": deg.get(n["id"], 0)} for n in nodes.values()), key=lambda n: (n["type"], n["name"])),
+            "nodes": sorted(({**n, "degree": deg.get(n["id"], 0), **({"xyz": pos[n["id"]]} if n["id"] in pos else {})} for n in nodes.values()),
+                            key=lambda n: (n["type"], n["name"])),
             "edges": edges,
             "note": "Documented connections only, each with its source and dates; nothing is inferred from news reports, and no "
                     "private individual is shown. A connection is not an accusation: membership of a bloc and registered "

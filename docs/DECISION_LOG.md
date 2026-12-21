@@ -2,6 +2,22 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-21 · 3D network map on a plain canvas, with positions from the pipeline
+The owner asked for the network map in 3D. Drawn with the canvas 2D API and a small perspective camera (no WebGL, no
+library): about 1,000 nodes at most and about 3 ms a frame for the overview, so a GPU pipeline would add weight and
+failure modes for nothing; three.js was already avoided for the globe's size. Positions come from the pipeline
+(numpy, 3D Fruchterman-Reingold on governments, blocs and organisations; firms on a shell around their government),
+cached in state by a hash of the graph and warm-started from the last layout, so every visitor sees the same stable
+map without computing it. Alternatives: computing the layout in each browser (slower on phones, and the map would
+change shape with every filter), a WebGL library (larger, harder to keep accessible). Reverse: "Flat" in the map, or
+remove `xyz` from the published nodes (the browser then places nodes itself).
+
+## 2026-12-21 · Bloc memberships merged into spells
+Wikidata answers with duplicate and cross-product rows (two statements of one membership; every combination of
+several start and end qualifiers). Overlapping spells of one country in one bloc are merged, a spell with an end date
+beats an undated duplicate with the same start, and impossible spells (ending before they start) are dropped. Reverse:
+remove `merge_memberships` from `parse_blocs` and `publish`.
+
 ## 2026-12-20 · AI pass on ONNX Runtime (float32)
 bench-nli measured ONNX Runtime float32 at 1.32x torch's throughput with identical decisions on every labelled set
 (largest probability difference 0.0001). Adopted for the English model (`nli.backend: "onnx"`), with a self-check on

@@ -87,5 +87,45 @@ class NetworkTest(unittest.TestCase):
         self.assertIn("no private individual", pub["note"])
 
 
+    def test_duplicate_memberships_merge_into_spells(self):
+        E = lambda a, b: {"source": "X", "target": "Q1", "type": "member_of", "since": a, "until": b}   # noqa: E731
+        spells = lambda es: [(e["since"], e["until"]) for e in N.merge_memberships(es)]                  # noqa: E731
+        self.assertEqual(spells([E("1949", None), E("1949-04-04", None)]), [("1949-04-04", None)])     # two precisions, one spell
+        self.assertEqual(spells([E("1973", None), E(None, None), E("1973-01-01", "2020-01-31")]), [("1973-01-01", "2020-01-31")])
+        self.assertEqual(spells([E("1950", "1960"), E("1970", None)]), [("1950", "1960"), ("1970", None)])   # left and rejoined
+        self.assertEqual(spells([E("1955", "1990"), E("1990-10-03", None)]), [("1955", None)])
+        self.assertEqual(spells([E("1992", "2002"), E("2006", "2002"), E("1992", "2012")]), [("1992", "2012")])   # impossible combinations dropped
+        self.assertEqual(spells([E(None, None), E(None, None)]), [(None, None)])
+
+    def test_layout_is_deterministic_stable_and_puts_firms_by_their_government(self):
+        nodes = [{"id": "Q1", "type": "bloc"}, {"id": "Q2", "type": "bloc"}] + [{"id": c, "type": "government"} for c in ("AAA", "BBB", "CCC", "DDD", "EEE")] \
+            + [{"id": f"fara:{i}", "type": "firm"} for i in range(6)]
+        edges = [{"source": c, "target": "Q1", "type": "member_of"} for c in ("AAA", "BBB", "CCC")] + \
+            [{"source": c, "target": "Q2", "type": "member_of"} for c in ("CCC", "DDD")] + \
+            [{"source": f"fara:{i}", "target": "AAA" if i < 4 else "EEE", "type": "foreign_agent"} for i in range(6)]
+        a, b = N.layout3d(nodes, edges), N.layout3d(nodes, edges)
+        self.assertEqual(a, b)
+        self.assertEqual(set(a), {n["id"] for n in nodes})
+        d = lambda p, q: sum((x - y) ** 2 for x, y in zip(a[p], a[q])) ** .5       # noqa: E731
+        self.assertLess(max(d(f"fara:{i}", "AAA") for i in range(4)), min(d(f"fara:{i}", "EEE") for i in range(4)))
+        warm = N.layout3d(nodes, edges, a)                                       # a warm restart barely moves anything
+        self.assertLess(max(sum((x - y) ** 2 for x, y in zip(a[k], warm[k])) ** .5 for k in a), 2.5)
+        sc = N.scaled(a)
+        r = sorted(sum(v * v for v in p) ** .5 for p in sc.values())
+        self.assertAlmostEqual(r[int(len(r) * .95)], 100, delta=1)
+
+    def test_publish_adds_positions_and_caches_the_layout(self):
+        st = {"fetched": 1, "blocs": {"nodes": [{"id": "Q1", "type": "bloc", "name": "Bloc", "kind": "security"}],
+                                      "edges": [{"source": "TUR", "target": "Q1", "type": "member_of", "since": None, "until": None},
+                                                {"source": "HUN", "target": "Q1", "type": "member_of", "since": "2004", "until": None}]},
+              "fara": {"nodes": [], "edges": []}, "status": {}}
+        pub = N.publish(st, {}, [], "g")
+        self.assertTrue(all(len(n["xyz"]) == 3 for n in pub["nodes"]))
+        key = st["layout"]["key"]
+        with mock.patch.object(N, "layout3d", side_effect=AssertionError("recomputed")):
+            N.publish(st, {"TUR": {"score": 70}}, [], "g2")                          # same graph, new scores: cached layout
+        self.assertEqual(st["layout"]["key"], key)
+
+
 if __name__ == "__main__":
     unittest.main()

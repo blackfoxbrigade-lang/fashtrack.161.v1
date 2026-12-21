@@ -1,4 +1,11 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.14.0
+# Validation and release qualification report: WWAM 1.1.0 to 1.15.0
+
+**1.15.0 (21 Dec 2026):** 140 unit tests, 137 offline browser checks (3D network: positions on every node, keyboard
+turning and zooming, selecting a node in 3D, the flat drawing on request), 49 resilience checks and 16 accessibility
+views pass with no serious or critical violations; security checks and `pip-audit` pass. Measured on the live network
+data: the layout takes 0.6 s cold and 0.1 s warm (median movement 0.9 units on a radius of 100 when restarted), and
+the overview draws in about 3 ms a frame (253 nodes, 379 connections). Bloc memberships: 537 rows merged into 459
+spells (NATO 32 members). Status: PASS WITH LIMITATIONS.
 
 **1.14.0 (20 Dec 2026):** 137 unit tests, 133 offline browser checks, 49 resilience checks and 16 accessibility views
 (network map added) pass with no serious or critical violations; security checks and `pip-audit` pass. Live: the

@@ -1,6 +1,6 @@
 # Development checkpoint
 
-Last updated: 20 December 2026, 1.14.0 (live, all checks passing; releases are published automatically by the release workflow). Requirement-by-requirement
+Last updated: 21 December 2026, 1.15.0 (live, all checks passing; releases are published automatically by the release workflow). Requirement-by-requirement
 status of the external directive: IMPLEMENTATION_MATRIX.md.
 
 * **Branch and deployment:** `main`, deployed continuously to GitHub Pages (owner-approved). State on `data`.

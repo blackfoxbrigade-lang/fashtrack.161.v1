@@ -138,7 +138,8 @@ scored; criteria in docs/INDICATORS.md.
 
 ## `data/network.json` (since 1.14.0)
 
-The network map: `nodes` (`id`, `type` = government | bloc | firm | organisation, `name`, `degree`, and `score` for
+The network map: `nodes` (`id`, `type` = government | bloc | firm | organisation, `name`, `degree`, `xyz` (3D
+position, since 1.15.0: about 95% of nodes within a radius of 100; stable from week to week), and `score` for
 governments, `kind` for blocs, `registration` for firms, `profile` for organisations) and `edges` (`source`, `target`,
 `type` = member_of | foreign_agent | funded_by | affiliated_with | allied_with | owned_by | split_from, `since`,
 `until` (null while current), `principals` for FARA registrations, `source_url` for profile links). `types` and

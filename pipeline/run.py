@@ -435,8 +435,8 @@ def run(args):
     net_path = os.path.join(args.state, "network.json")
     fara_map = load_json(os.path.join(os.path.dirname(args.config), "fara_countries.json"), {}).get("countries", {})
     net_state = network.build(net, load_json(net_path, None), fara_map, ent_ok, now)
+    save_json(os.path.join(out, "network.json"), network.publish(net_state, scores, ent_ok, gen))   # adds the cached 3D layout to state
     save_json(net_path, net_state)
-    save_json(os.path.join(out, "network.json"), network.publish(net_state, scores, ent_ok, gen))
     # external comparison with Freedom House (weekly; statistics only, never an input; pipeline/external.py)
     ext_path = os.path.join(args.state, "external.json")
     ext = external.run(scores, now, load_json(ext_path, None), gen) if net else load_json(ext_path, None)

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.15.0 — 21 Dec 2026
+
+* **3D network map.** The network map is now drawn in 3D: governments, blocs and registered firms float in space,
+  joined by their documented connections, with depth shading so near nodes read first. Drag to turn it, scroll or
+  pinch to zoom, hover for a name, select any node to fly to it: its connections then gather on a shell around it,
+  grouped from the top by kind (blocs, governments, organisations, firms) and labelled. Arrow keys turn it and plus and
+  minus zoom; the map turns slowly on its own until touched, never when the system asks for reduced motion, and stops
+  drawing whenever it is off screen. Positions are computed once in the pipeline (a 3D force layout of governments and
+  blocs, with each government's registered firms on a small shell around it) and only recomputed when the graph
+  changes, starting from the last layout so the map keeps its shape from week to week. No WebGL and no library: a
+  canvas of about 3 ms a frame for the full overview. The flat drawing stays one tap away ("Flat"), and the list
+  beside the map remains the complete, accessible record.
+* **More accurate bloc memberships.** Wikidata often states one membership twice (on the country and on the bloc, or
+  with dates of different precision), and several start and end dates on one statement came back as every
+  combination. Spells are now merged: NATO shows its 32 members once each (it listed 42 rows), and impossible spells
+  such as "joined 2006, left 2002" are dropped. Left-and-rejoined spells stay separate. 537 rows became 459.
+* **A calmer, clearer front end.** A compact dark header with the live status beneath it; wider pages with serif
+  titles and standfirsts; a pressure scale under every country score (the five bands from Low to Severe, with a mark
+  at the score) on the map panel and in country briefs; news story kinds marked in the same colours as the activity
+  chart; filter syntax folded behind "How to filter"; firmer table headings; day headings in the serif instead of
+  spaced capitals. Dark theme and mobile layouts tuned to match.
+
 ## 1.14.0 — 20 Dec 2026
 
 * **Network map** (new tab): documented connections between governments, blocs and organisations, current and
