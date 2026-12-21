@@ -9,6 +9,10 @@ Status: **Done** (in production, tested), **Partial** (some parts in production;
 
 | ID | Requirement | Status | Implementation | Remaining | Acceptance / tests |
 |---|---|---|---|---|---|
+| D4.1 | Multilingual matching order and benchmark (directive 4.1) | Done | Deterministic tie-breaking; `scripts/bench_matching.py` (greedy vs exact) | Re-run as non-English volume grows | `test_matching_benchmark_optimal_never_below_greedy` |
+| D4.2 | Accidental controls with exposure (directive 4.2) | Done | Ten shifts, exposure-restricted, incomplete state, standard error; incomplete control holds language state | — | `test_gate_and_scoring_exclusion`, `test_incomplete_control_holds_language_state` |
+| D4.6 | Score sensitivity explorer (directive 4.6) | Done | `pipeline/sensitivity.py`, `data/sensitivity.json`, Sensitivity tab, shareable configurations | Common-source coverage option (needs per-source start dates) | `tests/test_sensitivity.py`, e2e |
+| D6.1 | Event lifecycle states (directive 6.1) | Partial | Derived states from corrections log, later reports and official sources | Primary documents as records; reviewed states | `LifecycleTest` |
 | D3.1 | FARA organisation privacy (directive 3.1) | Done | Positive organisational evidence (`network.org_evidence`); held registrants out of every public output, audit by reason, review list by registration number only; defence in depth in `publish` | Owner confirmations as needed | `test_registrants_need_positive_organisational_evidence`, `test_publish_drops_person_shaped_firms_from_older_state` |
 | D3.2 | Relationship periods (directive 3.2) | Done | `network.periods` (31-day gap rule), per-principal periods, stable ids, evidence, date precision, verification date; UI and CSV per period | Historical network playback (5.2) | `test_relationship_periods_*`, `test_interrupted_registration_*`, e2e |
 | D3.3 | Strict manifest validation (directive 3.3) | Done | `release.verify_manifest`: schema, id, timestamp, versions, datasets, sizes, checksums, generations, validation state, duplicates, interrupted writes | — | `tests/test_release_manifest.py` (9) |

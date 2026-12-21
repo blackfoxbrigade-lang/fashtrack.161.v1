@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.0 — 21 Dec 2026
 
 * **Score sensitivity explorer** (new Sensitivity tab on every country): recomputes the score in the browser under
   documented alternative conditions (without syndicated-only reports, rules-classified reports only, corroborated
@@ -17,6 +17,8 @@
 * **Event lifecycle:** every story carries a lifecycle state derived each run from recorded facts: retracted, corrected
   or superseded (corrections log), disputed or possibly reversed (a later related report; never resolved
   automatically), supported by an official source, independently corroborated or unconfirmed.
+* **Firefox and Safari's engine in CI:** a cross-engine smoke test (`tests/e2e/engines.js`) of the core views in
+  Gecko and WebKit runs on every push, reported while the first results come in.
 * **Matching benchmark** (`scripts/bench_matching.py`): the production greedy matching against an exact
   maximum-weight matching. On the live data both find the same 5 cross-language matches with the same partners, and
   the result does not depend on input order. Greedy stays in production: where they differ it can only find fewer

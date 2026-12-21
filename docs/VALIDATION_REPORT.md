@@ -1,4 +1,11 @@
-# Validation and release qualification report: WWAM 1.1.0 to 1.15.1
+# Validation and release qualification report: WWAM 1.1.0 to 1.16.0
+
+**1.16.0 (21 Dec 2026):** 171 unit tests (sensitivity: default reproduces official scores, options only remove
+reports, browser port equals the Python reference; language controls complete and incomplete; lifecycle precedence;
+matching benchmark), 139 offline browser checks, 49 resilience checks, 16 accessibility views pass. On live data the
+browser recalculation reproduces all 177 published scores, and agrees with the Python reference on 1,416 of 1,416
+country-condition pairs. Greedy and optimal cross-language matching agree on the live data (5 of 5). Status: PASS
+WITH LIMITATIONS (language controls incomplete until enough history exists, by design).
 
 **1.15.1 (21 Dec 2026):** 165 unit tests (25 new: manifest, health, release qualification, organisation evidence,
 relationship periods), 137 offline browser checks, 49 resilience checks and 16 accessibility views pass; security
