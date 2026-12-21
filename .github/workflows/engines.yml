@@ -1,0 +1,28 @@
+name: engines
+# Firefox (Gecko) and Safari's engine (WebKit): smoke test of the core views (known limitation L15). A separate
+# workflow, so a slow browser download can never hold up CI or the release that waits for it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: engines-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: "24"}
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright && npx playwright install --with-deps firefox webkit
+        timeout-minutes: 10
+      - run: python scripts/make_fixture_site.py /tmp/site
+      - run: node tests/e2e/engines.js /tmp/site firefox,webkit
+        timeout-minutes: 5

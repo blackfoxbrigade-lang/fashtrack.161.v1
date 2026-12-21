@@ -15,6 +15,7 @@ const srv = http.createServer((q, r) => {
     r.writeHead(200, { "Content-Type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(b);
   });
 }).listen(8799);
+setTimeout(() => { console.log("FAIL timed out after 4 minutes"); process.exit(1) }, 4 * 60 * 1000).unref();
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 (async () => {
   for (const name of engines) {
