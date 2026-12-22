@@ -6,6 +6,134 @@ const node = (tag, text) => {
   return el;
 };
 const iso = seconds => new Date(seconds * 1000).toISOString();
+// Capture only static interface text before any evidence or drafts are rendered.
+const deskLabels = {
+  "fr": {
+    "Compare": "Comparer",
+    "Method": "Méthode",
+    "Compare countries": "Comparer des pays",
+    "Indicator": "Indicateur",
+    "Reports": "Rapports",
+    "Latest release": "Dernière publication",
+    "Title": "Titre",
+    "History": "Historique",
+    "Institutions": "Institutions",
+    "Write": "Rédiger",
+    "Research desk": "Espace de recherche",
+    "First country": "Premier pays",
+    "Second country": "Deuxième pays",
+    "Score date · UTC": "Date du score · UTC",
+    "Institutions and legislation": "Institutions et législation",
+    "Institutional memberships": "Adhésions institutionnelles",
+    "Legislative records": "Dossiers législatifs",
+    "Electoral democracy": "Démocratie électorale",
+    "First year": "Première année",
+    "Last year": "Dernière année",
+    "Recent reporting": "Actualités récentes",
+    "Search headlines": "Rechercher des titres",
+    "All indicators": "Tous les indicateurs",
+    "Show more": "Voir plus",
+    "Write with evidence": "Rédiger avec des sources",
+    "No submission or autosave.": "Aucun envoi ni enregistrement automatique.",
+    "Byline or pseudonym": "Nom ou pseudonyme",
+    "Abstract": "Résumé",
+    "Manuscript": "Manuscrit",
+    "Disclosures and limitations": "Déclarations et limites",
+    "Download manuscript (.txt)": "Télécharger le manuscrit (.txt)",
+    "Save editable copy (.json)": "Enregistrer une copie modifiable (.json)",
+    "Restore an editable copy from this device": "Restaurer une copie locale"
+  },
+  "de": {
+    "Compare": "Vergleichen",
+    "Method": "Methode",
+    "Compare countries": "Länder vergleichen",
+    "Indicator": "Indikator",
+    "Reports": "Berichte",
+    "Latest release": "Neueste Ausgabe",
+    "Title": "Titel",
+    "History": "Verlauf",
+    "Institutions": "Institutionen",
+    "Write": "Schreiben",
+    "Research desk": "Recherchebereich",
+    "First country": "Erstes Land",
+    "Second country": "Zweites Land",
+    "Score date · UTC": "Stichtag · UTC",
+    "Institutions and legislation": "Institutionen und Gesetzgebung",
+    "Institutional memberships": "Mitgliedschaften",
+    "Legislative records": "Gesetzgebungsakten",
+    "Electoral democracy": "Wahldemokratie",
+    "First year": "Erstes Jahr",
+    "Last year": "Letztes Jahr",
+    "Recent reporting": "Aktuelle Berichte",
+    "Search headlines": "Schlagzeilen suchen",
+    "All indicators": "Alle Indikatoren",
+    "Show more": "Mehr anzeigen",
+    "Write with evidence": "Mit Quellen schreiben",
+    "No submission or autosave.": "Kein Versand oder automatisches Speichern.",
+    "Byline or pseudonym": "Name oder Pseudonym",
+    "Abstract": "Zusammenfassung",
+    "Manuscript": "Manuskript",
+    "Disclosures and limitations": "Offenlegungen und Grenzen",
+    "Download manuscript (.txt)": "Manuskript herunterladen (.txt)",
+    "Save editable copy (.json)": "Bearbeitbare Kopie speichern (.json)",
+    "Restore an editable copy from this device": "Lokale Kopie wiederherstellen"
+  },
+  "es": {
+    "Compare": "Comparar",
+    "Method": "Método",
+    "Compare countries": "Comparar países",
+    "Indicator": "Indicador",
+    "Reports": "Informes",
+    "Latest release": "Última edición",
+    "Title": "Título",
+    "History": "Historial",
+    "Institutions": "Instituciones",
+    "Write": "Escribir",
+    "Research desk": "Mesa de investigación",
+    "First country": "Primer país",
+    "Second country": "Segundo país",
+    "Score date · UTC": "Fecha de puntuación · UTC",
+    "Institutions and legislation": "Instituciones y legislación",
+    "Institutional memberships": "Afiliaciones institucionales",
+    "Legislative records": "Registros legislativos",
+    "Electoral democracy": "Democracia electoral",
+    "First year": "Primer año",
+    "Last year": "Último año",
+    "Recent reporting": "Noticias recientes",
+    "Search headlines": "Buscar titulares",
+    "All indicators": "Todos los indicadores",
+    "Show more": "Mostrar más",
+    "Write with evidence": "Escribir con fuentes",
+    "No submission or autosave.": "Sin envío ni guardado automático.",
+    "Byline or pseudonym": "Nombre o seudónimo",
+    "Abstract": "Resumen",
+    "Manuscript": "Manuscrito",
+    "Disclosures and limitations": "Declaraciones y limitaciones",
+    "Download manuscript (.txt)": "Descargar manuscrito (.txt)",
+    "Save editable copy (.json)": "Guardar copia editable (.json)",
+    "Restore an editable copy from this device": "Restaurar copia local"
+  }
+};
+const picker = $("uilang");
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+const originals = new Map();
+while (walker.nextNode()) {
+  const n = walker.currentNode;
+  if (Object.hasOwn(deskLabels.de,n.data.trim())) originals.set(n,n.data);
+}
+picker.onchange = () => {
+  const lang = picker.value;
+  document.documentElement.lang = lang;
+  for (const [n,original] of originals) {
+    const key = original.trim();
+    n.data = original.replace(key, deskLabels[lang]?.[key] || key);
+  }
+  document.title = (deskLabels[lang]?.["Research desk"] || "Research desk") + " · WWAM";
+};
+try { const lang = JSON.parse(localStorage.getItem("wwam.prefs"))?.ui;
+  if (Object.hasOwn(deskLabels,lang)) picker.value = lang;
+} catch { /* storage unavailable */ }
+picker.onchange();
 const fields = ["title", "author", "abstract", "body", "notes"];
 let refs = [], changed = false;
 function saved() {
@@ -112,8 +240,9 @@ function cadence(health) {
     "/24 hours with runs · Release " + manifest.generated + " · " + manifest.release_id;
 }
 function displayReports() {
-  const q=$("q").value.trim().toLowerCase(), topic=$("topic").value;
-  const list=reports.filter(e=>(!topic || e.type===topic) && e.title.toLowerCase().includes(q));
+  const fold=s=>s.toLowerCase().normalize("NFD").replace(/([a-z])[\u0300-\u036f]+/g,"$1");
+  const q=fold($("q").value.trim()), topic=$("topic").value;
+  const list=reports.filter(e=>(!topic || e.type===topic) && fold(e.title).includes(q));
   $("articles").replaceChildren();
   $("count").textContent=list.length + " matching reports";
   for(const e of list.slice(0,shown)) {
@@ -121,6 +250,7 @@ function displayReports() {
     const date=iso(e.ts).slice(0,10);
     a.append(node("small",[date,e.iso3.join(" / "),metric[e.type]||e.type,e.source].join(" · ")));
     const link=node("a",e.title);
+    link.dir="auto";
     link.href=e.url; link.target="_blank"; link.rel="noopener noreferrer";
     a.append(link,cite([e.title,e.source,date,e.url,"WWAM "+e.id,manifest.release_id].join(" · ")));
     $("articles").append(a);

@@ -59,17 +59,17 @@ function i18nApply(root) {
 }
 const i18nQ = new Set(); let i18nRaf = 0;
 async function i18nStart() {
-  const lang = PREF.ui || "en"; document.documentElement.lang = lang;
-  const sw = $("#uilang"); if (sw) { sw.textContent = lang === "fr" ? "English" : "Français"; sw.lang = lang === "fr" ? "en" : "fr" }
+  const lang = ["fr","es","de"].includes(PREF.ui) ? PREF.ui : "en"; document.documentElement.lang = lang;
+  const sw = $("#uilang"); if (sw) { sw.value = lang; sw.onchange = () => setUiLang(sw.value) }
   if (lang === "en") return;
   try { I18N = await fetch(`i18n/${lang}.json`).then(r => r.ok ? r.json() : null) } catch (e) { I18N = null }
-  if (!I18N) return;
+  if (!I18N) { document.documentElement.lang = "en"; if (sw) sw.value = "en"; return }
+  I18N = Object.assign(Object.create(null), I18N);
   i18nApply(document.body);
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => i18nQ.add(n));
     if (!i18nRaf) i18nRaf = requestAnimationFrame(() => { i18nRaf = 0; i18nQ.forEach(i18nApply); i18nQ.clear() }) }).observe(document.body, { childList: true, subtree: true });
 }
 function setUiLang(l) { PREF.ui = l; savePref(); location.reload() }
-document.addEventListener("click", e => { if (e.target.closest("#uilang")) setUiLang((PREF.ui || "en") === "fr" ? "en" : "fr") });
 i18nStart();
 /* ---------- map overlays: what colours the countries (every state has a text label in the legend and tooltips) ---------- */
 const SEQ = ["#d4e9f1", "#9fcde0", "#5ea9c9", "#2f7fa8", "#0f4f73"], GRN = ["#dcefe5", "#a9d8bf", "#6fbf97", "#3a9a6e", "#1c6b48"];
