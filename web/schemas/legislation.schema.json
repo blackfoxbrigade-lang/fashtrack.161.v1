@@ -60,7 +60,7 @@
        "passed",
        "enacted",
        "defeated",
-       "not_proceeded"
+       "not_proceeded", "agenda"
       ]
      },
      "categories": {

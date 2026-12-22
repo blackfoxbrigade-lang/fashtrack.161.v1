@@ -27,7 +27,7 @@ def _level(value, t):
 
 
 def assess(*, now, expected_countries, scored_countries, sources, feed_state, feeds_cfg, raw_items, history,
-           regions=None, recent_event_regions=None, languages_cfg=None, languages_seen=None, optional=None):
+           regions=None, recent_event_regions=None, languages_cfg=None, languages_seen=None, optional=None, live_collection=True):
     """Returns {"state", "level", "reasons", "measures", "notes"}. `sources`: this run's per-source results
     (name, kind, ok, count); `feed_state`: FeedHealth records (last_ok per feed); `history`: earlier runs' measures."""
     reasons, notes, level = [], [], 0
@@ -73,9 +73,12 @@ def assess(*, now, expected_countries, scored_countries, sources, feed_state, fe
 
     # 4. collection volume against the median of recent runs
     vols = [h["raw_items"] for h in history[-24:] if h.get("raw_items")]
-    exp = statistics.median(vols) if len(vols) >= 6 else None
+    # A restored live history still contains normal volumes, but replay never polls feeds.
+    exp = statistics.median(vols) if live_collection and len(vols) >= 6 else None
+    if not live_collection:
+        notes.append("Offline rebuild: live collection volume was not assessed.")
     m["volume"] = {"items": raw_items, "expected": exp, "share": round(raw_items / exp, 3) if exp else None,
-                   "calibrating": exp is None}
+                   "calibrating": live_collection and exp is None}
     lv = _level(m["volume"]["share"], T["volume"]) if exp else 0
     if lv:
         reasons.append(f"{raw_items} items collected, against a recent median of {exp:.0f}")

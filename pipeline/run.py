@@ -533,7 +533,8 @@ def run(args):
     hl = health_mod.assess(
         now=now, expected_countries=len(base) if base or net else len(scores), scored_countries=len(scores), sources=health,
         feed_state=load_json(os.path.join(args.state, "feed_health.json"), {}), feeds_cfg=cfg.get("rss", []) if net else [],
-        raw_items=len(raw), history=run_hist, regions=reg_c if net else None, recent_event_regions=recent_regions if net else None,
+        live_collection=net, raw_items=len(raw), history=run_hist,
+        regions=reg_c if net else None, recent_event_regions=recent_regions if net else None,
         languages_cfg={f.get("lang", "en") for f in cfg.get("rss", [])} if net else None,
         languages_seen={it.get("lang", "en") for it in raw} if net else None,
         optional={"social sample": social is not None or not cfg.get("social", {}).get("enabled"),
