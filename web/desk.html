@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Research desk · WWAM</title><link rel="stylesheet" href="desk.css"><script defer src="modules/desk.js"></script></head>
-<body><header><nav><a href="./#/map">← WWAM</a><a href="#compare">Compare</a><a href="#annual">History</a><a href="#evidence">Institutions</a><a href="#reports">Reports</a><a href="#write">Write</a><a href="./#/method">Method</a><select id="uilang" class="uilang" aria-label="Interface language" data-noi18n><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option></select></nav></header>
+<body><header><nav><a href="./#/map">← WWAM</a><a href="#compare">Compare</a><a href="#annual">History</a><a href="#evidence">Institutions</a><a href="#reports">Reports</a><a href="#write">Write</a><a href="./#/method">Method</a><select id="uilang" class="uilang" aria-label="Interface language" data-noi18n><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="zh">中文</option></select></nav></header>
 <main><p class="eyebrow">World Wide Authoritarianism Monitor / Research</p>
 <h1>Research desk</h1><p class="intro">Compare two countries, follow the reporting and collect sources for your own writing.</p>
 <section aria-label="Collection status"><div id="status" role="status">Checking release…</div><div id="hours"></div>
@@ -14,7 +14,7 @@
 <div id="people"></div></section>
 <section id="evidence"><h2>Institutions and legislation</h2>
 <p>These collections follow the country selectors. Their dates are independent of the score snapshot and annual chart.</p>
-<details><summary>Institutional memberships</summary><p>Selected institutions only. Memberships may cover different periods. A shared listing does not establish cooperation or simultaneous membership.</p><div id="groups">Checking records…</div></details>
+<details><summary>Institutional memberships</summary><p>Selected institutions only. Memberships may cover different periods. A shared listing does not establish cooperation or simultaneous membership.</p><label>Membership year (optional, requires a recorded start)<input id="memberYear" type="number" min="1000" max="9999"></label><div id="groups">Checking records…</div></details>
 <details><summary>Legislative records</summary><p>Selected Canadian and UK jurisdictions only. Check the original record for amendments and current status.</p>
 <label>Search by bill number, title, status or jurisdiction<input id="billQuery" type="search"></label><div id="bills">Checking records…</div></details></section>
 <section id="annual"><p class="eyebrow">Imported history / annual</p><h2>Electoral democracy</h2>
@@ -24,7 +24,7 @@
 <div id="series"></div><a href="https://ourworldindata.org/grapher/electoral-democracy-index" target="_blank" rel="noopener noreferrer">Source and methodology ↗</a></section>
 <section id="reports"><h2>Recent reporting</h2><p>Latest release only, independent of the score date above. Up to 400 reports per country in the last 30 days. Verify automated classifications with the original publishers.</p>
 <div class="row"><label>Search headlines<input type="search" id="q" placeholder="Search both countries"></label><label>Indicator<select id="topic"><option value="">All indicators</option></select></label></div>
-<p id="feednote"></p><p id="count" role="status"></p><div id="articles"></div><button id="more" hidden>Show more</button></section>
+<label>Report language<select id="reportLang"><option value="">All languages</option></select></label><label><input type="checkbox" id="paired"> Only reports with a cross-language lead in this selection</label><p id="feednote"></p><p id="count" role="status"></p><div id="articles"></div><button id="more" hidden>Show more</button></section>
 <section id="write"><p class="eyebrow">Journal / Local draft</p><h2>Write with evidence</h2>
 <p><strong>No submission or autosave.</strong> This page keeps your writing in memory. Download before leaving. Files are plain text. Avoid sensitive information on shared devices.</p>
 <div class="row"><label>Title<input id="title" maxlength="250"></label><label>Byline or pseudonym<input id="author" maxlength="120"></label></div>
@@ -32,6 +32,8 @@
 <label>Manuscript<textarea id="body" rows="11" placeholder="Use [1], [2] … to cite saved sources."></textarea></label>
 <label>Disclosures and limitations<textarea id="notes" rows="2"></textarea></label>
 <h3 id="saved" aria-live="polite">Sources · 0</h3><ol id="refs"></ol><p id="words"></p>
+<details><summary>Editorial review · local only</summary><p>Private intake is closed. Do not upload drafts to public issue trackers. Review copies omit the byline. Check text and links for identifying details before sharing.</p>
+<button id="review">Check draft for review</button><p id="checks" role="status"></p></details>
 <button id="download">Download manuscript (.txt)</button> <button id="backup">Save editable copy (.json)</button>
 <label>Restore an editable copy from this device<input type="file" id="file" accept=".json"></label><p id="notice" role="status"></p></section>
 </main></body></html>

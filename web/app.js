@@ -59,11 +59,12 @@ function i18nApply(root) {
 }
 const i18nQ = new Set(); let i18nRaf = 0;
 async function i18nStart() {
-  const lang = ["fr","es","de"].includes(PREF.ui) ? PREF.ui : "en"; document.documentElement.lang = lang;
+  const lang = ["fr","es","de","pt","it","pl","uk","ru","ar","hi","zh"].includes(PREF.ui) ? PREF.ui : "en"; document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   const sw = $("#uilang"); if (sw) { sw.value = lang; sw.onchange = () => setUiLang(sw.value) }
   if (lang === "en") return;
   try { I18N = await fetch(`i18n/${lang}.json`).then(r => r.ok ? r.json() : null) } catch (e) { I18N = null }
-  if (!I18N) { document.documentElement.lang = "en"; if (sw) sw.value = "en"; return }
+  if (!I18N) { document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; if (sw) sw.value = "en"; return }
   I18N = Object.assign(Object.create(null), I18N);
   i18nApply(document.body);
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => i18nQ.add(n));

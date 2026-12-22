@@ -114,6 +114,360 @@ const deskLabels = {
     "Restore an editable copy from this device": "Restaurar copia local"
   }
 };
+Object.assign(deskLabels, {
+  "pt": {
+    "Map": "Mapa",
+    "Briefing": "Resumo",
+    "Rankings": "Classificação",
+    "News": "Notícias",
+    "Compare": "Comparar",
+    "Laws": "Leis",
+    "Network": "Rede",
+    "Data": "Dados",
+    "Transparency": "Transparência",
+    "Method": "Método",
+    "Settings": "Configurações",
+    "More": "Mais",
+    "Search": "Pesquisar",
+    "Research desk": "Área de pesquisa",
+    "History": "História",
+    "Institutions": "Instituições",
+    "Reports": "Relatórios",
+    "Write": "Escrever",
+    "Compare countries": "Comparar países",
+    "First country": "Primeiro país",
+    "Second country": "Segundo país",
+    "Recent reporting": "Notícias recentes",
+    "Search headlines": "Pesquisar títulos",
+    "Show more": "Mostrar mais",
+    "Title": "Título",
+    "Abstract": "Resumo",
+    "Manuscript": "Manuscrito",
+    "Electoral democracy": "Democracia eleitoral",
+    "First year": "Ano inicial",
+    "Last year": "Ano final",
+    "Interface language": "Idioma da interface",
+    "Overview": "Visão geral",
+    "Daily news": "Notícias do dia",
+    "Legislation": "Legislação",
+    "Privacy": "Privacidade",
+    "Corrections": "Correções",
+    "Close": "Fechar",
+    "Download": "Baixar",
+    "Source": "Fonte",
+    "Country": "País",
+    "Score": "Pontuação",
+    "Language": "Idioma"
+  },
+  "it": {
+    "Map": "Mappa",
+    "Briefing": "Sintesi",
+    "Rankings": "Classifica",
+    "News": "Notizie",
+    "Compare": "Confronta",
+    "Laws": "Leggi",
+    "Network": "Rete",
+    "Data": "Dati",
+    "Transparency": "Trasparenza",
+    "Method": "Metodo",
+    "Settings": "Impostazioni",
+    "More": "Altro",
+    "Search": "Cerca",
+    "Research desk": "Area di ricerca",
+    "History": "Storia",
+    "Institutions": "Istituzioni",
+    "Reports": "Rapporti",
+    "Write": "Scrivi",
+    "Compare countries": "Confronta paesi",
+    "First country": "Primo paese",
+    "Second country": "Secondo paese",
+    "Recent reporting": "Notizie recenti",
+    "Search headlines": "Cerca titoli",
+    "Show more": "Mostra altro",
+    "Title": "Titolo",
+    "Abstract": "Sintesi",
+    "Manuscript": "Manoscritto",
+    "Electoral democracy": "Democrazia elettorale",
+    "First year": "Anno iniziale",
+    "Last year": "Anno finale",
+    "Interface language": "Lingua dell’interfaccia",
+    "Overview": "Panoramica",
+    "Daily news": "Notizie del giorno",
+    "Legislation": "Legislazione",
+    "Privacy": "Privacy",
+    "Corrections": "Correzioni",
+    "Close": "Chiudi",
+    "Download": "Scarica",
+    "Source": "Fonte",
+    "Country": "Paese",
+    "Score": "Punteggio",
+    "Language": "Lingua"
+  },
+  "pl": {
+    "Map": "Mapa",
+    "Briefing": "Przegląd",
+    "Rankings": "Ranking",
+    "News": "Wiadomości",
+    "Compare": "Porównaj",
+    "Laws": "Ustawy",
+    "Network": "Sieć",
+    "Data": "Dane",
+    "Transparency": "Przejrzystość",
+    "Method": "Metoda",
+    "Settings": "Ustawienia",
+    "More": "Więcej",
+    "Search": "Szukaj",
+    "Research desk": "Warsztat badawczy",
+    "History": "Historia",
+    "Institutions": "Instytucje",
+    "Reports": "Raporty",
+    "Write": "Pisz",
+    "Compare countries": "Porównaj kraje",
+    "First country": "Pierwszy kraj",
+    "Second country": "Drugi kraj",
+    "Recent reporting": "Najnowsze wiadomości",
+    "Search headlines": "Szukaj nagłówków",
+    "Show more": "Pokaż więcej",
+    "Title": "Tytuł",
+    "Abstract": "Streszczenie",
+    "Manuscript": "Tekst",
+    "Electoral democracy": "Demokracja wyborcza",
+    "First year": "Pierwszy rok",
+    "Last year": "Ostatni rok",
+    "Interface language": "Język interfejsu",
+    "Overview": "Przegląd",
+    "Daily news": "Wiadomości dnia",
+    "Legislation": "Ustawodawstwo",
+    "Privacy": "Prywatność",
+    "Corrections": "Korekty",
+    "Close": "Zamknij",
+    "Download": "Pobierz",
+    "Source": "Źródło",
+    "Country": "Kraj",
+    "Score": "Wynik",
+    "Language": "Język"
+  },
+  "uk": {
+    "Map": "Мапа",
+    "Briefing": "Огляд",
+    "Rankings": "Рейтинг",
+    "News": "Новини",
+    "Compare": "Порівняти",
+    "Laws": "Закони",
+    "Network": "Мережа",
+    "Data": "Дані",
+    "Transparency": "Прозорість",
+    "Method": "Метод",
+    "Settings": "Налаштування",
+    "More": "Більше",
+    "Search": "Пошук",
+    "Research desk": "Дослідницький простір",
+    "History": "Історія",
+    "Institutions": "Установи",
+    "Reports": "Звіти",
+    "Write": "Писати",
+    "Compare countries": "Порівняти країни",
+    "First country": "Перша країна",
+    "Second country": "Друга країна",
+    "Recent reporting": "Останні новини",
+    "Search headlines": "Пошук заголовків",
+    "Show more": "Показати більше",
+    "Title": "Назва",
+    "Abstract": "Анотація",
+    "Manuscript": "Рукопис",
+    "Electoral democracy": "Виборча демократія",
+    "First year": "Перший рік",
+    "Last year": "Останній рік",
+    "Interface language": "Мова інтерфейсу",
+    "Overview": "Огляд",
+    "Daily news": "Новини дня",
+    "Legislation": "Законодавство",
+    "Privacy": "Конфіденційність",
+    "Corrections": "Виправлення",
+    "Close": "Закрити",
+    "Download": "Завантажити",
+    "Source": "Джерело",
+    "Country": "Країна",
+    "Score": "Оцінка",
+    "Language": "Мова"
+  },
+  "ru": {
+    "Map": "Карта",
+    "Briefing": "Обзор",
+    "Rankings": "Рейтинг",
+    "News": "Новости",
+    "Compare": "Сравнить",
+    "Laws": "Законы",
+    "Network": "Сеть",
+    "Data": "Данные",
+    "Transparency": "Прозрачность",
+    "Method": "Метод",
+    "Settings": "Настройки",
+    "More": "Ещё",
+    "Search": "Поиск",
+    "Research desk": "Исследовательская панель",
+    "History": "История",
+    "Institutions": "Институты",
+    "Reports": "Отчёты",
+    "Write": "Писать",
+    "Compare countries": "Сравнить страны",
+    "First country": "Первая страна",
+    "Second country": "Вторая страна",
+    "Recent reporting": "Последние новости",
+    "Search headlines": "Поиск заголовков",
+    "Show more": "Показать ещё",
+    "Title": "Название",
+    "Abstract": "Аннотация",
+    "Manuscript": "Рукопись",
+    "Electoral democracy": "Электоральная демократия",
+    "First year": "Первый год",
+    "Last year": "Последний год",
+    "Interface language": "Язык интерфейса",
+    "Overview": "Обзор",
+    "Daily news": "Новости дня",
+    "Legislation": "Законодательство",
+    "Privacy": "Конфиденциальность",
+    "Corrections": "Исправления",
+    "Close": "Закрыть",
+    "Download": "Скачать",
+    "Source": "Источник",
+    "Country": "Страна",
+    "Score": "Оценка",
+    "Language": "Язык"
+  },
+  "ar": {
+    "Map": "الخريطة",
+    "Briefing": "ملخص",
+    "Rankings": "الترتيب",
+    "News": "الأخبار",
+    "Compare": "مقارنة",
+    "Laws": "القوانين",
+    "Network": "الشبكة",
+    "Data": "البيانات",
+    "Transparency": "الشفافية",
+    "Method": "المنهج",
+    "Settings": "الإعدادات",
+    "More": "المزيد",
+    "Search": "بحث",
+    "Research desk": "مكتب البحث",
+    "History": "التاريخ",
+    "Institutions": "المؤسسات",
+    "Reports": "التقارير",
+    "Write": "كتابة",
+    "Compare countries": "مقارنة البلدان",
+    "First country": "البلد الأول",
+    "Second country": "البلد الثاني",
+    "Recent reporting": "أحدث الأخبار",
+    "Search headlines": "البحث في العناوين",
+    "Show more": "عرض المزيد",
+    "Title": "العنوان",
+    "Abstract": "الملخص",
+    "Manuscript": "المخطوطة",
+    "Electoral democracy": "الديمقراطية الانتخابية",
+    "First year": "السنة الأولى",
+    "Last year": "السنة الأخيرة",
+    "Interface language": "لغة الواجهة",
+    "Overview": "نظرة عامة",
+    "Daily news": "أخبار اليوم",
+    "Legislation": "التشريعات",
+    "Privacy": "الخصوصية",
+    "Corrections": "التصحيحات",
+    "Close": "إغلاق",
+    "Download": "تنزيل",
+    "Source": "المصدر",
+    "Country": "البلد",
+    "Score": "النتيجة",
+    "Language": "اللغة"
+  },
+  "hi": {
+    "Map": "मानचित्र",
+    "Briefing": "सारांश",
+    "Rankings": "रैंकिंग",
+    "News": "समाचार",
+    "Compare": "तुलना",
+    "Laws": "कानून",
+    "Network": "नेटवर्क",
+    "Data": "डेटा",
+    "Transparency": "पारदर्शिता",
+    "Method": "पद्धति",
+    "Settings": "सेटिंग्स",
+    "More": "अधिक",
+    "Search": "खोजें",
+    "Research desk": "शोध डेस्क",
+    "History": "इतिहास",
+    "Institutions": "संस्थाएँ",
+    "Reports": "रिपोर्ट",
+    "Write": "लिखें",
+    "Compare countries": "देशों की तुलना",
+    "First country": "पहला देश",
+    "Second country": "दूसरा देश",
+    "Recent reporting": "हाल के समाचार",
+    "Search headlines": "शीर्षक खोजें",
+    "Show more": "और दिखाएँ",
+    "Title": "शीर्षक",
+    "Abstract": "सारांश",
+    "Manuscript": "पांडुलिपि",
+    "Electoral democracy": "चुनावी लोकतंत्र",
+    "First year": "पहला वर्ष",
+    "Last year": "अंतिम वर्ष",
+    "Interface language": "इंटरफ़ेस की भाषा",
+    "Overview": "अवलोकन",
+    "Daily news": "आज के समाचार",
+    "Legislation": "विधान",
+    "Privacy": "गोपनीयता",
+    "Corrections": "सुधार",
+    "Close": "बंद करें",
+    "Download": "डाउनलोड",
+    "Source": "स्रोत",
+    "Country": "देश",
+    "Score": "स्कोर",
+    "Language": "भाषा"
+  },
+  "zh": {
+    "Map": "地图",
+    "Briefing": "简报",
+    "Rankings": "排名",
+    "News": "新闻",
+    "Compare": "比较",
+    "Laws": "法律",
+    "Network": "网络",
+    "Data": "数据",
+    "Transparency": "透明度",
+    "Method": "方法",
+    "Settings": "设置",
+    "More": "更多",
+    "Search": "搜索",
+    "Research desk": "研究工作台",
+    "History": "历史",
+    "Institutions": "机构",
+    "Reports": "报告",
+    "Write": "写作",
+    "Compare countries": "国家比较",
+    "First country": "第一个国家",
+    "Second country": "第二个国家",
+    "Recent reporting": "近期报道",
+    "Search headlines": "搜索标题",
+    "Show more": "显示更多",
+    "Title": "标题",
+    "Abstract": "摘要",
+    "Manuscript": "文稿",
+    "Electoral democracy": "选举民主",
+    "First year": "起始年份",
+    "Last year": "结束年份",
+    "Interface language": "界面语言",
+    "Overview": "概览",
+    "Daily news": "每日新闻",
+    "Legislation": "立法",
+    "Privacy": "隐私",
+    "Corrections": "更正",
+    "Close": "关闭",
+    "Download": "下载",
+    "Source": "来源",
+    "Country": "国家",
+    "Score": "评分",
+    "Language": "语言"
+  }
+});
 const picker = $("uilang");
 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 const originals = new Map();
@@ -124,6 +478,7 @@ while (walker.nextNode()) {
 picker.onchange = () => {
   const lang = picker.value;
   document.documentElement.lang = lang;
+  document.documentElement.dir = lang==="ar"?"rtl":"ltr";
   for (const [n,original] of originals) {
     const key = original.trim();
     n.data = original.replace(key, deskLabels[lang]?.[key] || key);
@@ -174,15 +529,27 @@ fields.forEach(k => $(k).oninput = () => { changed = true; words(); });
 window.addEventListener("beforeunload", e => {
   if (changed) { e.preventDefault(); e.returnValue = true; }
 });
-function save(editable) {
+$("review").onclick=()=>{
+  const body=$("body").value;
+  const errors=[];
+  for(const k of ["title","abstract","body","notes"]) if(!$(k).value.trim())errors.push("Complete "+k);
+  const ids=new Set(Array.from(body.matchAll(/\[(\d+)\]/g),m=>Number(m[1])));
+  if(!ids.size)errors.push("Add numbered citations");
+  if([...ids].some(i=>i<1||i>refs.length))errors.push("Fix out-of-range citations");
+  if(refs.some((_,i)=>!ids.has(i+1)))errors.push("Check uncited sources");
+  $("checks").textContent=errors.join(" · ")||"Structural checks passed. Verify claims, consent and redactions manually. Review copy requested.";
+  if(!errors.length)save(true,true);
+};
+function save(editable,review=false) {
   const draft = { format: "wwam-draft-1", refs };
   for (const k of fields) draft[k] = $(k).value;
+  if(review)draft.author="";
   const body = editable ? JSON.stringify(draft, null, 2) :
     [draft.title, draft.author, draft.abstract, draft.body, draft.notes, "Sources",
       ...refs.map((s,i) => "[" + (i+1) + "] " + s)].join("\n\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([body], {type: editable ? "application/json" : "text/plain"}));
-  a.download = "wwam-manuscript." + (editable ? "json" : "txt");
+  a.download = review ? "wwam-review.json" : "wwam-manuscript." + (editable ? "json" : "txt");
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   $("notice").textContent = "Download requested. Verify the file before leaving.";
@@ -242,24 +609,38 @@ function cadence(health) {
 function displayReports() {
   const fold=s=>s.toLowerCase().normalize("NFD").replace(/([a-z])[\u0300-\u036f]+/g,"$1");
   const q=fold($("q").value.trim()), topic=$("topic").value;
-  const list=reports.filter(e=>(!topic || e.type===topic) && fold(e.title).includes(q));
+  const byId=new Map(reports.map(e=>[e.id,e]));
+  const pairs=new Map();
+  for(const e of reports){
+    const other=byId.get(e.parallel_id);
+    if(!other || (other.lang||"en")===(e.lang||"en"))continue;
+    for(const [a,b] of [[e,other],[other,e]]){
+      if(!pairs.has(a.id))pairs.set(a.id,new Set());
+      pairs.get(a.id).add(b);
+    }
+  }
+  const list=reports.filter(e=>(!$("paired").checked||pairs.has(e.id)) &&
+    (!$("reportLang").value||$("reportLang").value===(e.lang||"en")) && (!topic || e.type===topic) && fold(e.title).includes(q));
   $("articles").replaceChildren();
   $("count").textContent=list.length + " matching reports";
   for(const e of list.slice(0,shown)) {
     const a=node("article","");
     const date=iso(e.ts).slice(0,10);
-    a.append(node("small",[date,e.iso3.join(" / "),metric[e.type]||e.type,e.source].join(" · ")));
+    a.append(node("small",[date,e.iso3.join(" / "),metric[e.type]||e.type,e.lang||"en",e.source].join(" · ")));
     const link=node("a",e.title);
     link.dir="auto";
     link.href=e.url; link.target="_blank"; link.rel="noopener noreferrer";
     a.append(link,cite([e.title,e.source,date,e.url,"WWAM "+e.id,manifest.release_id].join(" · ")));
+    for(const other of pairs.get(e.id)||[]){
+      a.append(evidenceRow(other.title,"Possible related report · verify independently · "+(other.lang||"en")+" · "+iso(other.ts).slice(0,10),other.url,other.source));
+    }
     $("articles").append(a);
   }
   $("more").hidden=shown>=list.length;
   saved();
 }
 $("more").onclick=()=>{shown+=15;displayReports();};
-$("q").oninput=$("topic").onchange=()=>{shown=15;displayReports();};
+$("paired").onchange=$("reportLang").onchange=$("q").oninput=$("topic").onchange=()=>{shown=15;displayReports();};
 async function compare() {
   const key=++renderId, ids=Array.from(new Set([$("left").value,$("right").value])), date=$("day").value;
   $("stamp").textContent="Loading observations…";
@@ -319,6 +700,11 @@ async function compare() {
     Number.isFinite(e.ts) && /^https?:\/\//i.test(e.url)).map(e=>[e.id,e])).values()].sort((a,b)=>b.ts-a.ts);
   const missing=ids.filter((id,i)=>results[i].status==="rejected");
   $("feednote").textContent=missing.length?"No matching feed file for "+missing.join(", ")+". Coverage may be incomplete.":"";
+  $("reportLang").replaceChildren(new Option("All languages",""));
+  const names=new Intl.DisplayNames(["en"],{type:"language"});
+  for(const code of [...new Set(reports.map(e=>e.lang||"en"))].sort()){
+    if(/^[a-z]{2,3}$/.test(code))$("reportLang").add(new Option(names.of(code),code));
+  }
   displayReports();
 }
 function trend(ids, from, until, area) {
@@ -399,8 +785,9 @@ function context(){
   groups.replaceChildren();
   bills.replaceChildren();
   if(network?.nodes && network?.edges){
+    const year=Number($("memberYear").value);
     const entries=network.nodes.filter(n=>n.type==="bloc").map(n=>({
-      n,edges:network.edges.filter(e=>e.type==="member_of" && e.target===n.id && ids.includes(e.source))
+      n,edges:network.edges.filter(e=>e.type==="member_of" && e.target===n.id && ids.includes(e.source) && (!year || (e.since && +String(e.since).slice(0,4)<=year && (!e.until || +String(e.until).slice(0,4)>=year))))
     })).filter(x=>x.edges.length);
     const shared=x=>ids.length===2 && ids.every(id=>x.edges.some(e=>e.source===id));
     groups.append(node("p","Wikidata · "+(network.fetched?iso(network.fetched):"date unknown").slice(0,10)+" · "+entries.length+" institutions with records"+
@@ -434,6 +821,7 @@ function context(){
   };
   more.onclick();
 }
+$("memberYear").onchange=context;
 $("billQuery").oninput=context;
 async function loadContext(){
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));

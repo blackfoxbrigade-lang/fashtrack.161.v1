@@ -1,12 +1,12 @@
 name: update-and-deploy
 
 on:
-  # GitHub delays and sometimes drops scheduled runs (it dropped 6 of 7 on 18 Dec 2026), so there are three
-  # triggers per hour; the `gate` job skips a run if the last successful one is under 40 minutes old.
+  # The final trigger retries only if this UTC hour has no recorded build.
   schedule:
     - cron: "7 * * * *"
     - cron: "27 * * * *"
     - cron: "47 * * * *"
+    - cron: "57 * * * *"
   workflow_dispatch:
   repository_dispatch:          # optional external heartbeat (see README): POST /repos/{owner}/{repo}/dispatches {"event_type":"tick"}
     types: [tick]
@@ -39,10 +39,16 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then echo run=true >> $GITHUB_OUTPUT; exit 0; fi
           last=$(gh api "repos/${{ github.repository }}/contents/last_run.txt?ref=data" --jq .content 2>/dev/null | base64 -d 2>/dev/null || echo 0)
           sha=$(gh api "repos/${{ github.repository }}/contents/last_sha.txt?ref=data" --jq .content 2>/dev/null | base64 -d 2>/dev/null || echo none)
-          age=$(( $(date +%s) - ${last:-0} ))
+          [[ "$last" =~ ^[0-9]+$ ]] || last=0
+          now=$(date +%s)
+          age=$(( now - last ))
+          if [ "${{ github.event.schedule }}" = "57 * * * *" ] && (( last / 3600 == now / 3600 )) && [ "$sha" = "${{ github.sha }}" ]; then
+            echo run=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "last successful run ${age}s ago, deployed commit ${sha}, current ${{ github.sha }}"
           # run if the data is 30+ minutes old, or the code changed since the last deploy (a push's run may have been replaced in the queue)
-          if [ "$age" -lt 1800 ] && [ "$sha" = "${{ github.sha }}" ]; then echo run=false >> $GITHUB_OUTPUT; else echo run=true >> $GITHUB_OUTPUT; fi
+          if (( age >= 0 && age < 1800 && last / 3600 == now / 3600 )) && [ "$sha" = "${{ github.sha }}" ]; then echo run=false >> $GITHUB_OUTPUT; else echo run=true >> $GITHUB_OUTPUT; fi
 
   build:
     needs: gate
