@@ -59,11 +59,12 @@ function i18nApply(root) {
 }
 const i18nQ = new Set(); let i18nRaf = 0;
 async function i18nStart() {
-  const lang = ["fr","es","de"].includes(PREF.ui) ? PREF.ui : "en"; document.documentElement.lang = lang;
+  const lang = ["fr","es","de","pt","it","pl","uk","ru","ar","hi","zh"].includes(PREF.ui) ? PREF.ui : "en"; document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   const sw = $("#uilang"); if (sw) { sw.value = lang; sw.onchange = () => setUiLang(sw.value) }
   if (lang === "en") return;
   try { I18N = await fetch(`i18n/${lang}.json`).then(r => r.ok ? r.json() : null) } catch (e) { I18N = null }
-  if (!I18N) { document.documentElement.lang = "en"; if (sw) sw.value = "en"; return }
+  if (!I18N) { document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; if (sw) sw.value = "en"; return }
   I18N = Object.assign(Object.create(null), I18N);
   i18nApply(document.body);
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => i18nQ.add(n));
@@ -826,7 +827,7 @@ function stories() {
   $("#chips").innerHTML = types.map(t => `<button class="${t === nf ? "on" : ""}" data-t="${esc(t)}">${esc(TYPE[t] || t)}</button>`).join("") +
     `<select class="sel" id="nsel" aria-label="Country"><option value="">All countries</option>${ids.map(i => `<option value="${esc(i)}" ${i === nc ? "selected" : ""}>${esc(cname(i))}</option>`).join("")}</select>` +
     `<select class="sel" id="nso" aria-label="Sort"><option value="new" ${nsort === "new" ? "selected" : ""}>Newest</option><option value="top" ${nsort === "top" ? "selected" : ""}>Most reported</option></select>` +
-    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><details class="fhelp"><summary>How to filter</summary><span id="newshelp" class="meta">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar, ru, tr, fa, zh), evidence: (corroborated, single, syndicated), region: (Africa, Americas, Asia, Europe, Oceania, or a UN sub-region in quotes, e.g. region:"Western Asia"), institution: (judiciary, electoral, prosecution, oversight, central_bank, public_media, statistics, civil_service, legislature; experimental).</span></details><span id="newscount" class="meta" role="status"></span><span style="flex-basis:100%"><button type="button" class="share" style="position:static" id="nsave">Save this search</button> <button type="button" class="share" style="position:static" id="ncsv">Download results (CSV)</button> <span class="meta">The address bar keeps the filter, so the page link can be shared.</span></span><div id="nsaved" class="chips" style="flex-basis:100%"></div>`;
+    `<input class="sel" id="newsq" aria-label="Filter headlines" aria-describedby="newshelp" placeholder="Filter, e.g. country:Canada indicator:press after:2026-12-01" value="${esc(nq)}"><details class="fhelp"><summary>How to filter</summary><span id="newshelp" class="meta">Filters: country:, indicator: (also descriptive tags and recovery), place:, after:, before:, outlets: (minimum independent outlets), source:, lang: (en, fr, es, pt, de, ar, ru, tr, fa, zh, hi, it, pl, uk), evidence: (corroborated, single, syndicated), region: (Africa, Americas, Asia, Europe, Oceania, or a UN sub-region in quotes, e.g. region:"Western Asia"), institution: (judiciary, electoral, prosecution, oversight, central_bank, public_media, statistics, civil_service, legislature; experimental).</span></details><span id="newscount" class="meta" role="status"></span><span style="flex-basis:100%"><button type="button" class="share" style="position:static" id="nsave">Save this search</button> <button type="button" class="share" style="position:static" id="ncsv">Download results (CSV)</button> <span class="meta">The address bar keeps the filter, so the page link can be shared.</span></span><div id="nsaved" class="chips" style="flex-basis:100%"></div>`;
   $$("#chips button").forEach(b => b.onclick = () => { nf = b.dataset.t; stories() });
   $("#nsel").onchange = e => { nc = e.target.value; stories() }; $("#nso").onchange = e => { nsort = e.target.value; stories() };
   let qt; $("#newsq").oninput = e => { nq = e.target.value; list(); clearTimeout(qt); qt = setTimeout(() => { if (/^#\/news(\/|$)/.test(location.hash) || !location.hash) history.replaceState(null, "", "#/news" + (nq.trim() ? "/" + encodeURIComponent(nq.trim()) : "")) }, 400) };

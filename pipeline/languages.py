@@ -79,7 +79,7 @@ MIN_CONTROL_PAIRS = 30                      # story-control pairs needed before 
 MIN_EXPOSURE = 0.5                          # share of possible story-control pairs that the collected period allows
 
 
-def match(events, now, cfg, shift=0, start=None):
+def match(events, now, cfg, shift=0, start=None, links=None):
     """One-to-one event-level matching of kept non-English stories against stories in other languages. With a
     temporal shift (a control), a story takes part only if the whole shifted window lies inside the collected period
     [start, now]: otherwise the control could not have found a match, and counting the story would make the
@@ -117,6 +117,8 @@ def match(events, now, cfg, shift=0, start=None):
         r["kept"] += 1
         if best and best[1] not in used:
             used.add(best[1])
+            if links is not None:
+                links[f["id"]] = best[1]
             r["corroborated"] += 1
         elif any((o.get("lang") or "en") != f["lang"] and o["type"] == f["type"] and abs(o["ts"] + shift - f["ts"]) <= 3 * DAY
                  for c in f["iso3"] for o in by_c.get(c, ())):

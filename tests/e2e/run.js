@@ -427,6 +427,13 @@ async function release(page, mods) {
   await desk.click("article button");
   await desk.click("#matrix button");
   await desk.fill("#body","Research draft");
+  for(const [code,title] of Object.entries({"pt":"Área de pesquisa","it":"Area di ricerca","pl":"Warsztat badawczy","uk":"Дослідницький простір","ru":"Исследовательская панель","ar":"مكتب البحث","hi":"शोध डेस्क","zh":"研究工作台"})){
+    await desk.selectOption("#uilang",code);
+    ok(await desk.innerText("h1")===title && await desk.evaluate(()=>document.documentElement.dir)===(code==="ar"?"rtl":"ltr"),"desk locale "+code);
+  }
+  await desk.locator("#write summary").click();
+  await desk.click("#review");
+  ok((await desk.innerText("#checks")).includes("Add numbered citations"),"desk review flags absent citations");
   await desk.selectOption("#uilang","es");
   ok(await desk.innerText("h1")==="Mesa de investigación" && await desk.inputValue("#body")==="Research draft","desk language preserves draft");
   await desk.selectOption("#uilang","en");

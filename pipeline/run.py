@@ -593,11 +593,16 @@ def run(args):
     shutil.rmtree(cdir, ignore_errors=True)
     os.makedirs(cdir, exist_ok=True)
     by_c = {}
-    for e in st.events:
-        if e.get("publish", True) and e["type"] not in ("drop", "unreviewed", "candidate") and e["ts"] >= now - 30 * 86400:
-            rec = evidence.lean({**e, "n_src": len(e.get("domains") or [1]), "evidence": evidence.status(e)})
-            for c in e["iso3"]:
-                by_c.setdefault(c, []).append(rec)
+    public_reports = [e for e in st.events if e.get("publish", True)
+                      and e["type"] not in ("drop", "unreviewed", "candidate") and e["ts"] >= now - 30 * 86400]
+    links = {}
+    languages.match([e for e in public_reports if e.get("domains")], now, lang_cfg, links=links)
+    for e in public_reports:
+        rec = evidence.lean({**e, "n_src": len(e.get("domains") or [1]), "evidence": evidence.status(e)})
+        if e["id"] in links:
+            rec["parallel_id"] = links[e["id"]]
+        for c in e["iso3"]:
+            by_c.setdefault(c, []).append(rec)
     for c, lst in by_c.items():
         lst.sort(key=lambda r: -r["ts"])
         save_json(os.path.join(cdir, f"{c}.json"), {"generated": gen, "iso3": c, "days": 30, "events": lst[:400]})

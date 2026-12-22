@@ -64,3 +64,6 @@
   both dates and labelled as such. Published observations are never rewritten.
 * **Not done:** accuracy per language is not measured; there is no machine translation (headlines stay in their
   original language); interface text is English only.
+
+
+Additional collection targets include Hindi (`hi`), Polish (`pl`), Ukrainian (`uk`) and Italian (`it`). Feed configuration does not guarantee availability. The existing evidence gate still controls scoring. Cross-language links in the desk are automated leads requiring source review.

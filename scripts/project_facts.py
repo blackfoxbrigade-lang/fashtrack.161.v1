@@ -13,7 +13,7 @@ import tomllib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 LANG = {"en": "English", "fr": "French", "es": "Spanish", "pt": "Portuguese", "de": "German", "ar": "Arabic", "ru": "Russian",
-        "tr": "Turkish", "fa": "Persian", "zh": "Chinese"}
+        "tr": "Turkish", "fa": "Persian", "zh": "Chinese", "uk": "Ukrainian", "pl": "Polish", "it": "Italian", "hi": "Hindi"}
 JUR = {"CA-federal": "Parliament of Canada", "CA-ON": "Ontario", "CA-QC": "Quebec", "CA-BC": "British Columbia", "CA-AB": "Alberta",
        "CA-SK": "Saskatchewan", "CA-MB": "Manitoba", "CA-NB": "New Brunswick", "CA-NU": "Nunavut", "CA-NS": "Nova Scotia",
        "CA-NL": "Newfoundland and Labrador", "CA-PE": "Prince Edward Island", "CA-YT": "Yukon", "CA-NT": "Northwest Territories",
