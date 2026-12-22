@@ -382,13 +382,18 @@ async function release(page, mods) {
       {id:"one",title:"<b>Press</b>",source:"Example",ts:1700000000,type:"press",iso3:["CAN","DEU"],url:"https://example.org/report"}
     ]}});
   });
+  const deskCountries=JSON.parse(fs.readFileSync(path.join(site,"data/countries.json"),"utf8"));
+  deskCountries.countries.CAN={name:"Canada"};
+  deskCountries.countries.DEU={name:"Germany"};
+  const countryFixture=JSON.stringify(deskCountries);
+  await desk.route("**/data/countries.json",r=>r.fulfill({body:countryFixture}));
   const edition = JSON.stringify({source:"Synthetic test",fetched:1700000000,sha256:"test",column:"Electoral democracy",countries:
-    Object.fromEntries(Object.keys(JSON.parse(fs.readFileSync(path.join(site,"data/countries.json"),"utf8")).countries).map(k=>[k,{"2000":0,"2002":1}]))});
+    Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
   const graphFixture=JSON.stringify({fetched:1700000000,blocs:{nodes:[{id:"one",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].map(source=>({source,target:"one",type:"member_of"}))}});
   const lawFixture=JSON.stringify({fetched:1700000000,jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
-  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
+  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
   await desk.route("**/data/archive_annual.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
   await desk.waitForSelector(".annual td");
@@ -401,6 +406,9 @@ async function release(page, mods) {
   ok(await desk.locator("article").count()===1 && await desk.locator("article b").count()===0,"desk: literal headlines and event deduplication");
   ok(await desk.locator("#hours span").count()===24,"desk: full UTC window");
   ok(await desk.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"desk: mobile layout");
+  await desk.locator("#evidence summary").first().click();
+  await desk.waitForSelector("#groups .record");
+  ok((await desk.innerText("#groups")).includes("1 list both countries"),"desk: shared institution records");
   await desk.selectOption("#left","CAN");
   await desk.locator("#evidence summary").last().click();
   await desk.waitForSelector("#bills .record");
