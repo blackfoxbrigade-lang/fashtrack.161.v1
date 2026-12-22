@@ -3,7 +3,7 @@
     {"name":"ANSA Politica","url":"https://www.ansa.it/sito/notizie/politica/politica_rss.xml","lang":"it","geo":{"iso3":"ITA"}},
     {"name":"Ukrainska Pravda","url":"https://www.pravda.com.ua/rss/","lang":"uk","geo":{"iso3":"UKR"}},
     {"name":"BBC Hindi","url":"https://feeds.bbci.co.uk/hindi/rss.xml","lang":"hi","geo":{"iso3":"IND"}},
-    {"name":"TVN24 Polska","url":"https://tvn24.pl/wiadomosci-z-kraju,3.xml","lang":"pl","geo":{"iso3":"POL"}},
+    {"name":"Polsat News","url":"https://www.polsatnews.pl/rss/wszystkie.xml","lang":"pl","geo":{"iso3":"POL"}},
     {
       "name": "BBC World",
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
