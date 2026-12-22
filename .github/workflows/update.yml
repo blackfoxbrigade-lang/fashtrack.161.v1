@@ -34,6 +34,7 @@ jobs:
     steps:
       - id: g
         env:
+          SCHEDULE: ${{ github.event.schedule }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then echo run=true >> $GITHUB_OUTPUT; exit 0; fi
@@ -42,7 +43,7 @@ jobs:
           [[ "$last" =~ ^[0-9]+$ ]] || last=0
           now=$(date +%s)
           age=$(( now - last ))
-          if [ "${{ github.event.schedule }}" = "57 * * * *" ] && (( last / 3600 == now / 3600 )) && [ "$sha" = "${{ github.sha }}" ]; then
+          if [ "$SCHEDULE" = "57 * * * *" ] && (( last / 3600 == now / 3600 )) && [ "$sha" = "${{ github.sha }}" ]; then
             echo run=false >> "$GITHUB_OUTPUT"
             exit 0
           fi
