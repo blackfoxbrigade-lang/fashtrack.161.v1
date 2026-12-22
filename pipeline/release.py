@@ -11,7 +11,7 @@ SCHEMA_VERSION = "2.0"
 VERSION_KEYS = ["methodology_version", "methodology_fingerprint", "classifier_version", "source_config_version",
                 "geography_version", "structural_baseline_version", "language_eligibility_version"]
 REQUIRED = ["countries.json", "events.json", "places.json", "meta.json"]
-OPTIONAL = ["entities.json", "activity.json", "social.json", "corrections.json", "coverage.json", "archive.json", "experimental.json",
+OPTIONAL = ["archive_annual.json", "entities.json", "activity.json", "social.json", "corrections.json", "coverage.json", "archive.json", "experimental.json",
             "sources.json", "legislation.json", "review_candidates.json", "languages.json", "briefing.json", "explain.json",
             "validation_external.json", "network.json", "health.json", "about.json", "sensitivity.json", "documents.json", "leaders.json"]
 
