@@ -56,10 +56,10 @@
    "reliability": "Not rated. WWAM does not score outlets; corroboration across independent outlets is what raises an event's weight."
   },
   {
-   "id": "rss:tvn24.pl/wiadomosci-z-kraju,3.xml",
-   "name": "TVN24 Polska",
-   "url": "https://tvn24.pl/wiadomosci-z-kraju,3.xml",
-   "site": "tvn24.pl",
+   "id": "rss:polsatnews.pl/rss/wszystkie.xml",
+   "name": "Polsat News",
+   "url": "https://www.polsatnews.pl/rss/wszystkie.xml",
+   "site": "polsatnews.pl",
    "type": "news",
    "access": "RSS/Atom",
    "coverage": "POL",
