@@ -3,16 +3,22 @@ name: backup-and-restore-drill
 # drill: the copy is unpacked into an empty directory, the pipeline runs on it offline, and the result must pass the
 # publish gate, the JSON Schemas and the state guard. A failure here means the backup could not rebuild the site.
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/backup.yml'
+      - 'pipeline/health.py'
+      - 'scripts/healthcheck.py'
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: backup
+  group: backup-${{ github.event.pull_request.number || 'production' }}
   cancel-in-progress: false
 jobs:
   backup:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,6 +33,7 @@ jobs:
           tar -czf "wwam-state-$(date -u +%F).tar.gz" -C state .
           ls -l wwam-state-*.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
         with:
           name: wwam-state-${{ github.run_id }}
           path: wwam-state-*.tar.gz
