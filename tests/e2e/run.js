@@ -285,7 +285,14 @@ async function release(page, mods) {
        "French interface: navigation and page titles translated, html lang set"); }
   await hash("#/c/PAK"); await pg.waitForTimeout(500);
   ok(/Aperçu/.test(await txt("#panel")) && /Pakistan/.test(await txt("#panel")), "French interface: country panel labels translated, names kept");
-  await pg.click("#uilang"); await pg.waitForFunction(() => document.documentElement.lang === "en", null, { timeout: 10000 }).catch(() => null);
+  for (const [code,label] of [["de","Karte"],["es","Mapa"]]) {
+    await pg.selectOption("#uilang",code);
+    await pg.waitForFunction(x=>document.documentElement.lang===x.code && document.querySelector(".mainnav").textContent.includes(x.label),{code,label},{timeout:15000});
+    await hash("#/news");
+    await pg.waitForFunction(()=>document.querySelector("#news").textContent.includes(D.ev[0].title));
+    ok(true,"Original headlines in "+code);
+  }
+  await pg.selectOption("#uilang","en"); await pg.waitForFunction(() => document.documentElement.lang === "en", null, { timeout: 10000 }).catch(() => null);
   ok(/Map/.test(await txt(".mainnav")) && !/Carte/.test(await txt(".mainnav")), "French interface: switching back restores English");
   // document library: bills and official-source reports, searchable, with permanent identifiers
   await hash("#/documents"); await pg.waitForFunction(() => /documents/.test((document.querySelector("#doccount") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => null);
@@ -420,6 +427,9 @@ async function release(page, mods) {
   await desk.click("article button");
   await desk.click("#matrix button");
   await desk.fill("#body","Research draft");
+  await desk.selectOption("#uilang","es");
+  ok(await desk.innerText("h1")==="Mesa de investigación" && await desk.inputValue("#body")==="Research draft","desk language preserves draft");
+  await desk.selectOption("#uilang","en");
   const [file] = await Promise.all([desk.waitForEvent("download"),desk.click("#backup")]);
   const draftPath=await file.path(), draft=JSON.parse(fs.readFileSync(draftPath,"utf8"));
   ok(draft.refs.length===3 && draft.refs[0].includes("A123") && draft.body==="Research draft","desk: local draft and citations");
