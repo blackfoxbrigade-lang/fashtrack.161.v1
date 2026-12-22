@@ -888,6 +888,83 @@ def uk_parliament(cfg, cache=None):
     return out
 
 
+# United States Congress (1.19.0): the official Congress.gov API (Library of Congress). It needs a free api.data.gov
+# key, read from the CONGRESS_API_KEY environment variable (a repository secret) and sent in a header, so it never
+# appears in a URL, a log or the published data. Without the key the jurisdiction is simply not collected.
+US_API = "https://api.congress.gov/v3/bill"
+US_KEY_ENV = "CONGRESS_API_KEY"
+US_TYPES = {"hr": ("H.R.", "house-bill"), "s": ("S.", "senate-bill"), "hjres": ("H.J.Res.", "house-joint-resolution"),
+            "sjres": ("S.J.Res.", "senate-joint-resolution")}      # bills and joint resolutions: the measures that can become law
+
+
+def _ordinal(n):
+    n = int(n)
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _stage_us(text):
+    """WWAM stage from a bill's latest action (the action itself is kept as `status`)."""
+    t = (text or "").lower()
+    if re.search(r"became (?:public|private) law|signed by (?:the )?president", t):
+        return "enacted"
+    if re.search(r"vetoed|failed of passage|on passage failed|failed passage", t):
+        return "defeated"
+    if re.search(r"presented to (?:the )?president|cleared for white house|resolving differences|passed (?:the )?senate.*house|"
+                 r"conference report", t):
+        return "passed"
+    if re.match(r"(?:on )?(?:amendment|motion|agreeing)|[sh]\.? ?amdt", t):
+        return "second_reading"          # an amendment or motion vote: the bill is on the floor
+    if re.search(r"passed(?:/agreed to)? (?:in )?(?:the )?(?:house|senate)|agreed to in (?:the )?(?:house|senate)", t):
+        return "third_reading"
+    if re.search(r"placed on (?:the )?(?:union |house |senate legislative )?calendar|motion to proceed", t):
+        return "second_reading"
+    if re.search(r"referred to|committee|subcommittee|reported|hearings? held|markup", t):
+        return "committee"
+    return "introduced"
+
+
+def us_congress(cfg, cache=None, key=None):
+    """The most recently updated bills and joint resolutions, `pages` pages of 250, with pauses. Titles only are
+    categorised, like every legislature."""
+    import os
+    import time as _t
+    key = key or os.environ.get(US_KEY_ENV)
+    if not key:
+        raise RuntimeError(f"needs an api.data.gov key ({US_KEY_ENV} not set)")
+    out, seen = [], set()
+    for page in range(cfg.get("pages", 4)):
+        url = f"{US_API}?format=json&limit=250&offset={page * 250}&sort=updateDate+desc"
+        data = json.loads(http_get(url, headers={"Accept": "application/json", "X-Api-Key": key}, timeout=60, retries=2))
+        items = data.get("bills") or []
+        for b in items:
+            typ = (b.get("type") or "").lower()
+            if typ not in US_TYPES or not b.get("title") or not b.get("number") or not b.get("congress"):
+                continue
+            bid = f"US-{b['congress']}-{typ}-{b['number']}"
+            if bid in seen:
+                continue
+            seen.add(bid)
+            title = re.sub(r"\s+", " ", b["title"]).strip()
+            cats = categories(title)
+            if not cats:
+                continue
+            act = b.get("latestAction") or {}
+            label, slug = US_TYPES[typ]
+            out.append({"jurisdiction": "US", "id": bid, "number": f"{label} {b['number']}", "session": f"{_ordinal(b['congress'])} Congress",
+                        "title": title, "long_title": "", "type": "joint resolution" if "jres" in typ else "bill",
+                        "status": re.sub(r"\s+", " ", act.get("text") or "").strip() or None,
+                        "stage": _stage_us(act.get("text")), "categories": cats,
+                        "dates": {"latest_action": _date(act.get("actionDate"))},
+                        "latest": _date(act.get("actionDate")) or (b.get("updateDate") or "")[:10] or None,
+                        "sponsor": None, "sponsor_role": None, "days_to_assent": None,
+                        "url": f"https://www.congress.gov/bill/{_ordinal(b['congress'])}-congress/{slug}/{b['number']}"})
+        if len(items) < 250:
+            break
+        _t.sleep(cfg.get("pause_seconds", 1.0))
+    out.sort(key=lambda x: x["latest"] or "", reverse=True)
+    return out
+
+
 # Municipal pilot (Waterloo Region, 1.18.0): council and committee agendas published through eSCRIBE, the meeting
 # portal both municipalities use (public pages; robots.txt disallows only one unrelated crawler). Agenda item titles
 # are categorised like bill titles; an item on an agenda is a subject that will be discussed, not a decision.
@@ -1017,6 +1094,7 @@ ADAPTERS = {"CA-federal": ("Canada (federal Parliament)", "LEGISinfo, Parliament
             "CA-NL": ("Newfoundland and Labrador (House of Assembly)", "House of Assembly of Newfoundland and Labrador", newfoundland,
                       "https://www.assembly.nl.ca/HouseBusiness/Bills/"),
             "GB-UK": ("United Kingdom (Parliament)", "UK Parliament Bills API", uk_parliament, "https://bills.parliament.uk/"),
+            "US": ("United States (Congress)", "Congress.gov API (Library of Congress)", us_congress, "https://www.congress.gov/"),
             "CA-ON-WR": ("Region of Waterloo (regional council and committees; municipal pilot)", "Regional Municipality of Waterloo, eSCRIBE agendas",
                          region_of_waterloo, "https://pub-regionofwaterloo.escribemeetings.com/"),
             "CA-ON-KIT": ("City of Kitchener (council and committees; municipal pilot)", "City of Kitchener, eSCRIBE agendas", kitchener,
@@ -1044,6 +1122,15 @@ def _one(jid, cfg, cache, prev_recs):
                  "stale": True}, prev_recs)
 
 
+NEEDS_KEY = {"US": US_KEY_ENV}
+
+
+def active(jid):
+    """False for a source that needs a key nobody has provided: it is left out, not reported as failing."""
+    import os
+    return jid not in NEEDS_KEY or bool(os.environ.get(NEEDS_KEY[jid]))
+
+
 def collect(cfg, previous, cache=None, only=None, workers=6):
     """Fetch every configured jurisdiction (or only those in `only`), several legislatures at a time (each adapter
     keeps its own pauses between requests to the same site); a failing source keeps its previous records (marked
@@ -1053,7 +1140,7 @@ def collect(cfg, previous, cache=None, only=None, workers=6):
     prev_by, prev_j = {}, {j["id"]: j for j in (previous or {}).get("jurisdictions", [])}
     for b in (previous or {}).get("bills", []):
         prev_by.setdefault(b["jurisdiction"], []).append(b)
-    ids = cfg.get("jurisdictions", ["CA-federal"])
+    ids = [j for j in cfg.get("jurisdictions", ["CA-federal"]) if active(j)]
     todo = [j for j in ids if only is None or j in only or j not in prev_j]
     with ThreadPoolExecutor(max(1, min(workers, len(todo) or 1))) as ex:
         done = dict(zip(todo, ex.map(lambda j: _one(j, cfg, cache, prev_by.get(j, [])), todo)))
@@ -1063,9 +1150,11 @@ def collect(cfg, previous, cache=None, only=None, workers=6):
         bills += recs
     return {"jurisdictions": juris, "bills": bills,
             "categories": {k: v[0] for k, v in CATEGORIES.items()},
-            "stages": {"introduced": "Introduced", "second_reading": "Second reading", "committee": "In committee or report stage",
-                       "third_reading": "Third reading", "passed": "Passed third reading, awaiting Royal Assent",
-                       "enacted": "Royal Assent (enacted; may not yet be in force)",
+            "stages": {"introduced": "Introduced", "second_reading": "Second reading (US: on the calendar, awaiting a floor vote)",
+                       "committee": "In committee or report stage",
+                       "third_reading": "Third reading (US: passed one chamber)",
+                       "passed": "Passed, awaiting Royal Assent (US: passed both chambers, awaiting the President)",
+                       "enacted": "Enacted: Royal Assent or signed into law (may not yet be in force)",
                        "defeated": "Defeated", "not_proceeded": "Not proceeded with",
                        "agenda": "On a municipal council or committee agenda (a subject for discussion, not a decision)"},
             "note": "Descriptive tracking of bills whose titles touch civil liberties. Never scored. A category is a subject, "

@@ -85,6 +85,7 @@ jobs:
           ACLED_EMAIL: ${{ secrets.ACLED_EMAIL }}
           ACLED_PASSWORD: ${{ secrets.ACLED_PASSWORD }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
           WWAM_LLM: ${{ vars.WWAM_LLM }}
         run: python -m pipeline.run --state state --out dist/data
 

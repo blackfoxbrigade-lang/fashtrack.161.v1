@@ -23,7 +23,7 @@ It runs entirely on free infrastructure: GitHub Actions and GitHub Pages, with n
 | Scoring methodology | 1.3 |
 | News feeds (RSS) | 220, plus GDELT (GKG files every 15 minutes) |
 | Collection languages | 10: English, Arabic, Chinese, French, German, Persian, Portuguese, Russian, Spanish, Turkish |
-| Legislatures monitored | 12: Parliament of Canada, Ontario, Quebec, British Columbia, Alberta, Saskatchewan, Manitoba, New Brunswick, Nunavut, Nova Scotia, Newfoundland and Labrador, UK Parliament |
+| Legislatures monitored | 13: Parliament of Canada, Ontario, Quebec, British Columbia, Alberta, Saskatchewan, Manitoba, New Brunswick, Nunavut, Nova Scotia, Newfoundland and Labrador, UK Parliament, US Congress (once the CONGRESS_API_KEY secret is set) |
 | Not yet monitored | Prince Edward Island, Yukon, Northwest Territories |
 | Municipal agendas (pilot) | Region of Waterloo, City of Kitchener |
 | Blocs read for the network map | 27 |

@@ -34,8 +34,8 @@ Requirement-by-requirement status: IMPLEMENTATION_MATRIX.md (directive rows D3.x
 2. Close "Not covered" regression scenarios where data allows: inconsistent model results check (19), state-controlled
    source flag (27, needs a documented classification such as Wikidata), publication versus event date (47),
    organisational renames (14), reversed recovery (44), source ownership (25).
-3. More legislatures: US Congress needs a free api.data.gov key (owner action: add it as a repository secret).
-   Australia (firewall), New Zealand (404), the EU Legislative Observatory (404) and EUR-Lex (challenge) refused or
+3. More legislatures: US Congress adapter built (1.19.0); it starts once the owner adds the `CONGRESS_API_KEY`
+   repository secret (key to be replaced before the public launch). Australia (firewall), New Zealand (404), the EU Legislative Observatory (404) and EUR-Lex (challenge) refused or
    failed automated requests and are not worked around.
 4. Side-by-side network comparison; network density and node-size controls.
 5. 2 Jan 2027: interim review of model C; from 16 Jan 2027: production recommendation possible (not automatic).

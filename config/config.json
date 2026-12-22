@@ -1551,6 +1551,7 @@
       "CA-NS",
       "CA-NL",
       "GB-UK",
+      "US",
       "CA-ON-WR",
       "CA-ON-KIT"
     ],
@@ -1607,6 +1608,10 @@
       "days_ahead": 30,
       "max_agendas": 6,
       "pause_seconds": 6.0
+    },
+    "US": {
+      "pages": 4,
+      "pause_seconds": 1.0
     }
   },
   "languages": {

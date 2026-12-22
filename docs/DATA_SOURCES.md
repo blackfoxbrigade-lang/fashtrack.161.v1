@@ -16,6 +16,7 @@
 | geoBoundaries (Kenya, DR Congo provinces) | Province boundaries | Kenya public domain; DR Congo © OpenStreetMap contributors, ODbL. |
 | Natural Earth | Country and province boundaries | Public domain. |
 | UK Parliament Bills API (bills-api.parliament.uk) | UK bill titles, stages and dates | Open Parliament Licence v3.0: "Contains Parliamentary information licensed under the Open Parliament Licence v3.0." |
+| Congress.gov API (Library of Congress, api.congress.gov) | US bill and joint resolution titles, latest actions and dates | Congress.gov data are public-domain US government works; free api.data.gov key (repository secret `CONGRESS_API_KEY`, sent in a header, never published); rate limit 5,000 requests an hour, WWAM uses at most 4 a run |
 | Official legislature websites (Canada, 11 legislatures) | Bill titles, stages and dates | Public records; links to the official pages; each site's crawl delay respected; no access restriction bypassed. |
 | Region of Waterloo and City of Kitchener agendas (eSCRIBE meeting portals; municipal pilot) | Council and committee agenda item titles and links | Public records; titles and links only; robots.txt checked (it excludes one unrelated crawler); at most 6 agenda pages per municipality per run, 6 seconds apart, stopping at any refusal or "too many requests" answer; past agendas read once. |
 | globe.gl (self-hosted, `web/vendor`) | 3D globe | MIT. |

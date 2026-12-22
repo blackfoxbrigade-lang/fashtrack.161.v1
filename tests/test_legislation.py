@@ -486,3 +486,60 @@ class EscribeTest(unittest.TestCase):
         gets = []
         recs = L.escribe("CA-ON-KIT", {"max_agendas": 2}, None, [], date(2026, 12, 21), lambda u, b: cal, lambda u: gets.append(u) or "", lambda s: None)
         self.assertEqual((len(gets), sum(1 for r in recs if r.get("hidden"))), (2, 2))
+
+
+class USCongressTest(unittest.TestCase):
+    """US Congress (Congress.gov API): bills and joint resolutions; the key goes in a header and nowhere else."""
+    PAGE = {"bills": [
+        {"congress": 119, "type": "HR", "number": "1234", "title": "Protest Surveillance Limits Act", "originChamber": "House",
+         "latestAction": {"actionDate": "2026-12-10", "text": "Referred to the House Committee on the Judiciary."}, "updateDate": "2026-12-11"},
+        {"congress": 119, "type": "S", "number": "88", "title": "A bill to rename a post office", "originChamber": "Senate",
+         "latestAction": {"actionDate": "2026-12-09", "text": "Became Public Law No: 119-90."}, "updateDate": "2026-12-09"},
+        {"congress": 119, "type": "HRES", "number": "5", "title": "Expressing support for press freedom", "originChamber": "House",
+         "latestAction": {"actionDate": "2026-12-08", "text": "Submitted in the House"}},
+        {"congress": 119, "type": "SJRES", "number": "21", "title": "Joint resolution terminating the national emergency declared on immigration",
+         "originChamber": "Senate", "latestAction": {"actionDate": "2026-12-05", "text": "Passed Senate without amendment by Yea-Nay Vote. 51 - 48."}}]}
+
+    def setUp(self):
+        self.calls = []
+
+        def fake(url, headers=None, **kw):
+            self.calls.append((url, headers))
+            return json.dumps(self.PAGE)
+        self._orig, L.http_get = L.http_get, fake
+
+    def tearDown(self):
+        L.http_get = self._orig
+
+    def test_bills_categorised_staged_and_linked(self):
+        recs = L.us_congress({"pages": 1}, key="test-key-not-real")
+        self.assertEqual([(r["number"], r["stage"], r["session"]) for r in recs],
+                         [("H.R. 1234", "committee", "119th Congress"), ("S.J.Res. 21", "third_reading", "119th Congress")])
+        self.assertEqual(recs[0]["url"], "https://www.congress.gov/bill/119th-congress/house-bill/1234")
+        self.assertEqual(recs[1]["url"], "https://www.congress.gov/bill/119th-congress/senate-joint-resolution/21")
+        url, headers = self.calls[0]
+        self.assertNotIn("test-key-not-real", url)                       # the key never travels in a URL
+        self.assertEqual(headers["X-Api-Key"], "test-key-not-real")
+        self.assertNotIn("test-key-not-real", json.dumps(recs))
+
+    def test_without_a_key_the_source_is_left_out_not_failed(self):
+        import os
+        old = os.environ.pop("CONGRESS_API_KEY", None)
+        try:
+            out = L.collect({"jurisdictions": ["US"], "US": {"pages": 1}}, None)
+            self.assertEqual((out["jurisdictions"], out["bills"], self.calls), ([], [], []))
+            os.environ["CONGRESS_API_KEY"] = "test-key-not-real"
+            out = L.collect({"jurisdictions": ["US"], "US": {"pages": 1}}, None)
+            self.assertEqual((out["jurisdictions"][0]["id"], out["jurisdictions"][0]["ok"], out["jurisdictions"][0]["bills"]), ("US", True, 2))
+        finally:
+            os.environ.pop("CONGRESS_API_KEY", None)
+            if old is not None:
+                os.environ["CONGRESS_API_KEY"] = old
+
+    def test_stage_from_latest_action(self):
+        for text, want in [("Became Public Law No: 119-21.", "enacted"), ("Presented to President.", "passed"),
+                           ("Vetoed by President.", "defeated"), ("Placed on the Union Calendar, Calendar No. 312.", "second_reading"),
+                           ("Read twice and referred to the Committee on Homeland Security.", "committee"), ("Introduced in House", "introduced"),
+                           ("Amendment SA 12 not agreed to in Senate.", "second_reading"),
+                           ("Passed/agreed to in House: On passage Passed by recorded vote: 220 - 207.", "third_reading")]:
+            self.assertEqual(L._stage_us(text), want, text)

@@ -559,7 +559,8 @@ def run(args):
         "scoring_languages": ["en"] + sorted(k for k, v in (lst.get("languages") or lst).items()
                                              if isinstance(v, dict) and v.get("state") in ("active", "eligible")),
         "countries_scored": len(scores), "baseline_countries": len(base), "places_scored": len(places),
-        "legislatures_monitored": len([j for j in cfg.get("legislation", {}).get("jurisdictions", []) if j not in legislation.ESCRIBE])
+        "legislatures_monitored": len([j for j in cfg.get("legislation", {}).get("jurisdictions", [])
+                                       if j not in legislation.ESCRIBE and legislation.active(j)])
         if cfg.get("legislation", {}).get("enabled") else 0,
         "municipal_coverage": "pilot: Region of Waterloo and City of Kitchener council and committee agendas (eSCRIBE), descriptive only",
         "office_holders": {"count": len(lead.get("people") or []), "status": lead.get("status"), "source": "Wikidata (CC0)",

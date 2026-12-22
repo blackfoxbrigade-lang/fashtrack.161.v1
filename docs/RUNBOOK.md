@@ -117,6 +117,7 @@ Actions → **build-geo** → Run workflow. It rebuilds the gazetteer, state/pro
 | `ACLED_EMAIL`, `ACLED_PASSWORD` | Secrets | Adds ACLED political-violence data to scores (free researcher account at acleddata.com) |
 | `ANTHROPIC_API_KEY` | Secret | With `WWAM_LLM` = `1` (Variable): paid Claude second pass for much better accuracy |
 | `SITE_URL` | Variable | Only if you move the site to your own domain |
+| `CONGRESS_API_KEY` | Secret | US Congress bills in the legislation monitor (free api.data.gov key, api.data.gov/signup). Without it the US is simply not listed. Replace it with a fresh key before the public launch: sign up again, paste the new key over the old secret; nothing else changes |
 
 ## Part F. When something is wrong
 

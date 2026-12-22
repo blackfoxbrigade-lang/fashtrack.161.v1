@@ -2,6 +2,15 @@
 
 Newest first. Each entry: decision, why, alternatives considered, how to reverse.
 
+## 2026-12-21 · US Congress through the official API, key as a secret
+The owner obtained a free api.data.gov key. It is stored only as the repository secret `CONGRESS_API_KEY`, passed to
+the pipeline step's environment and sent in the `X-Api-Key` header (not the URL, so it cannot reach logs, caches or
+published data). The owner will replace it with a fresh key at the public launch. Only bills and joint resolutions
+are read (simple and concurrent resolutions cannot become law); the stage comes from the latest action because the
+list endpoint carries no history, and the action text is shown as the status. Without the key the jurisdiction is
+left out, not reported as a failure. Alternatives: GovTrack (refused automated requests with 403); ProPublica's
+Congress API (discontinued). Reverse: remove `US` from the legislation jurisdictions.
+
 ## 2026-12-21 · Office-holders from Wikidata instead of hand-kept names
 Hand-kept names (Trump, Rubio, Hegseth, Noem, Vance) went stale the day an office changed hands and broke the rule
 that nothing is maintained by hand. Heads of state and government come from Wikidata's P35 and P6 statements without

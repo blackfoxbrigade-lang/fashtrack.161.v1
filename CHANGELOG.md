@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+* **US Congress in the legislation monitor.** Bills and joint resolutions whose titles touch civil liberties, from the
+  official Congress.gov API, with their latest action and a link to Congress.gov. The stage is read from the latest
+  action (for example "passed one chamber"). It switches on once the `CONGRESS_API_KEY` repository secret exists;
+  without it the US is left out rather than shown as failing. The key travels only in a request header.
+* Stage names now fit both Westminster and US procedure ("Enacted: Royal Assent or signed into law").
+
 ## 1.18.0 — 21 Dec 2026
 
 * **Leadership changes followed automatically.** Current heads of state and government of every country, and a few

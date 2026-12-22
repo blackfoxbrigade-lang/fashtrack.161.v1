@@ -210,7 +210,8 @@ country score), `events`, `sources`, `by_type`, `watch`.
 Tracked bills (descriptive, never scored). `jurisdictions`: one entry per legislature with `source`, `source_url`,
 `ok` and `bills`. Each bill: `jurisdiction` (`CA-federal`, `CA-ON`, `CA-QC`, `CA-BC`, `CA-AB`, `CA-SK`, `CA-MB`, `CA-NB`, `CA-NU`), `id`, `number`, `session`, `title`, `stage`
 (`introduced`, `second_reading`, `committee`, `third_reading`, `passed`, `enacted`, `defeated`, `not_proceeded`;
-`agenda` for municipal agenda items, jurisdictions `CA-ON-WR` and `CA-ON-KIT`, since 1.18.0, with `dates.meeting`),
+`agenda` for municipal agenda items, jurisdictions `CA-ON-WR` and `CA-ON-KIT`, since 1.18.0, with `dates.meeting`;
+jurisdiction `US` since 1.19.0 when a key is configured, stage from the latest action, with `dates.latest_action`),
 `status` (the official wording), `categories` (subjects from the title; `expedited_procedure` for Ontario bills with
 time allocation or closure in the procedural record; `fast_passage` for bills with 3 days or fewer from first reading
 to Royal Assent), `days_to_assent`, `in_force` (Alberta: coming-into-force note with statute chapter), `chapter` (British Columbia), `dates`, `latest`, `sponsor`, `url`, and for Ontario
