@@ -351,6 +351,8 @@ def run(args):
 
     out = args.out
     annual.publish(args.state, out, now, gen, net)
+    for indicator in annual.EXTRA:
+        annual.publish(args.state, out, now, gen, net, indicator)
     # the app loads countries.json on every visit; the full score breakdown (indicators, recency, limits, reasons) is
     # in explain.json, loaded when someone opens a country's Explain tab, compares, or opens an event page
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "explain": "data/explain.json", "countries": {

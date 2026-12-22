@@ -1,4 +1,4 @@
-"""Annual V-Dem electoral democracy series, separate from observed WWAM scores."""
+"""Annual V-Dem indicator series, separate from observed WWAM scores."""
 import csv
 import hashlib
 import io
@@ -13,12 +13,23 @@ URL = OWID.format(SLUG)
 FILE = "archive_annual.json"
 
 
-def parse(raw, year):
+EXTRA = {
+    "expression": ("press", ("expression",)),
+    "liberal": ("minorities", ("liberal democracy",)),
+    "integrity": ("violence", ("physical integrity", "physical violence")),
+    "institutions": ("courts", ("liberal component", "liberal political", "liberal institutions")),
+}
+
+
+def parse(raw, year, key=None):
+    slug, labels = EXTRA[key] if key else ("elections", ("electoral democracy",))
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig")))
     header = next(reader, [])
-    cols = [i for i, field in enumerate(header) if i >= 3 and "electoral democracy" in field.lower()]
+    cols = [i for i, field in enumerate(header) if i >= 3
+            and not any(k in field.lower() for k in ("annotation", "region", "bound"))
+            and any(label in field.lower() for label in labels)]
     if header[:3] != ["Entity", "Code", "Year"] or len(cols) != 1:
-        raise ValueError("unexpected electoral democracy columns")
+        raise ValueError(f"unexpected {slug} columns {header[:8]}")
     col = cols[0]
     countries = {}
     for row in reader:
@@ -29,22 +40,24 @@ def parse(raw, year):
             continue
         y, v = int(row[2]), float(row[col])
         if not 0 <= v <= 1 or not 1 <= y <= year:
-            raise ValueError("invalid year or electoral democracy index")
+            raise ValueError("invalid year or index")
         series = countries.setdefault(code, {})
         if str(y) in series and series[str(y)] != v:
             raise ValueError("conflicting country-year observations")
         series[str(y)] = v
     return {"countries": countries, "column": header[col], "sha256": hashlib.sha256(raw).hexdigest(),
-            "source": "V-Dem via Our World in Data", "url": URL}
+            "source": "V-Dem via Our World in Data", "url": OWID.format(SLUGS[slug])}
 
 
-def publish(state, out, now, generated, live):
-    cache = os.path.join(state, FILE)
+def publish(state, out, now, generated, live, key=None):
+    filename = f"archive_{key}.json" if key else FILE
+    url = OWID.format(SLUGS[EXTRA[key][0]]) if key else URL
+    cache = os.path.join(state, filename)
     old = load_json(cache, {})
     result = old
     if live and now - old.get("fetched", 0) >= 14 * 86400:
         try:
-            data = parse(http_get(URL, timeout=20, retries=0, binary=True), datetime.fromtimestamp(now, UTC).year)
+            data = parse(http_get(url, timeout=20, retries=0, binary=True), datetime.fromtimestamp(now, UTC).year, key)
             rows = data["countries"]
             if len(rows) < 150 or max(map(len, rows.values())) < 75:
                 raise ValueError("insufficient historical coverage")
@@ -54,6 +67,8 @@ def publish(state, out, now, generated, live):
             save_json(cache, data)
             result = data
         except Exception as exc:  # optional history cannot interrupt collection
-            log("Annual history unavailable, retaining previous edition:", exc)
+            log("Annual history unavailable, retaining previous edition:", filename, exc)
     if result:
-        save_json(os.path.join(out, FILE), {**result, "generated": generated})
+        log("Annual edition", filename, len(result["countries"]), "countries",
+            sum(len(series) for series in result["countries"].values()), "observations")
+        save_json(os.path.join(out, filename), {**result, "generated": generated})

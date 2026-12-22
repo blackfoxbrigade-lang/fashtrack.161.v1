@@ -25,3 +25,12 @@ class AnnualTest(unittest.TestCase):
                 annual.publish(tmp, Path(tmp) / "out", 1800000000, "test", live)
                 self.assertEqual(annual.load_json(Path(tmp) / "out" / annual.FILE, {})["fetched"], 1)
             get.assert_called_once()
+
+    def test_series_identity_and_separate_urls(self):
+        for key, (slug, labels) in annual.EXTRA.items():
+            data = HEADER.replace(b"Electoral Democracy", labels[0].encode()) + b"A,CAN,2001,,0.5"
+            edition = annual.parse(data, 2026, key)
+            self.assertEqual(edition["countries"]["CAN"]["2001"], 0.5)
+            self.assertIn(annual.SLUGS[slug], edition["url"])
+            with self.assertRaises(ValueError):
+                annual.parse(HEADER, 2026, key)
