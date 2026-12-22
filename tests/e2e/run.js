@@ -382,7 +382,13 @@ async function release(page, mods) {
       {id:"one",title:"<b>Press</b>",source:"Example",ts:1700000000,type:"press",iso3:["CAN","DEU"],url:"https://example.org/report"}
     ]}});
   });
+  const edition = JSON.stringify({source:"Synthetic test",fetched:1700000000,sha256:"test",column:"Electoral democracy",countries:
+    Object.fromEntries(Object.keys(JSON.parse(fs.readFileSync(path.join(site,"data/countries.json"),"utf8")).countries).map(k=>[k,{"2000":0,"2002":1}]))});
+  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/archive_annual.json":{sha256:sha(edition)}}}}));
+  await desk.route("**/data/archive_annual.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
+  await desk.waitForSelector(".annual td");
+  ok(await desk.locator(".annual tbody tr").count()===3 && await desk.locator(".annual tbody tr").nth(1).locator("td").first().textContent()==="—","desk: missing annual observation stays blank");
   await desk.waitForSelector("article button");
   ok(await desk.locator("article").count()===1 && await desk.locator("article b").count()===0,"desk: literal headlines and event deduplication");
   ok(await desk.locator("#hours span").count()===24,"desk: full UTC window");

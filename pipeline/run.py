@@ -10,6 +10,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from . import (
+    annual,
     archive,
     briefing,
     classify,
@@ -349,6 +350,7 @@ def run(args):
                    "lifecycle": evidence.lifecycle(e, fups.get(e["id"], []), corr_by_event.get(e["id"], []))[0]} for e in pub]
 
     out = args.out
+    annual.publish(args.state, out, now, gen, net)
     # the app loads countries.json on every visit; the full score breakdown (indicators, recency, limits, reasons) is
     # in explain.json, loaded when someone opens a country's Explain tab, compares, or opens an event page
     save_json(os.path.join(out, "countries.json"), {"generated": gen, "explain": "data/explain.json", "countries": {

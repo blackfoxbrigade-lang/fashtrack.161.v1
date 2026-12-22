@@ -12,6 +12,11 @@
 <label>First country<select id="left"></select></label><label>Second country<select id="right"></select></label><label>Score date · UTC<select id="day"><option value="">Latest release</option></select></label></div></fieldset>
 <p id="stamp" aria-live="polite"></p><div id="matrix"></div><p class="hint">Higher scores indicate greater estimated risk. Reporting volume and data gaps affect comparisons. Missing observations appear as —.</p>
 <div id="people"></div></section>
+<section id="annual"><p class="eyebrow">Imported history / annual</p><h2>Electoral democracy</h2>
+<p>Higher values indicate greater electoral democracy (0–1). These are external annual observations, separate from WWAM risk scores. Country codes may span changes in territory or government. A dash means no observation.</p>
+<p id="annualSource" role="status">Checking availability…</p>
+<div class="row" id="years" hidden><label>First year<input id="since" type="number" placeholder="Earliest available"></label><label>Last year<input id="until" type="number" placeholder="Latest available"></label></div>
+<div id="series"></div><a href="https://ourworldindata.org/grapher/electoral-democracy-index" target="_blank" rel="noopener noreferrer">Source and methodology ↗</a></section>
 <section id="reports"><h2>Recent reporting</h2><p>Latest release only, independent of the score date above. Up to 400 reports per country in the last 30 days. Verify automated classifications with the original publishers.</p>
 <div class="row"><label>Search headlines<input type="search" id="q" placeholder="Search both countries"></label><label>Indicator<select id="topic"><option value="">All indicators</option></select></label></div>
 <p id="feednote"></p><p id="count" role="status"></p><div id="articles"></div><button id="more" hidden>Show more</button></section>

@@ -190,6 +190,55 @@ async function compare() {
   $("feednote").textContent=missing.length?"No matching feed file for "+missing.join(", ")+". Coverage may be incomplete.":"";
   displayReports();
 }
+let annual;
+function drawAnnual() {
+  const area=$("series");
+  area.replaceChildren();
+  if (!annual) return;
+  const ids=Array.from(new Set([$("left").value,$("right").value]));
+  const years=ids.flatMap(id=>Object.keys(annual.countries[id]||{}).map(Number));
+  if (!years.length) { area.textContent="No annual observations for this selection."; return; }
+  const first=Math.min(...years), last=Math.max(...years);
+  const from=Math.max(first, Number($("since").value)||first);
+  const until=Math.min(last, Number($("until").value)||last);
+  if (from>until || !Number.isInteger(from) || !Number.isInteger(until)) {area.textContent="Choose whole years within "+first+"–"+last+".";return;}
+  const table=node("table","");
+  table.className="annual";
+  const row=table.createTHead().insertRow();
+  row.append(node("th","Year"),...ids.map(id=>node("th",countries[id].name)));
+  const body=table.createTBody();
+  for(let y=until;y>=from;y--){
+    const r=body.insertRow();
+    r.append(node("th",y));
+    for(const id of ids){
+      const v=annual.countries[id]?.[y], cell=node("td","");
+      if (v==null) cell.textContent="—";
+      else {
+        const meter=node("meter","");
+        meter.min=0;meter.max=1;meter.value=v;
+        meter.setAttribute("aria-hidden","true");
+        cell.append(meter,document.createTextNode(String(v)));
+      }
+      r.append(cell);
+    }
+  }
+  const wrap=node("div","");
+  wrap.className="scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Annual values");
+  wrap.append(table);
+  const ref=[annual.source,annual.column,ids.join(" / "),from+"–"+until,"Retrieved "+iso(annual.fetched).slice(0,10),annual.url,"Source SHA-256 "+annual.sha256].join(" · ");
+  area.append(cite(ref),wrap);
+  saved();
+}
+$("since").onchange=$("until").onchange=drawAnnual;
+async function historical() {
+  try {
+    annual=await read("archive_annual");
+    $("annualSource").textContent=annual.source+" · "+annual.column+" · source retrieved "+iso(annual.fetched).slice(0,10);
+    $("years").hidden=false;
+    drawAnnual();
+  } catch { $("annualSource").textContent="No verified annual edition in this release."; }
+}
+
 async function start() {
   manifest=await read("release",false);
   if(manifest.validation?.status!=="valid")throw Error();
@@ -203,7 +252,8 @@ async function start() {
     if(/^\d{4}-\d\d-\d\d$/.test(day))$("day").add(new Option(day,day));
   for(const k of ["violence","press","courts","elections","minorities","context"])$("topic").add(new Option(metric[k]||"Context",k));
   $("controls").disabled=false;
-  $("controls").onchange=compare;
+  $("controls").onchange=()=>{ drawAnnual(); compare(); };
+  historical();
   await compare();
 }
 start().catch(()=>{$("status").textContent="Unable to verify this release. Reload later. Local drafting is available.";});
