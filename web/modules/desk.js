@@ -718,6 +718,24 @@ function trend(ids, from, until, area) {
     summary.append(" Change from "+first+" to "+last+" in index points, rounded to three decimals.");
   } else summary.append(" At least two comparable years are needed to calculate change.");
   area.append(summary);
+  const changes=node("details","");
+  changes.id="turns";
+  changes.append(node("summary","Largest annual changes"),
+    node("p","Up to five per country by absolute change. Only adjacent years observed for every selected country qualify. Changes are descriptive and may reflect uncertainty or revisions."));
+  const ends=common.filter(y=>y>from && ids.every(id=>Number.isFinite(value(id,y-1))));
+  for(const id of ids){
+    changes.append(node("h3",countries[id].name+" · "+ends.length+" comparable intervals"));
+    const ranked=ends.map(y=>({y,d:value(id,y)-value(id,y-1)}))
+      .filter(x=>x.d!==0).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)||b.y-a.y).slice(0,5);
+    if(!ranked.length)changes.append(node("p","No measurable change in comparable intervals."));
+    for(const {y,d} of ranked){
+      const label=(y-1)+"–"+y+" · "+value(id,y-1)+" → "+value(id,y)+" ("+(d>0?"+":"")+Number(d.toPrecision(4))+")";
+      const line=node("p",label+" ");
+      line.append(cite([annual.source,annual.column,id,label,annual.url,iso(annual.fetched),annual.sha256].join(" · ")));
+      changes.append(line);
+    }
+  }
+  area.append(changes);
   const svg=(tag,attributes)=>{
     const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
     for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);
@@ -760,7 +778,7 @@ function trend(ids, from, until, area) {
     const rows=[["year",...ids,"source_sha256","retrieved_utc"],...years.map(y=>[y,...ids.map(id=>value(id,y)??""),annual.sha256,iso(annual.fetched)])];
     const a=node("a","");
     a.href=URL.createObjectURL(new Blob([rows.map(row=>row.join(",")).join("\r\n")],{type:"text/csv"}));
-    a.download="electoral-democracy-"+ids.join("-")+"-"+from+"-"+until+".csv";
+    a.download=$("indicator").value+"-"+ids.join("-")+"-"+from+"-"+until+".csv";
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   };
@@ -869,13 +887,48 @@ function drawAnnual() {
   saved();
 }
 $("since").onchange=$("until").onchange=drawAnnual;
-async function historical() {
+const indicators={
+  annual:["Electoral democracy","Elections, participation, association and expression."],
+  expression:["Freedom of expression","Freedom to discuss politics and access alternative information."],
+  liberal:["Liberal democracy","Electoral democracy combined with rights and checks on power."],
+  integrity:["Physical integrity","Protection from political killings and torture."],
+  institutions:["Liberal institutions","Rights, rule of law and constraints on executive power."]
+};
+const editions=new Map();
+let token=0;
+async function selectSeries(){
+  const request=++token, key=$("indicator").value;
+  annual=null;
+  $("series").replaceChildren();
+  $("methodLink").hidden=true;
+  $("definition").textContent=indicators[key]?.[1]||"";
+  $("annualSource").textContent="Verifying edition…";
   try {
-    annual=await read("archive_annual");
-    $("annualSource").textContent=annual.source+" · "+annual.column+" · source retrieved "+iso(annual.fetched).slice(0,10);
+    const data=editions.get(key)||await read("archive_"+key);
+    if(request!==token)return;
+    const date=iso(data.fetched).slice(0,10);
+    annual=data;
+    editions.set(key,data);
+    $("annualSource").textContent=data.source+" · "+data.column+" · source retrieved "+date+" · "+Object.keys(data.countries).length+" country codes";
+    if(data.url?.startsWith("https://ourworldindata.org/grapher/")){
+      $("methodLink").href=data.url.split(".csv")[0];
+      $("methodLink").hidden=false;
+    }
     $("years").hidden=false;
     drawAnnual();
-  } catch { $("annualSource").textContent="No verified annual edition in this release."; }
+  } catch {
+    if(request===token)$("annualSource").textContent="No verified annual edition in this release.";
+  }
+}
+function historical(){
+  for(const [key,[label]] of Object.entries(indicators)){
+    const option=new Option(label,key);
+    option.disabled=!manifest.datasets["data/archive_"+key+".json"];
+    if(option.disabled)option.text+=" · unavailable";
+    $("indicator").add(option);
+  }
+  $("indicator").onchange=selectSeries;
+  selectSeries();
 }
 
 async function start() {

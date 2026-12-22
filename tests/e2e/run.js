@@ -400,12 +400,17 @@ async function release(page, mods) {
   const lawFixture=JSON.stringify({fetched:"2026-12-22T00:00+00:00",jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
-  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
+  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
   await desk.route("**/data/archive_annual.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
+  await desk.route("**/data/archive_expression.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
   await desk.waitForSelector(".annual td");
   ok(await desk.locator(".annual tbody tr").count()===3 && await desk.locator(".annual tbody tr").nth(1).locator("td").first().textContent()==="—","desk: missing annual observation stays blank");
   ok((await desk.innerText("#coverage")).includes("2 of 3") && await desk.locator(".trend path").first().getAttribute("d").then(d=>!d.includes("L")),"desk: no interpolation across gaps");
+  ok((await desk.textContent("#turns")).includes("0 comparable intervals"),"desk: never rank changes across a missing year");
+  await desk.selectOption("#indicator","expression");
+  await desk.waitForSelector("#exportAnnual");
+  ok((await desk.innerText("#definition")).includes("discuss politics"),"desk: switch historical series");
   const [annualFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#exportAnnual")]);
   const csvRows=fs.readFileSync(await annualFile.path(),"utf8").split("\r\n");
   ok(csvRows.length===4 && csvRows[1].startsWith("2000,0,") && csvRows[2].startsWith("2001,,"),"desk: annual CSV preserves zeros and missing observations");

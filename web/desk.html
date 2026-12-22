@@ -17,11 +17,11 @@
 <details><summary>Institutional memberships</summary><p>Selected institutions only. Memberships may cover different periods. A shared listing does not establish cooperation or simultaneous membership.</p><label>Membership year (optional, requires a recorded start)<input id="memberYear" type="number" min="1000" max="9999"></label><div id="groups">Checking records…</div></details>
 <details><summary>Legislative records</summary><p>Selected Canadian and UK jurisdictions only. Check the original record for amendments and current status.</p>
 <label>Search by bill number, title, status or jurisdiction<input id="billQuery" type="search"></label><div id="bills">Checking records…</div></details></section>
-<section id="annual"><p class="eyebrow">Imported history / annual</p><h2>Electoral democracy</h2>
-<p>Higher values indicate greater electoral democracy (0–1). These are external annual observations, separate from WWAM risk scores. Country codes may span changes in territory or government. A dash means no observation.</p>
+<section id="annual"><p class="eyebrow">Imported history / annual</p><h2>Historical indicators</h2><label>Annual series<select id="indicator"></select></label><p id="definition"></p>
+<p>All indices run from 0 to 1. Higher values indicate stronger protections or democratic institutions. These are external annual observations, separate from WWAM risk scores. Country codes may span changes in territory or government. A dash means no observation.</p>
 <p id="annualSource" role="status">Checking availability…</p>
 <div class="row" id="years" hidden><label>First year<input id="since" type="number" placeholder="Earliest available"></label><label>Last year<input id="until" type="number" placeholder="Latest available"></label></div>
-<div id="series"></div><a href="https://ourworldindata.org/grapher/electoral-democracy-index" target="_blank" rel="noopener noreferrer">Source and methodology ↗</a></section>
+<div id="series"></div><a id="methodLink" hidden href="https://ourworldindata.org/grapher/electoral-democracy-index" target="_blank" rel="noopener noreferrer">Source and methodology ↗</a></section>
 <section id="reports"><h2>Recent reporting</h2><p>Latest release only, independent of the score date above. Up to 400 reports per country in the last 30 days. Verify automated classifications with the original publishers.</p>
 <div class="row"><label>Search headlines<input type="search" id="q" placeholder="Search both countries"></label><label>Indicator<select id="topic"><option value="">All indicators</option></select></label></div>
 <label>Report language<select id="reportLang"><option value="">All languages</option></select></label><label><input type="checkbox" id="paired"> Only reports with a cross-language lead in this selection</label><p id="feednote"></p><p id="count" role="status"></p><div id="articles"></div><button id="more" hidden>Show more</button></section>
