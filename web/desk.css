@@ -9,3 +9,9 @@ table{table-layout:fixed;width:100%;border-collapse:collapse}th,td{padding:10px 
 article{padding:16px 0;border-top:1px solid #325063}article a{display:block;font:23px/1.25 News,serif;margin:6px 0}article button,li button{font-size:14px;background:transparent;color:#a2e8dc}article button:hover,li button:hover{color:#081925}li{padding:6px}textarea{resize:vertical}small,.hint{font-size:14px}
 
 [hidden]{display:none!important}.scroll{max-height:390px;overflow:auto;margin:16px 0}.annual thead{position:sticky;top:0;background:#102333}.annual th:first-child{width:22%}meter{display:block;width:100%;accent-color:#82dcdb;height:13px}#refs{overflow-wrap:anywhere}
+
+.trend{width:100%;display:block;fill:#dce8ef;font:19px Public,sans-serif}
+.first{color:#82dcdb}.second{color:#ffcb85}
+#evidence details,.record{border-top:1px solid #365368;padding:14px 0;overflow-wrap:anywhere}
+.record p,.first,.second{margin:6px 0}
+#series button,.record button{margin:6px 8px 6px 0}

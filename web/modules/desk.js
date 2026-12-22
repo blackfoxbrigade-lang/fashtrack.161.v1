@@ -173,12 +173,13 @@ async function compare() {
           const line=node("p",p.office+" · "+p.name+" ");
           if(/^Q\d+$/.test(p.qid)) {
             const a=node("a","Wikidata"); a.href="https://www.wikidata.org/wiki/"+p.qid;
-            a.target="_blank"; a.rel="noopener noreferrer"; line.append(a);
+            a.target="_blank"; a.rel="noopener noreferrer"; line.append(a," ",cite([p.name,p.office,id,"Wikidata",a.href,manifest.generated,manifest.release_id].join(" · ")));
           }
           detail.append(line);
         }
       }
       $("people").append(detail);
+      saved();
     }
   } catch { if(key===renderId)$("stamp").textContent="Snapshot unavailable. Choose a different date."; }
   const results=await feed;
@@ -190,6 +191,125 @@ async function compare() {
   $("feednote").textContent=missing.length?"No matching feed file for "+missing.join(", ")+". Coverage may be incomplete.":"";
   displayReports();
 }
+function trend(ids, from, until, area) {
+  const years = Array.from({length:until-from+1}, (_,i)=>from+i);
+  const value = (id,y)=>annual.countries[id]?.[y];
+  const common = years.filter(y=>ids.every(id=>Number.isFinite(value(id,y))));
+  const first=common[0], last=common.at(-1);
+  const summary=node("p",common.length+" of "+years.length+" years with data for "+(ids.length===2?"both countries":"this country")+".");
+  summary.id="coverage";
+  if(common.length>=2) {
+    summary.append(" Change from "+first+" to "+last+" in index points, rounded to three decimals.");
+  } else summary.append(" At least two comparable years are needed to calculate change.");
+  area.append(summary);
+  const svg=(tag,attributes)=>{
+    const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);
+    return el;
+  };
+  const chart=svg("svg",{viewBox:"0 0 620 200","aria-hidden":"true",class:"trend"});
+  for(const y of [10,90,170]){
+    chart.append(svg("line",{x1:42,x2:605,y1:y,y2:y,stroke:"#486177"}));
+    const label=svg("text",{x:3,y:y+6});
+    label.textContent=(170-y)/160;
+    chart.append(label);
+  }
+  for(const y of new Set([from,until])){
+    const label=svg("text",{x:y===from?42:557,y:197});
+    label.textContent=y;
+    chart.append(label);
+  }
+  ids.forEach((id,i)=>{
+    const color=i?"#ffcb85":"#82dcdb";
+    const change=common.length>=2?value(id,last)-value(id,first):null;
+    const line=node("p",(i?"Dashed · ":"Solid · ")+countries[id].name+
+      (change===null?"":" · "+(change>0?"+":"")+change.toFixed(3)));
+    line.className=i?"second":"first";
+    area.append(line);
+    let path="",pen=false;
+    for(const y of years){
+      const v=value(id,y);
+      if(!Number.isFinite(v)){pen=false;continue;}
+      const x=until===from?323:42+563*(y-from)/(until-from), cy=170-160*v;
+      path+=(pen?"L":"M")+x+" "+cy;
+      if(years.length<40 || (!pen && !Number.isFinite(value(id,y+1))))chart.append(svg("circle",{cx:x,cy,r:i?3:5,fill:color}));
+      pen=true;
+    }
+    chart.append(svg("path",{d:path,fill:"none",stroke:color,"stroke-width":3,"stroke-dasharray":i?"8 5":"none"}));
+  });
+  area.append(chart,node("p","Lines break at missing years. Changes use the first and last comparable years only."));
+  const csv=node("button","Download annual CSV");
+  csv.id="exportAnnual";
+  csv.onclick=()=>{
+    const rows=[["year",...ids,"source_sha256","retrieved_utc"],...years.map(y=>[y,...ids.map(id=>value(id,y)??""),annual.sha256,iso(annual.fetched)])];
+    const a=node("a","");
+    a.href=URL.createObjectURL(new Blob([rows.map(row=>row.join(",")).join("\r\n")],{type:"text/csv"}));
+    a.download="electoral-democracy-"+ids.join("-")+"-"+from+"-"+until+".csv";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  area.append(csv);
+}
+let network, legislation;
+function evidenceRow(title, detail, url, source){
+  const row=node("div","");
+  row.className="record";
+  const link=node("a",title);
+  if(/^https:\/\//i.test(url)){
+    link.href=url;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+  }
+  row.append(link,node("p",detail),cite([title,detail,source,url,manifest.release_id].join(" · ")));
+  return row;
+}
+function context(){
+  const ids=[...new Set([$("left").value,$("right").value])];
+  const groups=$("groups"), bills=$("bills");
+  groups.replaceChildren();
+  bills.replaceChildren();
+  if(network?.blocs){
+    const entries=network.blocs.nodes.map(n=>({
+      n,edges:network.blocs.edges.filter(e=>e.type==="member_of" && e.target===n.id && ids.includes(e.source))
+    })).filter(x=>x.edges.length);
+    const shared=x=>ids.length===2 && ids.every(id=>x.edges.some(e=>e.source===id));
+    groups.append(node("p","Wikidata · "+iso(network.fetched).slice(0,10)+" · "+entries.length+" institutions with records"+
+      (ids.length===2?" · "+entries.filter(shared).length+" list both countries":"")));
+    for(const x of entries.sort((a,b)=>Number(shared(b))-Number(shared(a)))){
+      const periods=x.edges.map(e=>e.source+" · "+(e.since||"start unknown")+" to "+(e.until||"end unrecorded"));
+      groups.append(evidenceRow(x.n.name,periods.join(" / "),x.n.source_url,"Wikidata · "+iso(network.fetched)));
+    }
+  } else groups.textContent="No verified network available.";
+  if(!legislation){bills.textContent="No verified legislation available.";saved();return;}
+  const areas=new Map(legislation.jurisdictions.filter(j=>ids.includes(({CA:"CAN",GB:"GBR"})[j.id.split("-")[0]])).map(j=>[j.id,j]));
+  const query=$("billQuery").value.trim().toLowerCase();
+  const matches=legislation.bills.filter(b=>areas.has(b.jurisdiction) &&
+    [b.number,b.title,b.long_title,b.status,areas.get(b.jurisdiction).name].join(" ").toLowerCase().includes(query))
+    .sort((a,b)=>String(b.latest||"").localeCompare(String(a.latest||"")));
+  const warnings=[...areas.values()].filter(j=>j.stale||!j.ok).map(j=>j.name);
+  bills.append(node("p",areas.size?matches.length+" matches · collection "+iso(legislation.fetched).slice(0,10):"No covered jurisdiction selected."));
+  if(warnings.length)bills.append(node("p","Stale or unavailable sources · "+warnings.join(", ")));
+  let count=0;
+  const more=node("button","Show next 20");
+  more.onclick=()=>{
+    more.remove();
+    for(const b of matches.slice(count,count+20)){
+      const j=areas.get(b.jurisdiction);
+      bills.append(evidenceRow([b.number,b.title].filter(Boolean).join(" · "),
+        [j.name,b.session,b.status,b.latest,(j.stale||!j.ok)?"Stale source":""].filter(Boolean).join(" · "),b.url,j.source+" · "+b.id));
+    }
+    count+=20;
+    if(count<matches.length)bills.append(more);
+    saved();
+  };
+  more.onclick();
+}
+$("billQuery").oninput=context;
+async function loadContext(){
+  [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
+  context();
+}
+
 let annual;
 function drawAnnual() {
   const area=$("series");
@@ -226,6 +346,7 @@ function drawAnnual() {
   wrap.className="scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Annual values");
   wrap.append(table);
   const ref=[annual.source,annual.column,ids.join(" / "),from+"–"+until,"Retrieved "+iso(annual.fetched).slice(0,10),annual.url,"Source SHA-256 "+annual.sha256].join(" · ");
+  trend(ids,from,until,area);
   area.append(cite(ref),wrap);
   saved();
 }
@@ -252,8 +373,9 @@ async function start() {
     if(/^\d{4}-\d\d-\d\d$/.test(day))$("day").add(new Option(day,day));
   for(const k of ["violence","press","courts","elections","minorities","context"])$("topic").add(new Option(metric[k]||"Context",k));
   $("controls").disabled=false;
-  $("controls").onchange=()=>{ drawAnnual(); compare(); };
+  $("controls").onchange=()=>{ drawAnnual(); context(); compare(); };
   historical();
   await compare();
+  loadContext();
 }
 start().catch(()=>{$("status").textContent="Unable to verify this release. Reload later. Local drafting is available.";});
