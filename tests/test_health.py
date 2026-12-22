@@ -22,6 +22,17 @@ def run(fail=(), raw=3000, scored=177, regions_seen=("Africa", "Europe", "Asia",
 
 
 class HealthTest(unittest.TestCase):
+    def test_restore_with_live_history(self):
+        inputs = dict(now=NOW, expected_countries=177, scored_countries=177, sources=[],
+                      feed_state={}, feeds_cfg=[], raw_items=0, history=HIST)
+        restored = H.assess(**inputs, live_collection=False)
+        self.assertEqual(restored["state"], "HEALTHY")
+        self.assertIsNone(restored["measures"]["volume"]["expected"])
+        self.assertTrue(any("Offline rebuild" in n for n in restored["notes"]))
+        self.assertEqual(H.assess(**inputs)["state"], "CRITICAL DEGRADATION")
+        inputs["scored_countries"] = 5
+        self.assertEqual(H.assess(**inputs, live_collection=False)["state"], "CRITICAL DEGRADATION")
+
     def test_normal_run_is_healthy(self):
         self.assertEqual(run()["state"], "HEALTHY")
 
