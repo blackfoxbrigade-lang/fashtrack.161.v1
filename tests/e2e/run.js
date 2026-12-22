@@ -4,7 +4,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const { GLOBE } = require("./stubs");
 const [site, shots] = [process.argv[2], process.argv[3] || "."];
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".csv": "text/csv", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const MIME = { ".css": "text/css", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".csv": "text/csv", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".png": "image/png" };
 const srv = http.createServer((q, r) => {
   let p = path.join(site, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html";
   fs.readFile(p, (e, b) => {
@@ -370,6 +370,48 @@ async function release(page, mods) {
   await mp.screenshot({ path: shots + "/mobile-country.png" });
   for (const h of ["#/rankings", "#/news", "#/data", "#/method", "#/compare", "#/corrections", "#/legislation"]) { await mp.evaluate(h => { location.hash = h }, h); await mp.waitForTimeout(150); ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "mobile: no horizontal overflow " + h); }
   await mp.evaluate(() => { location.hash = "#/rankings" }); await mp.waitForTimeout(150); await mp.screenshot({ path: shots + "/mobile-rankings.png" });
+
+  // Research desk: use the actual fixture manifest and a controlled matching country feed.
+  const desk = await br.newPage({serviceWorkers:"block",viewport:{width:360,height:800}});
+  desk.setDefaultTimeout(6000);
+  desk.on("pageerror", e=>errs.push(e.message));
+  const snapshot = JSON.parse(fs.readFileSync(path.join(site,"data/release.json"),"utf8"));
+  await desk.route("**/data/events/countries/*.json", r=>{
+    const id = r.request().url().split("/").pop().split(".")[0];
+    return r.fulfill({json:{generated:snapshot.generated,iso3:id,events:[
+      {id:"one",title:"<b>Press</b>",source:"Example",ts:1700000000,type:"press",iso3:["CAN","DEU"],url:"https://example.org/report"}
+    ]}});
+  });
+  await desk.goto(base+"desk.html");
+  await desk.waitForSelector("article button");
+  ok(await desk.locator("article").count()===1 && await desk.locator("article b").count()===0,"desk: literal headlines and event deduplication");
+  ok(await desk.locator("#hours span").count()===24,"desk: full UTC window");
+  ok(await desk.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"desk: mobile layout");
+  await desk.click("article button");
+  await desk.click("#matrix button");
+  await desk.fill("#body","Research draft");
+  const [file] = await Promise.all([desk.waitForEvent("download"),desk.click("#backup")]);
+  const draftPath=await file.path(), draft=JSON.parse(fs.readFileSync(draftPath,"utf8"));
+  ok(draft.refs.length===2 && draft.body==="Research draft","desk: local draft and citations");
+  await desk.fill("#body","Changed");
+  desk.once("dialog",d=>d.accept());
+  await desk.setInputFiles("#file",draftPath);
+  await desk.waitForFunction(()=>document.querySelector("#body").value==="Research draft");
+  ok(true,"desk: editable draft restored");
+  await desk.setViewportSize({width:1280,height:900});
+  if(await desk.locator("#day option").count()>1) {
+    await desk.selectOption("#day",{index:1});
+    await desk.waitForSelector("#matrix td");
+    ok((await desk.textContent("#stamp")).includes(await desk.inputValue("#day")),"desk: dated snapshot loads");
+  }
+  await desk.screenshot({path:shots+"/research-desk.png",fullPage:true});
+  await desk.close();
+  const corrupt=await br.newPage({serviceWorkers:"block"});
+  await corrupt.route("**/data/health.json",r=>r.fulfill({json:{}}));
+  await corrupt.goto(base+"desk.html");
+  await corrupt.getByText(/Unable to verify this release/).waitFor({timeout:6000});
+  ok(await corrupt.locator("#left").isDisabled(),"desk: reject mixed releases");
+  await corrupt.close();
 
   ok(errs.length === 0, "no page or console errors" + (errs.length ? ": " + [...new Set(errs)].join(" | ") : ""));
   await br.close(); srv.close(); console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
