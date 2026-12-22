@@ -13,7 +13,9 @@ Workflows (.github/workflows/):
   * every action is pinned to a full commit SHA, and every workflow declares its token permissions;
   * no `${{ github.event... }}` or `${{ github.head_ref }}` written straight into a run: script (pass such values
     through env: instead, so text in an issue or branch name cannot become a command).
-Repository: no committed secrets (GitHub, AWS, Anthropic or OpenAI key patterns, private keys).
+Repository: no committed secrets (GitHub, AWS, Anthropic or OpenAI key patterns, API keys written into URLs or
+headers, private keys).
+Accepted vulnerabilities (ci.yml `--ignore-vuln`) stay justified: the affected feature is never used.
 """
 import hashlib
 import os
@@ -25,7 +27,10 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 SITE_JS = ["app.js", "early.js", "sw.js"] + [os.path.join("modules", f) for f in sorted(os.listdir(os.path.join(WEB, "modules"))) if f.endswith(".js")]
-SECRET = re.compile(r"(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{40,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
+SECRET = re.compile(r"(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{40,}"
+                    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|api_key=[A-Za-z0-9]{32,}|X-Api-Key['\"]?\s*[:,]\s*['\"][A-Za-z0-9]{32,})")
+# vulnerabilities accepted in ci.yml, each with the feature whose use would make it reachable
+ACCEPTED = {"CVE-2026-137940": re.compile(r"\bImageMath\b")}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", "dist", "state", "vendor", ".ruff_cache"}
 
 
@@ -136,12 +141,25 @@ def check_secrets():
     return errs
 
 
+def check_accepted():
+    errs = []
+    for d in ("pipeline", "scripts"):
+        for fn in sorted(os.listdir(os.path.join(ROOT, d))):
+            if fn.endswith(".py") and fn != "check_security.py":
+                txt = read(ROOT, d, fn)
+                errs += [f"{d}/{fn}: uses the feature behind accepted {cve}; upgrade Pillow or stop using it"
+                         for cve, rx in ACCEPTED.items() if rx.search(txt)]
+    ci = read(ROOT, ".github", "workflows", "ci.yml")
+    errs += [f"ci.yml ignores {cve}, which check_security.py does not justify" for cve in re.findall(r"--ignore-vuln (\S+)", ci) if cve not in ACCEPTED]
+    return errs
+
+
 def main():
     html = read(WEB, "index.html")
     errs = check_csp(html) + check_html(html)
     for name in SITE_JS:
         errs += check_js(name, read(WEB, name))
-    errs += check_vendor() + check_workflows() + check_secrets()
+    errs += check_vendor() + check_workflows() + check_secrets() + check_accepted()
     for e in errs:
         print("security:", e)
     print("security checks: ok" if not errs else f"security checks: {len(errs)} problem(s)")

@@ -20,6 +20,7 @@ Requirement-by-requirement status: IMPLEMENTATION_MATRIX.md (directive rows D3.x
 5. FARA registrants held for lack of organisational evidence (L24): owner confirmation by registration number.
 6. Office-holder names depend on Wikidata being current (L26); one configured office label matched no country-specific
    office (France's interior minister) and is not used.
+7. Pillow CVE-2026-137940 accepted in the audit (L27): remove the exception from ci.yml when Pillow ships a fix.
 
 ## Owner decisions outstanding
 

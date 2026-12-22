@@ -7,6 +7,9 @@
   action (for example "passed one chamber"). It switches on once the `CONGRESS_API_KEY` repository secret exists;
   without it the US is left out rather than shown as failing. The key travels only in a request header.
 * Stage names now fit both Westminster and US procedure ("Enacted: Royal Assent or signed into law").
+* **Dependency audit.** A Pillow vulnerability published today (CVE-2026-137940, in a feature WWAM never uses; no fix
+  released yet) is accepted with a guard: the security check fails if that feature is ever used. The secret scan now
+  also catches API keys written into URLs or request headers.
 
 ## 1.18.0 — 21 Dec 2026
 
