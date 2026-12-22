@@ -389,8 +389,8 @@ async function release(page, mods) {
   await desk.route("**/data/countries.json",r=>r.fulfill({body:countryFixture}));
   const edition = JSON.stringify({source:"Synthetic test",fetched:1700000000,sha256:"test",column:"Electoral democracy",countries:
     Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
-  const graphFixture=JSON.stringify({fetched:1700000000,blocs:{nodes:[{id:"one",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].map(source=>({source,target:"one",type:"member_of"}))}});
-  const lawFixture=JSON.stringify({fetched:1700000000,jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
+  const graphFixture=JSON.stringify({fetched:1700000000,nodes:[{id:"one",type:"bloc",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].map(source=>({source,target:"one",type:"member_of"}))});
+  const lawFixture=JSON.stringify({fetched:"2026-12-22T00:00+00:00",jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
   await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_annual.json":{sha256:sha(edition)}}}}));

@@ -268,16 +268,16 @@ function context(){
   const groups=$("groups"), bills=$("bills");
   groups.replaceChildren();
   bills.replaceChildren();
-  if(network?.blocs){
-    const entries=network.blocs.nodes.map(n=>({
-      n,edges:network.blocs.edges.filter(e=>e.type==="member_of" && e.target===n.id && ids.includes(e.source))
+  if(network?.nodes && network?.edges){
+    const entries=network.nodes.filter(n=>n.type==="bloc").map(n=>({
+      n,edges:network.edges.filter(e=>e.type==="member_of" && e.target===n.id && ids.includes(e.source))
     })).filter(x=>x.edges.length);
     const shared=x=>ids.length===2 && ids.every(id=>x.edges.some(e=>e.source===id));
-    groups.append(node("p","Wikidata · "+iso(network.fetched).slice(0,10)+" · "+entries.length+" institutions with records"+
+    groups.append(node("p","Wikidata · "+(network.fetched?iso(network.fetched):"date unknown").slice(0,10)+" · "+entries.length+" institutions with records"+
       (ids.length===2?" · "+entries.filter(shared).length+" list both countries":"")));
     for(const x of entries.sort((a,b)=>Number(shared(b))-Number(shared(a)))){
       const periods=x.edges.map(e=>e.source+" · "+(e.since||"start unknown")+" to "+(e.until||"end unrecorded"));
-      groups.append(evidenceRow(x.n.name,periods.join(" / "),x.n.source_url,"Wikidata · "+iso(network.fetched)));
+      groups.append(evidenceRow(x.n.name,periods.join(" / "),x.n.source_url,"Wikidata · "+(network.fetched?iso(network.fetched):"date unknown")));
     }
   } else groups.textContent="No verified network available.";
   if(!legislation){bills.textContent="No verified legislation available.";saved();return;}
@@ -287,7 +287,7 @@ function context(){
     [b.number,b.title,b.long_title,b.status,areas.get(b.jurisdiction).name].join(" ").toLowerCase().includes(query))
     .sort((a,b)=>String(b.latest||"").localeCompare(String(a.latest||"")));
   const warnings=[...areas.values()].filter(j=>j.stale||!j.ok).map(j=>j.name);
-  bills.append(node("p",areas.size?matches.length+" matches · collection "+iso(legislation.fetched).slice(0,10):"No covered jurisdiction selected."));
+  bills.append(node("p",areas.size?matches.length+" matches · collection "+String(legislation.fetched||"date unknown").slice(0,10):"No covered jurisdiction selected."));
   if(warnings.length)bills.append(node("p","Stale or unavailable sources · "+warnings.join(", ")));
   let count=0;
   const more=node("button","Show next 20");
