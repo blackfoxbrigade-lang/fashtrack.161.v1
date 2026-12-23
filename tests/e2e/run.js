@@ -464,6 +464,7 @@ async function release(page, mods) {
   await desk.selectOption("#edgeType","Payment");
   ok(await desk.locator("#checksList summary").count()>=4,"named payments");
   await desk.click("#audit > summary");
+  await desk.selectOption("#recordKind","History");
   await desk.fill("#recordQuery","Sharpeville");
   ok(await desk.locator("#recordList .record").count()===1,"timeline: global movement search");
   await desk.selectOption("#recordKind","Party result");
