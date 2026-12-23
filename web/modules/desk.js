@@ -540,7 +540,7 @@ $("review").onclick=()=>{
   $("checks").textContent=errors.join(" · ")||"Structural checks passed. Verify claims, consent and redactions manually. Review copy requested.";
   if(!errors.length)save(true,true);
 };
-const settings=["left","right","indicator","since","until","recordScope","recordKind","recordQuery","early","late","working"];
+const settings=["caseName","left","right","indicator","since","until","recordScope","recordKind","recordQuery","early","late","working"];
 function downloadLocal(name,body){
   const link=node("a","");
   link.download=name;
@@ -626,7 +626,7 @@ function save(editable,review=false) {
   const draft = { format: "wwam-draft-1", refs };
   for (const k of fields) draft[k] = $(k).value;
   if(review)draft.author="";
-  else if(editable)draft.workspace={release:manifest?.release_id||"",...Object.fromEntries(settings.map(k=>[k,$(k).value]))};
+  else if(editable)draft.workspace={searches,release:manifest?.release_id||"",...Object.fromEntries(settings.map(k=>[k,$(k).value]))};
   const body = editable ? JSON.stringify(draft, null, 2) :
     [draft.title, draft.author, draft.abstract, draft.body, draft.notes, "Sources",
       ...refs.map((s,i) => "[" + (i+1) + "] " + s)].join("\n\n");
@@ -654,6 +654,9 @@ $("file").onchange = async e => {
     $("comments").value=$("feedback").textContent="";
     refs = d.refs;
     const w=d.workspace;
+    searches=Array.isArray(w?.searches)?w.searches.slice(0,30).filter(s=>s&&searchFields.every(k=>typeof s[k]==="string"&&s[k].length<=500)):[];
+    $("caseName").value="";
+    drawSearches();
     $("working").value=typeof w?.working==="string"?w.working:"";
     $("edition").textContent="";
     if(w && countries){
@@ -704,6 +707,7 @@ function cadence(health) {
   const age = Math.floor((Date.now()-Date.parse(manifest.generated))/60000);
   $("status").textContent = (age>=120?"Stale · ":age>=90?"Delayed · ":"") + health.state + " · " + n +
     "/24 hours with runs · Release " + manifest.generated + " · " + manifest.release_id;
+  if(health.reasons?.length)$("status").append(node("span"," · "+health.reasons.join(" · ")));
 }
 $("leads").onchange=()=>{shown=15;displayReports();};
 const leadPattern=/protest|demonstrat|crackdown|detain|detention|repress|arrest|uprising|manifestaci|manifestation|manifestaç|répression|détention|detenc[ií]|prisão|repressão|represi[oó]|grève|huelga|greve/iu;
@@ -1041,6 +1045,35 @@ function archivalRecords(add){
       "Federal Election Commission · Political Party Committees"));
   }
 }
+let searches=[];
+const searchFields=["caseName","left","right","recordKind","recordScope","recordQuery","early","late"];
+function drawSearches(){
+  const area=$("bookmarks");
+  area.replaceChildren();
+  searches.forEach((s,i)=>{
+    const open=node("button",[s.caseName||"Search "+(i+1),s.recordKind,s.recordQuery].filter(Boolean).join(" · "));
+    open.onclick=()=>{
+      for(const k of searchFields){
+        const field=$(k);
+        if(!field.options||[...field.options].some(o=>o.value===s[k]))field.value=s[k];
+      }
+      $("controls").dispatchEvent(new Event("change"));
+      $("recordQuery").focus();
+      changed=true;
+    };
+    const remove=node("button","Remove search "+(i+1));
+    remove.onclick=()=>{searches.splice(i,1);changed=true;drawSearches();};
+    area.append(open,remove);
+  });
+  $("bookmark").disabled=searches.length>=30;
+}
+$("caseName").oninput=()=>{changed=true;};
+$("bookmark").onclick=()=>{
+  if(searchFields.some(k=>$(k).value.length>500)){$("notice").textContent="Shorten the search to 500 characters.";return;}
+  searches.push(Object.fromEntries(searchFields.map(k=>[k,$(k).value])));
+  changed=true;
+  drawSearches();
+};
 let recordCache;
 const imports={};
 async function loadImports(){
@@ -1098,8 +1131,20 @@ function buildRecords(){
     const label=[date||"Undated",codes.join(" / "),type,detail,source].join(" · ");
     rows.push({date:date||"",type,codes,title,label,url,source,...links});
   };
+  const registry=new Map();
+  let last="";
+  function register(code,party,date,...names){
+    const id=(/^\d+$/.test(party)?"ParlGov":"WWAM")+"/"+code+"/"+party;
+    if(!registry.has(id))registry.set(id,{id,code,party,names:new Set(),first:date,last:date});
+    const entry=registry.get(id);
+    for(const name of names)if(name)entry.names.add(name);
+    if(date<entry.first)entry.first=date;
+    if(date>entry.last)entry.last=date;
+  }
   archivalRecords(add);
   for(const [id,date,party,name,abbr,english,kind,election,share,seats,total] of imports.parties?.rows||[]){
+    register(id,party,date,name,abbr,english);
+    if(date>last)last=date;
     add([id],"Party result",date,name+" ("+abbr+")",[english,kind,"Party ID "+party,"Election ID "+election,
       "Vote "+(share?share+"%":"—"),"Seats "+(seats||"—")+" / "+(total||"—")].join(" · "),
       "https://www.parlgov.org/data-info/","ParlGov · Döring, Quaas, Hesse & Manow · 2023",{party,election});
@@ -1123,7 +1168,10 @@ function buildRecords(){
     const links=d.donor?{donor:d.donor,recipient:d.recipient,currency:d.currency,donations:d.donations}:
       d.successor?{relation:d.relation,origins:d.origins,successor:d.successor}:d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
       {currency:d.currency,donations:d.donations,publicFunds:d.funds}:{};
+    if(d.party)register(codes[0],d.party,d.date,d.title);
     if(d.type==="archive")links.archiveId=d.id;
+    if(d.companyId)Object.assign(links,{companyId:d.companyId,controllerId:d.controllerId});
+    if(d.payer)Object.assign(links,{payer:d.payer,recipient:d.recipient,destination:d.destination,amount:d.amount,currency:d.currency});
     add(codes,d.category||"Document",d.date,d.title,[d.summary,d.party?"Party ID "+d.party:null,
       d.election?"Election ID "+d.election:null,d.type,d.id,d.availability,d.last_verified,
       d.last_ok?"Last reachable "+d.last_ok:""].filter(Boolean).join(" · "),d.url,d.publisher,links);
@@ -1140,7 +1188,7 @@ function buildRecords(){
     }
   }
   rows.sort((a,b)=>b.date.localeCompare(a.date));
-  return {library,network,index:rows.map(record=>({record,text:[record.label,record.title].join(" ").toLowerCase(),year:Number(record.date.slice(0,4))}))};
+  return {library,network,registry,last,index:rows.map(record=>({record,text:[record.label,record.title].join(" ").toLowerCase(),year:Number(record.date.slice(0,4))}))};
 }
 const contextSeries=["judicial","legislative","rulelaw","civic","annual"];
 function institutionalWindow(record,year,ids){
@@ -1256,12 +1304,34 @@ function prepareGraph(){
 $("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
 $("stop").onclick=pauseGraph;
 document.addEventListener("visibilitychange",pauseGraph);
+function showRegistry(){
+  if(!recordCache||!$("registry").open)return;
+  const q=$("partyFind").value.toLowerCase().trim(),area=$("partyHits");
+  area.replaceChildren();
+  const matches=[...recordCache.registry.values()].filter(e=>[e.id,...e.names].join(" ").toLowerCase().includes(q));
+  $("partyCoverage").textContent="ParlGov through "+(recordCache.last||"unknown")+" · selected additions from other sources · "+matches.length+" IDs · first 25 shown";
+  for(const entry of matches.slice(0,25)){
+    const b=node("button",entry.id+" · "+[...entry.names].join(" / ")+" · "+entry.first+" – "+entry.last);
+    b.onclick=()=>{
+      $("recordScope").value="all";
+      $("recordKind").value="Party result";
+      $("early").value=$("late").value="";
+      $("recordQuery").value="Party ID "+entry.party+" ·";
+      timeline();
+      $("recordQuery").focus();
+    };
+    area.append(b);
+  }
+}
+$("registry").ontoggle=$("partyFind").oninput=showRegistry;
 function auditLinks(){
   const area=$("checksList");
   area.replaceChildren();
   if(!$("audit").open)return;
   const groups=new Map(), edges=[];
   for(const r of graphRows){
+    if(["Law","Constitution","Emergency"].includes(r.type))edges.push(["Legal record",r.codes.join("/")+" · "+r.date+" · "+r.title,[r]]);
+    if(r.payer)edges.push(["Cross-border disclosure",r.codes[0]+" → "+r.destination+" · "+r.currency+" "+r.amount.toLocaleString("en-US")+" · "+r.recipient,[r]]);
     if(r.donor)edges.push(["Payment",r.donor+" → "+r.recipient,[r]]);
     if(r.successor)edges.push([r.relation||"Merger",r.origins.join(" + ")+" → "+r.successor,[r]]);
     if(!r.party||!Number.isInteger(r.seats))continue;
@@ -1278,6 +1348,22 @@ function auditLinks(){
     if($("edgeType").value && $("edgeType").value!==type)continue;
     const box=node("details","");
     box.append(node("summary",type+" · "+title));
+    if(type==="Agreement"||type==="Conflict"){
+      const sources=new Set(items.map(x=>x.source));
+      box.append(node("p",sources.size+" publisher labels · "+items.length+" URLs · "+new Set(items.map(x=>x.seats)).size+" reported values · independence unverified"));
+    }
+    const r=items[0];
+    if(r.origins){
+      const tree=node("ul","");
+      for(const name of r.origins){
+        const branch=node("li",name);
+        const children=node("ul","");
+        children.append(node("li",type+" · "+r.date+" → "+r.successor));
+        branch.append(children);
+        tree.append(branch);
+      }
+      box.append(tree);
+    }
     for(const x of items)box.append(evidenceRow(x.title,x.label,x.url,x.source));
     for(const term of new Set(items.flatMap(r=>r.origins?[...r.origins,r.successor]:r.donor?[r.donor,r.recipient]:[]))){
       const button=node("button","Trace "+term);
@@ -1297,7 +1383,7 @@ function auditLinks(){
 $("audit").ontoggle=$("edgeType").onchange=auditLinks;
 function timeline(){
   if(!countries)return;
-  if(!recordCache || recordCache.library!==library || recordCache.network!==network)recordCache=buildRecords();
+  if(!recordCache || recordCache.library!==library || recordCache.network!==network){recordCache=buildRecords();showRegistry();}
   const ids=[...new Set([$("left").value,$("right").value])];
   const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
   const all=$("recordScope").value==="all";

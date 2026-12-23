@@ -73,6 +73,18 @@ def checked(path, key, legacy=False):
         return {}
 
 
+def changes(previous, current):
+    def index(rows):
+        return {(r[0], r[7], r[2]) for r in rows}
+
+    before, after = index(previous), index(current)
+    if before - after or any(not all(key) for key in after):
+        raise ValueError("Party or election identifier missing. Check source revisions.")
+    cutoff = max((r[1] for r in previous), default="")
+    additions = {r[1] for r in current if (r[0], r[7], r[2]) not in before and r[1] <= cutoff}
+    return {"new_keys": len(after - before), "backfill_dates": sorted(additions)}
+
+
 def publish(state, out, now, generated, live):
     for key, url in SOURCES.items():
         name = f"archive_{key}.json"
@@ -96,6 +108,8 @@ def publish(state, out, now, generated, live):
                 if len(rows) < max(len(edition.get("rows", [])), 5000 if key == "parties" else 300):
                     raise ValueError("reduced archive coverage")
                 data = {"rows": rows, "url": url, "fetched": int(now), "sha256": hashlib.sha256(raw).hexdigest()}
+                if key == "parties":
+                    data["changes"] = changes(edition.get("rows", []), rows)
                 data["rows_hash"] = digest(rows)
                 save_json(backup, edition or data)
                 save_json(path, data)

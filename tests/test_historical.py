@@ -31,3 +31,10 @@ class HistoricalTests(unittest.TestCase):
             result = historical.load_json(os.path.join(out, "archive_coups.json"), {})
             self.assertEqual(result["rows"], data["rows"])
             self.assertTrue(result["retained"])
+
+    def test_backfill_and_same_size_replacement(self):
+        before = [["CAN", "2001-01-01", "a", "", "", "", "", "1"]]
+        older = [["CAN", "1998-01-01", "b", "", "", "", "", "2"]]
+        self.assertEqual(historical.changes(before, before + older)["backfill_dates"], ["1998-01-01"])
+        with self.assertRaises(ValueError):
+            historical.changes(before, older)
