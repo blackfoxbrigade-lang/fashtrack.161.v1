@@ -21,6 +21,7 @@ from . import (
     exports,
     external,
     geo,
+    historical,
     indicators,
     languages,
     leaders,
@@ -350,6 +351,7 @@ def run(args):
                    "lifecycle": evidence.lifecycle(e, fups.get(e["id"], []), corr_by_event.get(e["id"], []))[0]} for e in pub]
 
     out = args.out
+    historical.publish(args.state, out, now, gen, net)
     annual.publish(args.state, out, now, gen, net)
     for indicator in annual.EXTRA:
         annual.publish(args.state, out, now, gen, net, indicator)
