@@ -550,6 +550,31 @@ function downloadLocal(name,body){
 }
 $("bibliography").onclick=()=>downloadLocal("wwam-bibliography.txt",refs.map((v,i)=>"["+(i+1)+"] "+v).join("\n\n"));
 $("working").oninput=()=>{changed=true;};
+$("comments").oninput=()=>{changed=true;};
+async function draftDigest(){
+  const body=JSON.stringify([$("title").value,$("abstract").value,$("body").value,$("notes").value,refs]);
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(body));
+  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
+}
+$("giveFeedback").onclick=async()=>{
+  const comments=$("comments").value.trim();
+  if(!comments||!$("body").value.trim()||comments.length>50000){$("feedback").textContent="Add manuscript text and 1–50,000 comment characters.";return;}
+  const decision=$("decision").value;
+  downloadLocal("wwam-feedback.json",JSON.stringify({format:"wwam-feedback-1",decision,comments,digest:await draftDigest()},null,2));
+};
+$("readFeedback").onchange=async e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  e.target.value="";
+  try{
+    if(f.size>500000)throw Error();
+    const d=JSON.parse(await f.text());
+    if(d.format!=="wwam-feedback-1"||typeof d.comments!=="string"||d.comments.length>50000||
+      ![...$("decision").options].some(o=>o.value===d.decision))throw Error();
+    if(d.digest!==await draftDigest())throw Error();
+    $("feedback").textContent="Matched at import · "+d.decision+" · "+d.comments;
+  }catch{$("feedback").textContent="Invalid feedback or different manuscript version.";}
+};
 function save(editable,review=false) {
   const draft = { format: "wwam-draft-1", refs };
   for (const k of fields) draft[k] = $(k).value;
@@ -578,6 +603,7 @@ $("file").onchange = async e => {
         !Array.isArray(d.refs) || d.refs.length > 2000 || !d.refs.every(x => typeof x === "string")) throw Error();
     if (changed && !confirm("Replace the current draft and sources?")) return;
     fields.forEach(k => $(k).value = d[k]);
+    $("comments").value=$("feedback").textContent="";
     refs = d.refs;
     const w=d.workspace;
     $("working").value=typeof w?.working==="string"?w.working:"";
@@ -1033,7 +1059,11 @@ function buildRecords(){
   for(const [code,...entry] of chronology)add([code],"History",...entry);
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
-    add(codes,d.category||"Document",d.date,d.title,[d.summary,d.type,d.id,d.availability,d.last_verified,d.last_ok?"Last reachable "+d.last_ok:""].filter(Boolean).join(" · "),d.url,d.publisher);
+    const links=d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
+      {currency:d.currency,donations:d.donations,publicFunds:d.funds}:{};
+    add(codes,d.category||"Document",d.date,d.title,[d.summary,d.party?"Party ID "+d.party:null,
+      d.election?"Election ID "+d.election:null,d.type,d.id,d.availability,d.last_verified,
+      d.last_ok?"Last reachable "+d.last_ok:""].filter(Boolean).join(" · "),d.url,d.publisher,links);
   }
   const firms=new Map((network?.nodes||[]).filter(n=>n.type==="firm").map(n=>[n.id,n.name]));
   for(const edge of network?.edges||[]){
@@ -1094,6 +1124,74 @@ function institutionalWindow(record,year,ids){
   picker.onchange=show;
   return box;
 }
+let graphRows=[], timer;
+function pauseGraph(){clearInterval(timer);timer=null;}
+function prepareGraph(){
+  const grouped=new Map();
+  for(const row of graphRows){
+    const y=row.date.slice(0,4);
+    if(!/^\d{4}$/.test(y))continue;
+    if(!grouped.has(y))grouped.set(y,new Map());
+    const map=grouped.get(y), label=row.codes.join("/")+" · "+row.type;
+    if(!map.has(label))map.set(label,[]);
+    map.get(label).push(row);
+  }
+  const years=[...grouped.keys()].sort(), slider=$("scrub");
+  slider.max=Math.max(0,years.length-1);
+  slider.value=slider.max;
+  $("play").disabled=slider.disabled=!years.length;
+  function draw(){
+    const y=years[Number(slider.value)];
+    $("frame").textContent=y||"No dated records";
+    $("linked").replaceChildren();
+    const area=$("visual");
+    area.replaceChildren();
+    if(!y)return;
+    const groups=[...grouped.get(y)].sort((a,b)=>b[1].length-a[1].length);
+    const svg=(tag,attrs)=>{
+      const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+      for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+      return n;
+    };
+    const chart=svg("svg",{viewBox:"0 0 360 "+(groups.length*26+16),width:"100%","aria-hidden":"true"});
+    chart.style.maxWidth="500px";
+    const mid=groups.length*13+8;
+    const stamp=svg("text",{x:3,y:mid+5,fill:"#82dcdb"});
+    stamp.textContent=y;
+    chart.append(stamp);
+    groups.forEach(([name,items],i)=>{
+      const pos=21+26*i;
+      const link=svg("path",{d:"M48 "+mid+" L102 "+pos,stroke:"#82dcdb",fill:"none"});
+      const dot=svg("circle",{cx:102,cy:pos,r:5,fill:"#ffcb85"});
+      const label=svg("text",{x:115,y:pos+5,fill:"#ecf3fa","font-size":13});
+      label.textContent=name+" ("+items.length+")";
+      const b=node("button",label.textContent);
+      b.onclick=()=>{
+        pauseGraph();
+        $("linked").replaceChildren(...items.map(r=>evidenceRow(r.title,r.label,r.url,r.source)));
+        saved();
+      };
+      label.onclick=dot.onclick=b.onclick;
+      chart.append(link,dot,label);
+      area.append(b);
+    });
+    area.prepend(chart);
+  }
+  slider.oninput=()=>{pauseGraph();draw();};
+  $("play").onclick=()=>{
+    pauseGraph();
+    if(slider.value===slider.max)slider.value=0;
+    draw();
+    timer=setInterval(()=>{
+      if(slider.value===slider.max){pauseGraph();return;}
+      slider.stepUp();draw();
+    },1800);
+  };
+  draw();
+}
+$("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
+$("stop").onclick=pauseGraph;
+document.addEventListener("visibilitychange",pauseGraph);
 function timeline(){
   if(!countries)return;
   if(!recordCache || recordCache.library!==library || recordCache.network!==network)recordCache=buildRecords();
@@ -1105,6 +1203,9 @@ function timeline(){
     (all||record.codes.some(id=>ids.includes(id))) && (!kind||kind===record.type) &&
     (!(start||end)||(year && year>=Number(start) && year<=Number(end||9999))) &&
     text.includes(q)).map(x=>x.record);
+  graphRows=rows;
+  pauseGraph();
+  if($("playback").open)prepareGraph();
   $("exportRecords").disabled=!rows.length;
   $("exportRecords").onclick=()=>downloadLocal("wwam-evidence.json",JSON.stringify({release:manifest.release_id,editions:Object.entries(imports).map(([key,d])=>({key,url:d.url,hash:d.sha256})),rows},null,2));
   const area=$("recordList");

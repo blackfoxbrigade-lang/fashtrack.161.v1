@@ -463,6 +463,10 @@ async function release(page, mods) {
   await desk.getByRole("button",{name:"Other results in this election"}).first().click();
   ok((await desk.innerText("#recordList")).includes("Other (O)"),"party graph: election pivot");
   await desk.selectOption("#recordKind","Finance");
+  await desk.click("#playback summary");
+  await desk.locator("#visual button").first().click();
+  ok(await desk.locator("#linked .record").count()>0,"year opens evidence");
+  await desk.click("#playback summary");
   await desk.fill("#recordQuery","DNC");
   ok(await desk.locator("#recordList .record").count()===3,"finance: three committee cycles");
   await desk.fill("#early","2023");
@@ -486,6 +490,14 @@ async function release(page, mods) {
     ok(await desk.innerText("h1")===title && await desk.evaluate(()=>document.documentElement.dir)===(code==="ar"?"rtl":"ltr"),"desk locale "+code);
   }
   await desk.locator("#write summary").first().click();
+  await desk.fill("#comments","Check this source");
+  const [responseFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#giveFeedback")]);
+  await desk.setInputFiles("#readFeedback",await responseFile.path());
+  await desk.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("Check this source"));
+  await desk.fill("#body","Revised");
+  await desk.setInputFiles("#readFeedback",await responseFile.path());
+  await desk.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("different manuscript"));
+  await desk.fill("#body","Research draft");
   await desk.click("#review");
   ok((await desk.innerText("#checks")).includes("Add numbered citations"),"desk review flags absent citations");
   await desk.selectOption("#uilang","es");
