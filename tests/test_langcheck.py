@@ -35,5 +35,17 @@ class LangCheckTest(unittest.TestCase):
         self.assertIsNone(langcheck.feed_language(FR[:6] + EN[:3], "en"))        # a mixed feed is not misconfigured
 
 
+    def test_ukrainian_routing(self):
+        uk = "В Україні відкрили нові школи"
+        ru = "В Москве открыли новые школы"
+        shared = "Новини дня"
+        self.assertEqual(langcheck.guess(uk.upper()), "uk")
+        self.assertIsNone(langcheck.guess(shared))
+        self.assertIsNone(langcheck.feed_language([uk, shared] * 10, "uk"))
+        self.assertIsNone(langcheck.feed_language([shared] * 40 + [ru] * 8, "uk"))
+        self.assertEqual(langcheck.feed_language([ru] * 10, "uk")["detected"], "ru")
+        self.assertEqual(langcheck.feed_language([uk] * 10, "ru")["detected"], "uk")
+
+
 if __name__ == "__main__":
     unittest.main()
