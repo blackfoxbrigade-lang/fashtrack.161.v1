@@ -456,6 +456,9 @@ async function release(page, mods) {
   await desk.selectOption("#recordScope","all");
   await desk.click("#audit summary");
   await desk.selectOption("#edgeType","Conflict");
+  ok(await desk.locator("#checksList summary").count()===0,"comparison respects active filters");
+  await desk.selectOption("#recordKind","");
+  await desk.fill("#recordQuery","");
   await desk.waitForSelector("#checksList summary");
   ok((await desk.innerText("#checksList")).includes("81"),"seat disagreement retained");
   await desk.selectOption("#edgeType","Payment");
