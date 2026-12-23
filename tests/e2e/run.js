@@ -421,6 +421,15 @@ async function release(page, mods) {
   await desk.locator("#evidence summary").first().click();
   await desk.waitForSelector("#groups .record");
   ok((await desk.innerText("#groups")).includes("1 list both countries"),"desk: shared institution records");
+  await desk.selectOption("#recordKind","History");
+  await desk.fill("#recordQuery","Enabling Act");
+  await desk.waitForSelector("#recordList .record");
+  ok(await desk.locator("#recordList .record").count()===1,"timeline: selected history and search");
+  await desk.click("#recordList .record button:last-child");
+  ok(await desk.inputValue("#since")==="1928" && await desk.inputValue("#until")==="1938","timeline: set comparison window");
+  await desk.selectOption("#recordScope","all");
+  await desk.fill("#recordQuery","Sharpeville");
+  ok(await desk.locator("#recordList .record").count()===1,"timeline: global movement search");
   await desk.selectOption("#left","CAN");
   await desk.locator("#evidence summary").last().click();
   await desk.waitForSelector("#bills .record");
