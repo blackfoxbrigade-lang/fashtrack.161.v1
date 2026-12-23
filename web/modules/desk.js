@@ -1149,7 +1149,7 @@ function buildRecords(){
     if(date>last)last=date;
     add([id],"Party result",date,name+" ("+abbr+")",[english,kind,"Party ID "+party,"Election ID "+election,
       "Vote "+(share?share+"%":"—"),"Seats "+(seats||"—")+" / "+(total||"—")].join(" · "),
-      "https://www.parlgov.org/data-info/","ParlGov · Döring, Quaas, Hesse & Manow · 2023",{party,election});
+      "https://www.parlgov.org/data-info/","ParlGov · Döring, Quaas, Hesse & Manow · 2023",{party,election,seats:seats===""?null:Number(seats),voteShare:share===""?null:Number(share),contest:kind});
   }
   for(const [id,date,name,row,code] of imports.coups?.rows||[]){
     add([id||"Unmatched"],"Coup archive",date,name+" · coup attempt","Source row "+row+" · source code "+(code||"—"),
@@ -1306,23 +1306,51 @@ function prepareGraph(){
 $("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
 $("stop").onclick=pauseGraph;
 document.addEventListener("visibilitychange",pauseGraph);
+function partyProfile(entry){
+  const area=$("partyProfile");
+  const rows=recordCache.index.map(x=>x.record).filter(r=>r.party===entry.party&&r.codes.includes(entry.code));
+  const contests=new Map();
+  for(const row of rows){
+    if(!contests.has(row.election))contests.set(row.election,[]);
+    contests.get(row.election).push(row);
+  }
+  const heading=node("h3",entry.id+" · "+contests.size+" elections · "+rows.length+" records");
+  heading.tabIndex=-1;
+  area.replaceChildren(heading);
+  const out=node("button","Download party history");
+  out.onclick=()=>downloadLocal("wwam-party.json",JSON.stringify({release:manifest.release_id,id:entry.id,names:[...entry.names],rows},null,2));
+  const follow=node("button","Open in timeline");
+  follow.onclick=()=>{
+    $("recordScope").value="all";
+    $("dossierCountry").value=entry.code;
+    $("recordKind").value="Party result";
+    $("early").value=$("late").value="";
+    $("recordQuery").value="Party ID "+entry.party+" ·";
+    timeline();
+    $("recordQuery").focus();
+  };
+  area.append(out,follow);
+  for(const group of contests.values()){
+    const box=node("details","");
+    const values=[...new Set(group.map(x=>x.seats).filter(Number.isFinite))];
+    const caption=values.length>1?"Conflicting seats · "+values.join(" vs "):"Seats · "+(values[0]??"unknown");
+    box.append(node("summary",group[0].date+" · "+(group[0].contest||group[0].election)+" · "+caption));
+    for(const r of group)box.append(evidenceRow(r.title,r.label,r.url,r.source));
+    area.append(box);
+  }
+  saved();
+  heading.focus();
+}
 function showRegistry(){
   if(!recordCache||!$("registry").open)return;
   const q=$("partyFind").value.toLowerCase().trim(),area=$("partyHits");
   area.replaceChildren();
+  $("partyProfile").replaceChildren();
   const matches=[...recordCache.registry.values()].filter(e=>[e.id,...e.names].join(" ").toLowerCase().includes(q));
   $("partyCoverage").textContent="ParlGov through "+(recordCache.last||"unknown")+" · selected additions from other sources · "+matches.length+" IDs · first 25 shown";
   for(const entry of matches.slice(0,25)){
     const b=node("button",entry.id+" · "+[...entry.names].join(" / ")+" · "+entry.first+" – "+entry.last);
-    b.onclick=()=>{
-      $("recordScope").value="all";
-      $("dossierCountry").value="";
-      $("recordKind").value="Party result";
-      $("early").value=$("late").value="";
-      $("recordQuery").value="Party ID "+entry.party+" ·";
-      timeline();
-      $("recordQuery").focus();
-    };
+    b.onclick=()=>partyProfile(entry);
     area.append(b);
   }
 }
@@ -1337,7 +1365,7 @@ function auditLinks(){
     if(r.payer)edges.push(["Cross-border disclosure",r.codes[0]+" → "+r.destination+" · "+r.currency+" "+r.amount.toLocaleString("en-US")+" · "+r.recipient,[r]]);
     if(r.donor)edges.push(["Payment",r.donor+" → "+r.recipient,[r]]);
     if(r.successor)edges.push([r.relation||"Merger",r.origins.join(" + ")+" → "+r.successor,[r]]);
-    if(!r.party||!Number.isInteger(r.seats))continue;
+    if(!r.archiveId||!r.party||!Number.isInteger(r.seats))continue;
     const key=JSON.stringify([r.codes,r.party,r.election]);
     if(!groups.has(key))groups.set(key,new Map());
     groups.get(key).set(r.url,r);
@@ -1776,6 +1804,40 @@ function historical(){
   selectSeries();
 }
 
+let sample, decisions=[];
+function showSample(){
+  const i=decisions.length, item=sample.items[i];
+  $("reviewProgress").textContent=manifest.release_id+" · "+i+" of "+sample.items.length+" reviewed";
+  $("reviewHeadline").textContent=item?item.title:"Batch complete · download decisions";
+  $("undoLabel").disabled=$("saveLabels").disabled=!i;
+  for(const label of ["relevant","unrelated","unclear"]){
+    $(label).disabled=!item;
+    $(label).onclick=()=>{
+      decisions.push({id:item.id,label});
+      changed=true;
+      showSample();
+    };
+  }
+}
+$("startSample").onclick=async()=>{
+  $("startSample").disabled=true;
+  try{
+    sample=await read("review_sample");
+    if(!sample.items?.length||new Set(sample.items.map(x=>x.id)).size!==sample.items.length)throw Error();
+    $("reviewCard").hidden=false;
+    showSample();
+  }catch{
+    $("startSample").disabled=false;
+    $("reviewProgress").textContent="No verified unique sample available. Try a newer release.";
+  }
+};
+$("undoLabel").onclick=()=>{decisions.pop();showSample();};
+$("saveSample").onclick=()=>downloadLocal("wwam-original.json",JSON.stringify({release:manifest.release_id,...sample}));
+$("saveLabels").onclick=()=>{
+  const reviewer=$("reviewerCode").value.trim();
+  if(!reviewer){$("reviewerCode").focus();$("reviewProgress").textContent="Enter a reviewer code to export.";return;}
+  downloadLocal("wwam-decisions.json",JSON.stringify({release:manifest.release_id,reviewer,decisions}));
+};
 async function start() {
   manifest=await read("release",false);
   if(manifest.validation?.status!=="valid")throw Error();
