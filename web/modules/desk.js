@@ -841,9 +841,89 @@ function context(){
 }
 $("memberYear").onchange=context;
 $("billQuery").oninput=context;
+const chronology=[
+  ["DEU","1933-02-28","Reichstag Fire Decree","Nazi consolidation · suspension of civil liberties","US Holocaust Memorial Museum","https://encyclopedia.ushmm.org/content/en/article/reichstag-fire-decree"],
+  ["DEU","1933-03-23","Reichstag passes the Enabling Act","Nazi consolidation · cabinet gains legislative powers without parliamentary approval","US Holocaust Memorial Museum","https://encyclopedia.ushmm.org/content/en/article/the-enabling-act"],
+  ["USA","1964-07-02","Civil Rights Act","Civil rights movement · discrimination in public accommodations and employment prohibited","US National Archives","https://www.archives.gov/milestone-documents/civil-rights-act"],
+  ["USA","1965-08-06","Voting Rights Act","Civil rights movement · federal enforcement against racial discrimination in voting","US National Archives","https://www.archives.gov/milestone-documents/voting-rights-act"],
+  ...[
+    ["1912","Origins of the African National Congress (ANC)"],
+    ["1955","Freedom Charter adopted following an ANC initiative"],
+    ["1959","Dissidents from the ANC form the PAC"],
+    ["1960","Sharpeville massacre, emergency rule and bans on the ANC and PAC"],
+    ["1990-02","Liberation movements legalized and Nelson Mandela released"],
+    ["1994-04","Interim constitution takes effect and multiracial elections are held"],
+    ["1997","New constitution enters into force"]
+  ].map(([date,title])=>["ZAF",date,title,"Anti-apartheid movement and political transition","South African Embassy in Paris · chronology","https://dirco.gov.za/paris/chronological-points-of-reference/"])
+];
+let library;
+function timeline(){
+  if(!countries)return;
+  const ids=[...new Set([$("left").value,$("right").value])];
+  const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
+  const all=$("recordScope").value==="all";
+  const rows=[];
+  const add=(codes,type,date,title,detail,url,source)=>{
+    if(!all&&!codes.some(id=>ids.includes(id)))return;
+    if(kind && kind!==type)return;
+    const label=[date||"Undated",codes.join(" / "),type,detail,source].join(" · ");
+    if(![label,title].join(" ").toLowerCase().includes(q))return;
+    rows.push({date:date||"",type,codes,title,label,url,source});
+  };
+  for(const [code,...entry] of chronology)add([code],"History",...entry);
+  for(const d of library?.documents||[]){
+    const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
+    add(codes,"Document",d.date,d.title,[d.type,d.id,d.availability,d.last_verified].filter(Boolean).join(" · "),d.url,d.publisher);
+  }
+  const firms=new Map((network?.nodes||[]).filter(n=>n.type==="firm").map(n=>[n.id,n.name]));
+  for(const edge of network?.edges||[]){
+    if(edge.type!=="foreign_agent"||!firms.has(edge.source))continue;
+    for(const period of edge.periods||[]){
+      const parties=(edge.principal_periods||[]).filter(p=>p.periods.some(t=>
+        (!period.until||t.since<=period.until)&&(!t.until||t.until>=period.since))).map(p=>p.name);
+      add([edge.target],"Registration",period.since,firms.get(edge.source),
+        ["FARA #"+edge.registration,period.until?"ended "+period.until:"end unrecorded",parties.join(", ")].join(" · "),
+        "https://efile.fara.gov/","US Department of Justice");
+    }
+  }
+  rows.sort((a,b)=>b.date.localeCompare(a.date));
+  const area=$("recordList");
+  area.replaceChildren(node("p",rows.length+" records"+(!library?" · Document collection unavailable":"")+(!network?" · Network unavailable":"")));
+  let offset=0;
+  const more=node("button","Next 20 records");
+  more.onclick=()=>{
+    more.remove();
+    for(const r of rows.slice(offset,offset+20)){
+      const item=evidenceRow(r.title,r.label,r.url,r.source);
+      const year=Number(r.date.slice(0,4));
+      if(year && r.codes.some(code=>countries[code])){
+        const jump=node("button","Compare around "+year);
+        jump.onclick=()=>{
+          const code=r.codes.find(k=>countries[k]);
+          if(!ids.includes(code))$("left").value=code;
+          $("since").value=year-5;
+          $("until").value=year+5;
+          $("controls").dispatchEvent(new Event("change"));
+          $("annual").scrollIntoView();
+          $("indicator").focus({preventScroll:true});
+        };
+        item.append(jump);
+      }
+      area.append(item);
+    }
+    offset+=20;
+    if(offset<rows.length)area.append(more);
+    saved();
+  };
+  more.onclick();
+}
+$("recordQuery").oninput=$("recordScope").onchange=$("recordKind").onchange=timeline;
 async function loadContext(){
+  timeline();
+  read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
   context();
+  timeline();
 }
 
 let annual;
@@ -944,7 +1024,7 @@ async function start() {
     if(/^\d{4}-\d\d-\d\d$/.test(day))$("day").add(new Option(day,day));
   for(const k of ["violence","press","courts","elections","minorities","context"])$("topic").add(new Option(metric[k]||"Context",k));
   $("controls").disabled=false;
-  $("controls").onchange=()=>{ drawAnnual(); context(); compare(); };
+  $("controls").onchange=()=>{ drawAnnual(); context(); timeline(); compare(); };
   historical();
   await compare();
   loadContext();
