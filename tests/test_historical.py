@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 
 from pipeline import historical
@@ -14,3 +16,18 @@ class HistoricalTests(unittest.TestCase):
         rows = historical.parse("coups", raw)
         self.assertEqual(rows[0][:2], ["", "1999-04"])
         self.assertEqual(rows[1][:2], ["CAN", "2000-05-01"])
+
+    def test_recover_changed_rows(self):
+        with tempfile.TemporaryDirectory() as state, tempfile.TemporaryDirectory() as out:
+            path = os.path.join(state, "archive_coups.json")
+            data = {"rows": [["CAN", "2000", "Canada", i, "1"] for i in range(300)],
+                    "url": historical.SOURCES["coups"], "fetched": 1}
+            historical.save_json(path, data)
+            historical.publish(state, out, 2, "now", False)
+            damaged = historical.load_json(path, {})
+            damaged["rows"][0][1] = "2001"
+            historical.save_json(path, damaged)
+            historical.publish(state, out, 3, "later", False)
+            result = historical.load_json(os.path.join(out, "archive_coups.json"), {})
+            self.assertEqual(result["rows"], data["rows"])
+            self.assertTrue(result["retained"])

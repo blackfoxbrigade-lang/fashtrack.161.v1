@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import io
+import json
 import os
 from datetime import date
 
@@ -51,12 +52,43 @@ def parse(key, raw):
     return rows
 
 
+def digest(rows):
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
+
+
+def checked(path, key, legacy=False):
+    try:
+        data = load_json(path, {})
+        rows = data["rows"]
+        width = 11 if key == "parties" else 5
+        if (data["url"] != SOURCES[key] or not isinstance(data["fetched"], int)
+                or not isinstance(rows, list) or len(rows) < (5000 if width == 11 else 300)
+                or any(not isinstance(row, list) or len(row) != width for row in rows)):
+            return {}
+        value = digest(rows)
+        if data.get("rows_hash", value if legacy else None) != value:
+            return {}
+        return {**data, "rows_hash": value}
+    except (ValueError, KeyError, TypeError, OSError):
+        return {}
+
+
 def publish(state, out, now, generated, live):
     for key, url in SOURCES.items():
         name = f"archive_{key}.json"
         path = os.path.join(state, name)
-        edition = load_json(path, {})
+        backup = os.path.join(state, "backup_" + name)
+        spare = checked(backup, key)
+        edition = checked(path, key, legacy=not spare)
         failed = False
+        if not edition and spare:
+            log("Recovered historical archive", key)
+            edition = spare
+            failed = True
+            save_json(path, edition)
+        elif edition and not spare:
+            save_json(backup, edition)
+            save_json(path, edition)
         if live and now - edition.get("fetched", 0) >= 14 * 86400:
             try:
                 raw = http_get(url, timeout=35, retries=1, binary=True)
@@ -64,7 +96,10 @@ def publish(state, out, now, generated, live):
                 if len(rows) < max(len(edition.get("rows", [])), 5000 if key == "parties" else 300):
                     raise ValueError("reduced archive coverage")
                 data = {"rows": rows, "url": url, "fetched": int(now), "sha256": hashlib.sha256(raw).hexdigest()}
+                data["rows_hash"] = digest(rows)
+                save_json(backup, edition or data)
                 save_json(path, data)
+                failed = False
                 edition = data
             except Exception as exc:
                 failed = True
