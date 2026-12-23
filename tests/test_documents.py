@@ -44,5 +44,27 @@ class DocumentsTest(unittest.TestCase):
         self.assertNotIn("bill:GB-UK:UK-1", reg)
 
 
+class ArchiveTest(unittest.TestCase):
+    def test_discover_public_election_reports(self):
+        reports = [dict(EVS[0], id="public", url="https://www.elections.ca/report"),
+                   dict(EVS[0], id="hidden", url="https://www.elections.ca/other", publish=False)]
+        pub, _ = D.build([], [], reports, {}, T0)
+        self.assertEqual([d["id"] for d in pub["documents"]], ["report:public"])
+        self.assertFalse(D.election_source("https://www.elections.ca.example.org/report"))
+
+    def test_archive_links_checked_once(self):
+        import json
+        from pathlib import Path
+
+        data = json.loads((Path(__file__).resolve().parents[1] / "config/institutional_records.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(data), len({r["id"] for r in data}))
+        self.assertTrue(all(r["url"].startswith("https://") for r in data))
+        seen = []
+        pub, _ = D.build([], [], [], {}, T0, check=lambda url: seen.append(url) or 200, records=data)
+        self.assertEqual(len(seen), len({r["url"] for r in data}))
+        self.assertEqual(len(data), pub["count"])
+        self.assertTrue(all(d["availability"] == "available" for d in pub["documents"]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -510,8 +510,10 @@ def run(args):
                                                           "fetched": datetime.fromtimestamp(lg.get("fetched", now), UTC).isoformat(timespec="minutes")})
     # primary-source document library (pipeline/documents.py): bills and official-source reports, stage history, link health
     doc_path = os.path.join(args.state, "documents_registry.json")
+    records = load_json(os.path.join(os.path.dirname(args.config), "institutional_records.json"), [])
     docs_pub, doc_reg = documents.build(pub_bills if lg else [], (lg or {}).get("jurisdictions", []),
-                                        st.events, load_json(doc_path, {}), now, documents.check_link if net else None, generated=gen)
+                                        st.events, load_json(doc_path, {}), now, documents.check_link if net else None,
+                                        generated=gen, records=records)
     save_json(os.path.join(out, "documents.json"), docs_pub)
     save_json(doc_path, doc_reg)
     # profile drafts for one-click approval by the repository owner (organisations only; nothing is published unapproved)

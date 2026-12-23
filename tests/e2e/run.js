@@ -396,7 +396,7 @@ async function release(page, mods) {
   await desk.route("**/data/countries.json",r=>r.fulfill({body:countryFixture}));
   const edition = JSON.stringify({source:"Synthetic test",fetched:1700000000,sha256:"test",column:"Electoral democracy",countries:
     Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
-  const graphFixture=JSON.stringify({fetched:1700000000,nodes:[{id:"one",type:"bloc",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].map(source=>({source,target:"one",type:"member_of"}))});
+  const graphFixture=JSON.stringify({fetched:1700000000,nodes:[{id:"f",type:"firm",name:"Example firm",registration:"123"},{id:"one",type:"bloc",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].flatMap(source=>[{source,target:"one",type:"member_of"},{source:"f",target:source,type:"foreign_agent",registration:"123",periods:[{since:"2020"}]}])});
   const lawFixture=JSON.stringify({fetched:"2026-12-22T00:00+00:00",jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
@@ -425,6 +425,10 @@ async function release(page, mods) {
   await desk.locator("#evidence summary").first().click();
   await desk.waitForSelector("#groups .record");
   ok((await desk.innerText("#groups")).includes("1 list both countries"),"desk: shared institution records");
+  await desk.selectOption("#hub","CAN");
+  await desk.click("#branches summary");
+  await desk.getByRole("button",{name:"Explore Germany"}).click();
+  ok(await desk.inputValue("#hub")==="DEU","network: navigate through a registered firm");
   await desk.selectOption("#recordKind","History");
   await desk.fill("#recordQuery","Enabling Act");
   await desk.waitForSelector("#recordList .record");

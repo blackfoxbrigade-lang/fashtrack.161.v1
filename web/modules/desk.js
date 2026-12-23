@@ -963,7 +963,7 @@ function buildRecords(){
   for(const [code,...entry] of chronology)add([code],"History",...entry);
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
-    add(codes,"Document",d.date,d.title,[d.type,d.id,d.availability,d.last_verified].filter(Boolean).join(" · "),d.url,d.publisher);
+    add(codes,d.category||"Document",d.date,d.title,[d.summary,d.type,d.id,d.availability,d.last_verified].filter(Boolean).join(" · "),d.url,d.publisher);
   }
   const firms=new Map((network?.nodes||[]).filter(n=>n.type==="firm").map(n=>[n.id,n.name]));
   for(const edge of network?.edges||[]){
@@ -1068,12 +1068,61 @@ function timeline(){
   more.onclick();
 }
 $("early").onchange=$("late").onchange=$("recordQuery").oninput=$("recordScope").onchange=$("recordKind").onchange=timeline;
+function registrationGraph(){
+  const area=$("branches"), hub=$("hub");
+  const firms=new Map((network?.nodes||[]).filter(n=>n.type==="firm").map(n=>[n.id,n]));
+  const byCountry=new Map(), byFirm=new Map();
+  for(const e of network?.edges||[]){
+    if(e.type!=="foreign_agent"||!firms.has(e.source))continue;
+    if(!byCountry.has(e.target))byCountry.set(e.target,new Set());
+    if(!byFirm.has(e.source))byFirm.set(e.source,[]);
+    byCountry.get(e.target).add(e.source);
+    byFirm.get(e.source).push(e);
+  }
+  const name=id=>countries[id]?.name||id;
+  for(const id of [...byCountry.keys()].sort((a,b)=>name(a).localeCompare(name(b))))hub.add(new Option(name(id),id));
+  if(!hub.length){area.textContent="No registration links available.";return;}
+  if(byCountry.has($("left").value))hub.value=$("left").value;
+  function draw(){
+    const q=$("firmQuery").value.trim().toLowerCase();
+    const matches=[...byCountry.get(hub.value)].map(k=>firms.get(k)).filter(f=>
+      (f.name+" "+f.registration).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+    area.replaceChildren(node("p",name(hub.value)+" → "+matches.length+" firms"));
+    for(const f of matches){
+      const branch=node("details","");
+      branch.className="record";
+      branch.append(node("summary",f.name+" · #"+f.registration+" · "+byFirm.get(f.id).length+" country links"));
+      branch.ontoggle=()=>{
+        if(!branch.open||branch.childElementCount>1)return;
+        for(const e of byFirm.get(f.id)){
+          const pivot=node("button","Explore "+name(e.target));
+          pivot.onclick=()=>{
+            hub.value=e.target;
+            $("firmQuery").value="";
+            draw();
+            hub.focus();
+          };
+          const periods=e.periods.map(t=>t.since+" to "+(t.until||"end unrecorded")).join(" / ");
+          const row=evidenceRow(f.name+" → "+name(e.target),"FARA #"+f.registration+" · "+periods,
+            "https://efile.fara.gov/","US Department of Justice");
+          row.append(pivot);
+          branch.append(row);
+        }
+        saved();
+      };
+      area.append(branch);
+    }
+  }
+  hub.onchange=$("firmQuery").oninput=draw;
+  draw();
+}
 async function loadContext(){
   timeline();
   read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
   context();
   timeline();
+  registrationGraph();
 }
 
 let annual;
