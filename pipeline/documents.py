@@ -33,11 +33,15 @@ def check_link(url, timeout=15):
     return 0
 
 
-def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40, generated=""):
+def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40, generated="", records=()):
     """Returns (documents.json payload, updated registry). `check(url)` returns an HTTP status (0: unreachable)."""
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
     jname = {j["id"]: j.get("name", j["id"]) for j in jurisdictions or []}
     docs = []
+    for record in records:
+        did = record["id"]
+        registry.setdefault(did, {"first_seen": today, "history": []})
+        docs.append({**record, "type": "archive"})
     for b in bills or []:
         did = f"bill:{b['jurisdiction']}:{b['id']}"
         r = registry.setdefault(did, {"first_seen": today, "history": []})
@@ -47,7 +51,7 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
                      "jurisdiction": b["jurisdiction"], "date": b.get("latest") or (b.get("dates") or {}).get("introduced"),
                      "stage": b.get("stage"), "status": b.get("status"), "categories": b.get("categories", []), "url": b["url"]})
     for e in events or []:
-        if not evidence._official(e.get("url")) or e.get("type") in ("drop", "unreviewed", "candidate"):
+        if not e.get("publish", True) or not evidence._official(e.get("url")) or e.get("type") in ("drop", "unreviewed", "candidate"):
             continue
         did = f"report:{e['id']}"
         registry.setdefault(did, {"first_seen": today, "history": []})
@@ -56,9 +60,21 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
                      "indicator": e.get("type"), "event": e["id"], "url": e["url"]})
     # link health: the documents checked longest ago first, a few per run
     if check:
-        todo = sorted(docs, key=lambda d: (registry[d["id"]].get("link") or {}).get("checked", ""))[:max_checks]
-        for d in todo:
-            registry[d["id"]]["link"] = {"status": check(d["url"]), "checked": today}
+        grouped = {}
+        for d in docs:
+            state = registry[d["id"]]
+            if state.get("url") != d["url"]:
+                state.pop("link", None)
+                state["url"] = d["url"]
+            grouped.setdefault(d["url"], []).append(state)
+
+        def oldest(url):
+            return min((s.get("link") or {}).get("checked", "") for s in grouped[url])
+
+        for url in sorted(grouped, key=oldest)[:max_checks]:
+            status = check(url)
+            for state in grouped[url]:
+                state["link"] = {"status": status, "checked": today}
     keep = {d["id"] for d in docs}
     for did in [k for k in registry if k not in keep]:            # documents gone from the sources: kept 90 days, then forgotten
         if registry[did].get("first_seen", today) < time.strftime("%Y-%m-%d", time.gmtime(now - 90 * 86400)):
@@ -71,5 +87,5 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
                   if link else "not yet checked", "last_verified": link.get("checked")})
     docs.sort(key=lambda d: (d.get("date") or "", d["id"]), reverse=True)
     return {"generated": generated, "count": len(docs), "documents": docs,
-            "note": "Official documents linked by the monitor: bills from the legislation monitor and reported developments from official sources. "
+            "note": "Selected institutional archive records, bills from the legislation monitor and reported developments from official sources. "
                     "Links only; availability is checked a few documents at a time."}, registry

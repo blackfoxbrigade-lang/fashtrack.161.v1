@@ -1,0 +1,192 @@
+[
+  {
+    "id": "archive:MMR:Coup:2021-02-01",
+    "jurisdiction": "MMR",
+    "category": "Coup",
+    "date": "2021-02-01",
+    "title": "Military takeover in Myanmar",
+    "summary": "Civilian government removed and political leadership detained",
+    "publisher": "UN Human Rights",
+    "url": "https://bangkok.ohchr.org/5902-2"
+  },
+  {
+    "id": "archive:MMR:Emergency:2021-02-01",
+    "jurisdiction": "MMR",
+    "category": "Emergency",
+    "date": "2021-02-01",
+    "title": "Myanmar declares a state of emergency",
+    "summary": "UN human rights office questions constitutional basis",
+    "publisher": "UN Human Rights",
+    "url": "https://bangkok.ohchr.org/5902-2"
+  },
+  {
+    "id": "archive:SDN:Coup:2021-10-25",
+    "jurisdiction": "SDN",
+    "category": "Coup",
+    "date": "2021-10-25",
+    "title": "Military coup in Sudan",
+    "summary": "Civilian leadership detained",
+    "publisher": "UN Human Rights",
+    "url": "https://sudan.un.org/en/160042-statement-un-high-commissioner-human-rights-michelle-bachelet-coup-d%E2%80%99%C3%A9tat-sudan"
+  },
+  {
+    "id": "archive:SDN:Emergency:2021-10-25",
+    "jurisdiction": "SDN",
+    "category": "Emergency",
+    "date": "2021-10-25",
+    "title": "Sudan suspends constitutional provisions",
+    "summary": "Nationwide emergency declared",
+    "publisher": "UN Human Rights",
+    "url": "https://sudan.un.org/en/160042-statement-un-high-commissioner-human-rights-michelle-bachelet-coup-d%E2%80%99%C3%A9tat-sudan"
+  },
+  {
+    "id": "archive:SDN:Repression:2021-10-25",
+    "jurisdiction": "SDN",
+    "category": "Repression",
+    "date": "2021-10-25",
+    "title": "Reports of arrests of civil society representatives",
+    "summary": "UN statement on arrests and peaceful assembly",
+    "publisher": "UN Human Rights",
+    "url": "https://sudan.un.org/en/160042-statement-un-high-commissioner-human-rights-michelle-bachelet-coup-d%E2%80%99%C3%A9tat-sudan"
+  },
+  {
+    "id": "archive:NER:Coup:2023-07-26",
+    "jurisdiction": "NER",
+    "category": "Coup",
+    "date": "2023-07-26",
+    "title": "Military takeover in Niger",
+    "summary": "UN country team annual report for 2023",
+    "publisher": "UN Niger",
+    "url": "https://niger.un.org/sites/default/files/2024-11/FINAL%20UNCT%20ANNUAL%20REPORT%20NIGER%202023%20%281%29.pdf"
+  },
+  {
+    "id": "archive:TUR:Coup:2016-07-15",
+    "jurisdiction": "TUR",
+    "category": "Coup",
+    "date": "2016-07-15",
+    "title": "Attempted military coup in Türkiye",
+    "summary": "Attempt on 15–16 July · case background",
+    "publisher": "European Court of Human Rights",
+    "url": "https://hudoc.echr.coe.int/app/conversion/pdf/?filename=Judgment&id=003-7082696-9577454&library=ECHR"
+  },
+  {
+    "id": "archive:MMR:Repression:2021-07-15",
+    "jurisdiction": "MMR",
+    "category": "Repression",
+    "date": "2021-07-15",
+    "title": "Journalists detained in Myanmar",
+    "summary": "UN reporting period from February 1 through July 15 · at least 98 journalists arrested at some point",
+    "publisher": "UN Human Rights",
+    "url": "https://bangkok.ohchr.org/sites/default/files/documents/2024-06/g2129053.pdf"
+  },
+  {
+    "id": "archive:USA:Constitution:1870-02-03",
+    "jurisdiction": "USA",
+    "category": "Constitution",
+    "date": "1870-02-03",
+    "title": "Amendment 15 ratified",
+    "summary": "Voting rights and race, color or previous servitude",
+    "publisher": "US National Archives",
+    "url": "https://www.archives.gov/founding-docs/amendments-11-27"
+  },
+  {
+    "id": "archive:USA:Constitution:1920-08-18",
+    "jurisdiction": "USA",
+    "category": "Constitution",
+    "date": "1920-08-18",
+    "title": "Amendment 19 ratified",
+    "summary": "Voting rights and sex",
+    "publisher": "US National Archives",
+    "url": "https://www.archives.gov/founding-docs/amendments-11-27"
+  },
+  {
+    "id": "archive:USA:Constitution:1964-01-23",
+    "jurisdiction": "USA",
+    "category": "Constitution",
+    "date": "1964-01-23",
+    "title": "Amendment 24 ratified",
+    "summary": "Poll taxes barred in federal elections",
+    "publisher": "US National Archives",
+    "url": "https://www.archives.gov/founding-docs/amendments-11-27"
+  },
+  {
+    "id": "archive:USA:Constitution:1971-07-01",
+    "jurisdiction": "USA",
+    "category": "Constitution",
+    "date": "1971-07-01",
+    "title": "Amendment 26 ratified",
+    "summary": "Voting rights for citizens aged 18 and older",
+    "publisher": "US National Archives",
+    "url": "https://www.archives.gov/founding-docs/amendments-11-27"
+  },
+  {
+    "id": "archive:CAN:Election:2021-09-20",
+    "jurisdiction": "CAN",
+    "category": "Election",
+    "date": "2021-09-20",
+    "title": "44th general election",
+    "summary": "Selected seats · Liberal 160 · Conservative 119",
+    "publisher": "Elections Canada",
+    "url": "https://www.elections.ca/res/cir/maps2/images/ERMap_44.pdf"
+  },
+  {
+    "id": "archive:GBR:Election:2024-07-04",
+    "jurisdiction": "GBR",
+    "category": "Election",
+    "date": "2024-07-04",
+    "title": "UK general election",
+    "summary": "Labour wins 411 seats",
+    "publisher": "House of Commons Library",
+    "url": "https://commonslibrary.parliament.uk/research-briefings/cbp-10009/"
+  },
+  {
+    "id": "archive:DEU:Election:2021",
+    "jurisdiction": "DEU",
+    "category": "Election",
+    "date": "2021",
+    "title": "Bundestag election · selected second votes",
+    "summary": "CDU 19.0% · AfD 10.4% · SPD 25.7%",
+    "publisher": "Federal Returning Officer",
+    "url": "https://www.bundeswahlleiterin.de/en/info/presse/mitteilungen/bundestagswahl-2025/29_25_endgueltiges-ergebnis.html"
+  },
+  {
+    "id": "archive:DEU:Election:2025",
+    "jurisdiction": "DEU",
+    "category": "Election",
+    "date": "2025",
+    "title": "Bundestag election · selected second votes",
+    "summary": "CDU 22.6% · AfD 20.8% · SPD 16.4%",
+    "publisher": "Federal Returning Officer",
+    "url": "https://www.bundeswahlleiterin.de/en/info/presse/mitteilungen/bundestagswahl-2025/29_25_endgueltiges-ergebnis.html"
+  },
+  {
+    "id": "archive:KHM:Disclosure:2024-12-31",
+    "jurisdiction": "KHM",
+    "category": "Disclosure",
+    "date": "2024-12-31",
+    "title": "Akin Gump · FARA #3492",
+    "summary": "Embassy of Cambodia · lobbying · USD 360,000 · six months ending on record date",
+    "publisher": "US DOJ · second semiannual FARA report 2024",
+    "url": "https://www.justice.gov/nsd/media/1406631/dl?inline="
+  },
+  {
+    "id": "archive:KHM:Disclosure:2024-09-30",
+    "jurisdiction": "KHM",
+    "category": "Disclosure",
+    "date": "2024-09-30",
+    "title": "Qorvis LLC · FARA #5483",
+    "summary": "Royal Embassy of Cambodia · tourism promotion · USD 222,900 · six months ending on record date",
+    "publisher": "US DOJ · second semiannual FARA report 2024",
+    "url": "https://www.justice.gov/nsd/media/1406631/dl?inline="
+  },
+  {
+    "id": "archive:MMR:Resistance:2021-02",
+    "jurisdiction": "MMR",
+    "category": "Resistance",
+    "date": "2021-02",
+    "title": "Civil disobedience movement",
+    "summary": "Peaceful nationwide mobilization following the military takeover",
+    "publisher": "UN Human Rights · A/HRC/48/67 §6",
+    "url": "https://digitallibrary.un.org/record/3953935/files/A_HRC_48_67-EN.pdf"
+  }
+]
