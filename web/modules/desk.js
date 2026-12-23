@@ -952,19 +952,11 @@ function archivalRecords(add){
       "Federal Election Commission · Political Party Committees"));
   }
 }
-function timeline(){
-  if(!countries)return;
-  const ids=[...new Set([$("left").value,$("right").value])];
-  const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
-  const all=$("recordScope").value==="all";
+let recordCache;
+function buildRecords(){
   const rows=[];
   const add=(codes,type,date,title,detail,url,source)=>{
-    if(!all&&!codes.some(id=>ids.includes(id)))return;
-    if(kind && kind!==type)return;
-    const year=Number(String(date||"").slice(0,4));
-    if(($("early").value||$("late").value)&&(!year||year<Number($("early").value)||year>Number($("late").value||9999)))return;
     const label=[date||"Undated",codes.join(" / "),type,detail,source].join(" · ");
-    if(![label,title].join(" ").toLowerCase().includes(q))return;
     rows.push({date:date||"",type,codes,title,label,url,source});
   };
   archivalRecords(add);
@@ -985,6 +977,19 @@ function timeline(){
     }
   }
   rows.sort((a,b)=>b.date.localeCompare(a.date));
+  return {library,network,index:rows.map(record=>({record,text:[record.label,record.title].join(" ").toLowerCase(),year:Number(record.date.slice(0,4))}))};
+}
+function timeline(){
+  if(!countries)return;
+  if(!recordCache || recordCache.library!==library || recordCache.network!==network)recordCache=buildRecords();
+  const ids=[...new Set([$("left").value,$("right").value])];
+  const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
+  const all=$("recordScope").value==="all";
+  const start=$("early").value, end=$("late").value;
+  const rows=recordCache.index.filter(({record,text,year})=>
+    (all||record.codes.some(id=>ids.includes(id))) && (!kind||kind===record.type) &&
+    (!(start||end)||(year && year>=Number(start) && year<=Number(end||9999))) &&
+    text.includes(q)).map(x=>x.record);
   $("exportRecords").disabled=!rows.length;
   $("exportRecords").onclick=()=>downloadLocal("wwam-evidence.json",JSON.stringify({release:manifest.release_id,rows},null,2));
   const area=$("recordList");
