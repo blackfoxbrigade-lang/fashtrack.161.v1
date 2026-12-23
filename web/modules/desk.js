@@ -1170,7 +1170,11 @@ function buildRecords(){
     const links=d.donor?{donor:d.donor,recipient:d.recipient,currency:d.currency,donations:d.donations}:
       d.successor?{relation:d.relation,origins:d.origins,successor:d.successor}:d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
       {currency:d.currency,donations:d.donations,publicFunds:d.funds}:{};
-    if(d.party)register(codes[0],d.party,d.date,d.title);
+    if(d.person)Object.assign(links,{person:d.person,profileId:d.profileId});
+    if(d.party){
+      register(codes[0],d.party,d.date,d.title);
+      links.allocated=d.allocated;
+    }
     if(d.type==="archive")links.archiveId=d.id;
     if(d.companyId)Object.assign(links,{companyId:d.companyId,controllerId:d.controllerId});
     if(d.payer)Object.assign(links,{payer:d.payer,recipient:d.recipient,destination:d.destination,amount:d.amount,currency:d.currency});
@@ -1306,6 +1310,86 @@ function prepareGraph(){
 $("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
 $("stop").onclick=pauseGraph;
 document.addEventListener("visibilitychange",pauseGraph);
+function offices(){
+  if(!$("officeHistory").open||!recordCache)return;
+  const area=$("roleList"), profiles=new Map();
+  area.replaceChildren();
+  for(const {record:r} of recordCache.index){
+    if(!r.profileId)continue;
+    if(!profiles.has(r.profileId))profiles.set(r.profileId,[]);
+    profiles.get(r.profileId).push(r);
+  }
+  for(const events of profiles.values()){
+    const box=node("details",""), first=events[0];
+    box.append(node("summary",first.person+" · "+first.codes[0]+" · "+events.length+" entries"));
+    for(const row of events.reverse())box.append(evidenceRow(row.title,row.label,row.url,row.source));
+    const save=node("button","Download "+first.person+" record");
+    save.onclick=()=>downloadLocal("wwam-"+first.profileId+".json",JSON.stringify({release:manifest.release_id,events},null,2));
+    box.append(save);
+    area.append(box);
+  }
+  if(!profiles.size)area.textContent="No office records loaded.";
+  saved();
+}
+$("officeHistory").ontoggle=offices;
+function contests(){
+  if(!$("contests").open||!recordCache)return;
+  const byCountry=new Map(), country=$("contestCountry"), pick=$("contestPick"), area=$("contestBody");
+  for(const {record:r} of recordCache.index){
+    if(!r.party||!r.election)continue;
+    const code=r.codes[0];
+    if(!byCountry.has(code))byCountry.set(code,new Map());
+    const group=byCountry.get(code);
+    if(!group.has(r.election))group.set(r.election,[]);
+    group.get(r.election).push(r);
+  }
+  const old=country.value||$("left").value;
+  country.replaceChildren();
+  for(const code of [...byCountry.keys()].sort())country.add(new Option(code+" · "+(countries[code]?.name||code),code));
+  if(byCountry.has(old))country.value=old;
+  function draw(){
+    area.replaceChildren();
+    const rows=byCountry.get(country.value)?.get(pick.value)||[];
+    if(!rows.length){area.textContent="No results available.";return;}
+    const groups=new Map();
+    for(const r of rows){
+      if(!groups.has(r.party))groups.set(r.party,[]);
+      groups.get(r.party).push(r);
+    }
+    const total=rows[0].allocated;
+    area.append(node("p",groups.size+" party IDs · "+rows.length+" source records · "+(total?total+" seats allocated":"coverage may be partial")));
+    const exportButton=node("button","Download election results");
+    exportButton.onclick=()=>downloadLocal("wwam-election.json",JSON.stringify({release:manifest.release_id,rows},null,2));
+    area.append(exportButton);
+    for(const [party,items] of groups){
+      const box=node("details",""), seats=[...new Set(items.map(x=>x.seats).filter(Number.isFinite))];
+      box.append(node("summary",items[0].title+" · "+(seats.length>1?"Conflicting seats · "+seats.join(" vs "):"Seats · "+(seats[0]??"unknown"))));
+      for(const x of items)box.append(evidenceRow(x.title,x.label,x.url,x.source));
+      const follow=node("button","View party profile");
+      follow.onclick=()=>{
+        const entry=[...recordCache.registry.values()].find(e=>e.code===country.value&&e.party===party);
+        $("registry").open=true;
+        $("partyFind").value=entry.id;
+        showRegistry();
+        partyProfile(entry);
+      };
+      box.append(follow);
+      area.append(box);
+    }
+    saved();
+  }
+  function select(){
+    const prior=pick.value;
+    pick.replaceChildren();
+    for(const [id,rows] of byCountry.get(country.value)||[])pick.add(new Option(rows[0].date+" · "+(rows[0].contest||id),id));
+    if(byCountry.get(country.value)?.has(prior))pick.value=prior;
+    draw();
+  }
+  country.onchange=select;
+  pick.onchange=draw;
+  select();
+}
+$("contests").ontoggle=contests;
 function partyProfile(entry){
   const area=$("partyProfile");
   const rows=recordCache.index.map(x=>x.record).filter(r=>r.party===entry.party&&r.codes.includes(entry.code));
@@ -1354,7 +1438,8 @@ function showRegistry(){
     area.append(b);
   }
 }
-$("registry").ontoggle=$("partyFind").oninput=showRegistry;
+$("registry").ontoggle=()=>{if(!$("partyProfile").childElementCount)showRegistry();};
+$("partyFind").oninput=showRegistry;
 function auditLinks(){
   const area=$("checksList");
   area.replaceChildren();
@@ -1455,7 +1540,7 @@ $("dossier").ontoggle=dossiers;
 $("dossierCountry").onchange=timeline;
 function timeline(){
   if(!countries)return;
-  if(!recordCache || recordCache.library!==library || recordCache.network!==network){recordCache=buildRecords();showRegistry();}
+  if(!recordCache || recordCache.library!==library || recordCache.network!==network){recordCache=buildRecords();showRegistry();contests();offices();}
   const ids=[...new Set([$("left").value,$("right").value])];
   const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
   const all=$("recordScope").value==="all";
