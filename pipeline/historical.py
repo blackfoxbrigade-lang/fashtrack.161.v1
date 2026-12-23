@@ -15,7 +15,10 @@ SOURCES = {
 
 
 def parse(key, raw):
-    text = raw.decode("utf-8-sig")
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")
     reader = csv.DictReader(io.StringIO(text), delimiter="\t" if "\t" in text.splitlines()[0] else ",")
     reader.fieldnames = [s.strip().lower() for s in reader.fieldnames]
     log(key, "source columns", reader.fieldnames)
@@ -33,6 +36,8 @@ def parse(key, raw):
                          r["election_type"], r["election_id"], share, r["seats"], r["seats_total"]])
         else:
             country = r["country"].strip()
+            if not country:
+                raise ValueError("missing country")
             year = int(r["year"])
             month, day = (int(r[k]) if r[k].isdigit() else 0 for k in ("month", "day"))
             when = str(year)
@@ -41,6 +46,8 @@ def parse(key, raw):
                 if 1 <= day <= 31:
                     when = date(year, month, day).isoformat()
             rows.append([names.get(country.casefold(), ""), when, country, i, r.get("coup", "")])
+    if key == "coups" and len(rows) > 300 and sum(bool(row[0]) for row in rows) < len(rows) * .7:
+        raise ValueError("insufficient country matches")
     return rows
 
 

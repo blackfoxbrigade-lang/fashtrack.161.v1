@@ -1230,9 +1230,10 @@ async function loadContext(){
 }
 
 let annual;
-let comparisonId=0;
+let comparisonId=0, pathId=0;
 function drawAnnual() {
   comparisonId++;
+  pathId++;
   $("pathResults").replaceChildren();
   $("crossResults").replaceChildren();
   const area=$("series");
@@ -1348,13 +1349,13 @@ $("compareAll").onclick=async()=>{
 };
 $("paths").onclick=async()=>{
   const area=$("pathResults"), id=$("left").value, end=Number($("until").value||2025);
-  const run=++comparisonId;
+  const run=++pathId;
   const keys=["judicial","legislative","expression","fairness"];
   area.textContent="Checking annual coverage…";
   let data;
   try{data=await Promise.all(keys.map(editionFor));}
-  catch{area.textContent="A required edition is unavailable.";return;}
-  if(run!==comparisonId)return;
+  catch{if(run===pathId)area.textContent="A required edition is unavailable.";return;}
+  if(run!==pathId)return;
   function windowFor(country,y){
     const changes=[],levels=[];
     for(const d of data){
