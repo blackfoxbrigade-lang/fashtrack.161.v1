@@ -412,6 +412,10 @@ async function release(page, mods) {
   await desk.route("**/data/archive_expression.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
   await desk.waitForSelector(".annual td");
+  ok(await desk.evaluate(()=>{
+    const ids=Array.from(document.querySelectorAll("[id]"),e=>e.id);
+    return ids.length===new Set(ids).size;
+  }),"desk: unique element IDs");
   ok(await desk.locator(".annual tbody tr").count()===3 && await desk.locator(".annual tbody tr").nth(1).locator("td").first().textContent()==="—","desk: missing annual observation stays blank");
   ok((await desk.innerText("#coverage")).includes("2 of 3") && await desk.locator(".trend path").first().getAttribute("d").then(d=>!d.includes("L")),"desk: no interpolation across gaps");
   ok((await desk.textContent("#turns")).includes("0 comparable intervals"),"desk: never rank changes across a missing year");
