@@ -478,7 +478,12 @@
     "title": "PAC origins · Truth and Reconciliation Commission",
     "summary": "Second source for the split from the African National Congress. Same event as the embassy chronology.",
     "publisher": "South African TRC · volume 2",
-    "url": "https://www.justice.gov.za/trc/report/finalreport/volume%202.pdf#page=370"
+    "url": "https://www.justice.gov.za/trc/report/finalreport/volume%202.pdf#page=370",
+    "origins": [
+      "African National Congress"
+    ],
+    "successor": "PAC",
+    "relation": "Split"
   },
   {
     "id": "archive:GHA:Party-result:2024-12:43",

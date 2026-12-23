@@ -925,8 +925,15 @@ function context(){
   bills.replaceChildren();
   if(network?.nodes && network?.edges){
     const year=Number($("memberYear").value);
+    const memberships=new Map();
+    for(const e of network.edges){
+      if(e.type!=="member_of"||!ids.includes(e.source))continue;
+      if(year&&!(e.since&&+String(e.since).slice(0,4)<=year&&(!e.until||+String(e.until).slice(0,4)>=year)))continue;
+      if(!memberships.has(e.target))memberships.set(e.target,[]);
+      memberships.get(e.target).push(e);
+    }
     const entries=network.nodes.filter(n=>n.type==="bloc").map(n=>({
-      n,edges:network.edges.filter(e=>e.type==="member_of" && e.target===n.id && ids.includes(e.source) && (!year || (e.since && +String(e.since).slice(0,4)<=year && (!e.until || +String(e.until).slice(0,4)>=year))))
+      n,edges:memberships.get(n.id)||[]
     })).filter(x=>x.edges.length);
     const shared=x=>ids.length===2 && ids.every(id=>x.edges.some(e=>e.source===id));
     groups.append(node("p","Wikidata · "+(network.fetched?iso(network.fetched):"date unknown").slice(0,10)+" · "+entries.length+" institutions with records"+
@@ -1114,8 +1121,9 @@ function buildRecords(){
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
     const links=d.donor?{donor:d.donor,recipient:d.recipient,currency:d.currency,donations:d.donations}:
-      d.successor?{origins:d.origins,successor:d.successor}:d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
+      d.successor?{relation:d.relation,origins:d.origins,successor:d.successor}:d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
       {currency:d.currency,donations:d.donations,publicFunds:d.funds}:{};
+    if(d.type==="archive")links.archiveId=d.id;
     add(codes,d.category||"Document",d.date,d.title,[d.summary,d.party?"Party ID "+d.party:null,
       d.election?"Election ID "+d.election:null,d.type,d.id,d.availability,d.last_verified,
       d.last_ok?"Last reachable "+d.last_ok:""].filter(Boolean).join(" · "),d.url,d.publisher,links);
@@ -1197,6 +1205,7 @@ function prepareGraph(){
   $("play").disabled=slider.disabled=!years.length;
   function draw(){
     const y=years[Number(slider.value)];
+    slider.setAttribute("aria-valuetext",y||"No dated records");
     $("frame").textContent=y||"No dated records";
     $("linked").replaceChildren();
     const area=$("visual");
@@ -1254,7 +1263,7 @@ function auditLinks(){
   const groups=new Map(), edges=[];
   for(const r of graphRows){
     if(r.donor)edges.push(["Payment",r.donor+" → "+r.recipient,[r]]);
-    if(r.successor)edges.push(["Merger",r.origins.join(" + ")+" → "+r.successor,[r]]);
+    if(r.successor)edges.push([r.relation||"Merger",r.origins.join(" + ")+" → "+r.successor,[r]]);
     if(!r.party||!Number.isInteger(r.seats))continue;
     const key=JSON.stringify([r.codes,r.party,r.election]);
     if(!groups.has(key))groups.set(key,new Map());
@@ -1311,6 +1320,11 @@ function timeline(){
     more.remove();
     for(const r of rows.slice(offset,offset+20)){
       const item=evidenceRow(r.title,r.label,r.url,r.source);
+      if(r.archiveId){
+        const permalink=node("a","Link to this record");
+        permalink.href="desk.html?record="+encodeURIComponent(r.archiveId)+"#timeline";
+        item.append(permalink);
+      }
       if(r.party&&r.election){
         const follow=(label,query)=>{
           const b=node("button",label);
@@ -1641,6 +1655,11 @@ async function start() {
   for(const day of (archive?.months||[]).flatMap(m=>m.days).sort().reverse())
     if(/^\d{4}-\d\d-\d\d$/.test(day))$("day").add(new Option(day,day));
   for(const k of ["violence","press","courts","elections","minorities","context"])$("topic").add(new Option(metric[k]||"Context",k));
+  const record=new URLSearchParams(location.search).get("record");
+  if(/^archive:[A-Za-z0-9:-]{1,120}$/.test(record||"")){
+    $("recordScope").value="all";
+    $("recordQuery").value=record+" ·";
+  }
   $("controls").disabled=false;
   $("controls").onchange=()=>{ drawAnnual(); context(); timeline(); showPeriods(); compare(); };
   historical();
