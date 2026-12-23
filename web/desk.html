@@ -67,13 +67,13 @@
 <details><summary>Review a sample without seeing predictions</summary>
 <p>Classify the headline alone. Choose relevant for evidence of political violence, restrictions on media, courts or elections, or targeted minority rights violations. Choose unrelated for general context or unrelated news. Mark unclear if there is too little information. Reviewers should work independently on the same release.</p>
 <p>Decisions stay in this tab. Download before leaving. Send only the decisions to the coordinator, who must keep the original sample for scoring.</p>
-<button id="startSample">Load review sample</button>
+<button id="startSample">Load review sample</button><label>Or open a saved blind batch from your coordinator<input type="file" id="openBatch" accept=".json"></label>
 <p role="status" id="reviewProgress"></p><div id="reviewCard" hidden>
 <label>Reviewer code (use a pseudonym)<input id="reviewerCode" maxlength="48" autocomplete="off"></label>
 <h3 id="reviewHeadline" dir="auto" aria-live="polite"></h3>
 <button id="relevant">Relevant</button><button id="unrelated">Unrelated</button><button id="unclear">Unclear</button>
 <button id="undoLabel">Undo last</button><button id="saveLabels">Download decisions</button>
-<button id="saveSample">Coordinator only · download original with predictions</button></div></details></section>
+<button id="blindBatch">Download blind batch for reviewers</button><button id="saveSample">Coordinator only · download original with predictions</button></div></details></section>
 <section id="write"><p class="eyebrow">Journal / Local draft</p><h2>Write with evidence</h2>
 <p><strong>No submission or autosave.</strong> This page keeps your writing in memory. Download before leaving. Files are plain text. Avoid sensitive information on shared devices.</p>
 <div class="row"><label>Title<input id="title" maxlength="250"></label><label>Byline or pseudonym<input id="author" maxlength="120"></label></div>

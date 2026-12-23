@@ -1807,7 +1807,7 @@ function historical(){
 let sample, decisions=[];
 function showSample(){
   const i=decisions.length, item=sample.items[i];
-  $("reviewProgress").textContent=manifest.release_id+" · "+i+" of "+sample.items.length+" reviewed";
+  $("reviewProgress").textContent=sample.release+" · "+i+" of "+sample.items.length+" reviewed";
   $("reviewHeadline").textContent=item?item.title:"Batch complete · download decisions";
   $("undoLabel").disabled=$("saveLabels").disabled=!i;
   for(const label of ["relevant","unrelated","unclear"]){
@@ -1822,21 +1822,45 @@ function showSample(){
 $("startSample").onclick=async()=>{
   $("startSample").disabled=true;
   try{
-    sample=await read("review_sample");
+    $("openBatch").disabled=true;
+    sample={...await read("review_sample"),release:manifest.release_id};
     if(!sample.items?.length||new Set(sample.items.map(x=>x.id)).size!==sample.items.length)throw Error();
     $("reviewCard").hidden=false;
     showSample();
   }catch{
-    $("startSample").disabled=false;
+    $("openBatch").disabled=$("startSample").disabled=false;
     $("reviewProgress").textContent="No verified unique sample available. Try a newer release.";
   }
 };
+$("blindBatch").onclick=()=>downloadLocal("wwam-blind.json",JSON.stringify({
+  release:sample.release,items:sample.items.map(({id,title})=>({id,title}))
+}));
+$("openBatch").onchange=async event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  $("openBatch").disabled=$("startSample").disabled=true;
+  try{
+    if(file.size>5000000)throw Error();
+    const batch=JSON.parse(await file.text());
+    if(typeof batch.release!=="string"||!batch.release||!Array.isArray(batch.items)||!batch.items.length||
+      batch.items.length>5000||batch.items.some(x=>typeof x.id!=="string"||!x.id||typeof x.title!=="string"||"verdict" in x)||
+      new Set(batch.items.map(x=>x.id)).size!==batch.items.length)throw Error();
+    sample=batch;
+    $("saveSample").hidden=true;
+    $("reviewCard").hidden=false;
+    showSample();
+  }catch{
+    event.target.value="";
+    $("openBatch").disabled=$("startSample").disabled=false;
+    $("reviewProgress").textContent="Invalid blind batch. Use the reviewer file without predictions.";
+  }
+};
 $("undoLabel").onclick=()=>{decisions.pop();showSample();};
-$("saveSample").onclick=()=>downloadLocal("wwam-original.json",JSON.stringify({release:manifest.release_id,...sample}));
+$("saveSample").onclick=()=>downloadLocal("wwam-original.json",JSON.stringify(sample));
 $("saveLabels").onclick=()=>{
   const reviewer=$("reviewerCode").value.trim();
   if(!reviewer){$("reviewerCode").focus();$("reviewProgress").textContent="Enter a reviewer code to export.";return;}
-  downloadLocal("wwam-decisions.json",JSON.stringify({release:manifest.release_id,reviewer,decisions}));
+  downloadLocal("wwam-decisions.json",JSON.stringify({release:sample.release,reviewer,decisions}));
 };
 async function start() {
   manifest=await read("release",false);
