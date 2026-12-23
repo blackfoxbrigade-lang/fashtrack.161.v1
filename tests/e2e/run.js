@@ -396,11 +396,13 @@ async function release(page, mods) {
   await desk.route("**/data/countries.json",r=>r.fulfill({body:countryFixture}));
   const edition = JSON.stringify({source:"Synthetic test",fetched:1700000000,sha256:"test",column:"Electoral democracy",countries:
     Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
+  const regimesFixture=JSON.stringify({fetched:1700000000,countries:{CAN:{2000:0,2001:1,2003:3}}});
+  await desk.route("**/data/archive_regime.json",r=>r.fulfill({body:regimesFixture}));
   const graphFixture=JSON.stringify({fetched:1700000000,nodes:[{id:"f",type:"firm",name:"Example firm",registration:"123"},{id:"one",type:"bloc",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].flatMap(source=>[{source,target:"one",type:"member_of"},{source:"f",target:source,type:"foreign_agent",registration:"123",periods:[{since:"2020"}]}])});
   const lawFixture=JSON.stringify({fetched:"2026-12-22T00:00+00:00",jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
-  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
+  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/archive_regime.json":{sha256:sha(regimesFixture)},"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
   await desk.route("**/data/archive_annual.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.route("**/data/archive_expression.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
@@ -425,7 +427,15 @@ async function release(page, mods) {
   await desk.locator("#evidence summary").first().click();
   await desk.waitForSelector("#groups .record");
   ok((await desk.innerText("#groups")).includes("1 list both countries"),"desk: shared institution records");
+  await desk.waitForSelector("#periods p",{state:"attached"});
+  await desk.selectOption("#recordKind","Transition");
+  ok(await desk.locator("#recordList .record").count()===1 && (await desk.innerText("#recordList")).includes("Closed autocracy"),"desk: no transition across missing years");
   await desk.selectOption("#hub","CAN");
+  await desk.fill("#firmYear","2019");
+  await desk.press("#firmYear","Tab");
+  ok(await desk.locator("#branches summary").count()===0,"network: exclude future registrations");
+  await desk.fill("#firmYear","");
+  await desk.press("#firmYear","Tab");
   await desk.click("#branches summary");
   await desk.getByRole("button",{name:"Explore Germany"}).click();
   ok(await desk.inputValue("#hub")==="DEU","network: navigate through a registered firm");

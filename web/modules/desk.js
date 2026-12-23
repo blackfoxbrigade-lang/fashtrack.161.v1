@@ -953,6 +953,33 @@ function archivalRecords(add){
   }
 }
 let recordCache;
+let regimes;
+const regimeNames=["Closed autocracy","Electoral autocracy","Electoral democracy","Liberal democracy"];
+function showPeriods(){
+  const area=$("periods");
+  area.replaceChildren();
+  if(!regimes)return;
+  for(const id of new Set([$("left").value,$("right").value])){
+    const ranges=[];
+    for(const [year,code] of Object.entries(regimes.countries[id]||{})){
+      const previous=ranges.at(-1);
+      if(previous && previous.end+1===Number(year) && previous.code===code)previous.end=Number(year);
+      else ranges.push({start:Number(year),end:Number(year),code});
+    }
+    area.append(node("h3",countries[id].name+" · available periods"));
+    if(!ranges.length)area.append(node("p","No observations"));
+    let last;
+    for(const r of ranges){
+      if(last && last+1<r.start)area.append(node("p","Missing · "+(last+1)+"–"+(r.start-1)));
+      last=r.end;
+      const text=r.start+(r.start===r.end?"":"–"+r.end)+" · "+regimeNames[r.code];
+      const line=node("p",text+" ");
+      line.append(cite([regimes.source,regimes.column,id,text,regimes.url,regimes.sha256].join(" · ")));
+      area.append(line);
+    }
+  }
+  saved();
+}
 function buildRecords(){
   const rows=[];
   const add=(codes,type,date,title,detail,url,source)=>{
@@ -960,6 +987,15 @@ function buildRecords(){
     rows.push({date:date||"",type,codes,title,label,url,source});
   };
   archivalRecords(add);
+  for(const [id,series] of Object.entries(regimes?.countries||{})){
+    for(const [year,code] of Object.entries(series)){
+      const before=series[Number(year)-1];
+      if(before==null||before===code)continue;
+      add([id],"Transition",year,regimeNames[before]+" → "+regimeNames[code],
+        (countries[id]?.name||id)+" · "+(Number(year)-1)+"–"+year+" · annual classifications",
+        "https://ourworldindata.org/grapher/political-regime",regimes.source+" · "+regimes.sha256);
+    }
+  }
   for(const [code,...entry] of chronology)add([code],"History",...entry);
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
@@ -1085,16 +1121,20 @@ function registrationGraph(){
   if(byCountry.has($("left").value))hub.value=$("left").value;
   function draw(){
     const q=$("firmQuery").value.trim().toLowerCase();
+    const year=Number($("firmYear").value);
+    const during=t=>!year||(t.since && Number(String(t.since).slice(0,4))<=year &&
+      year<=Number(String(t.until||manifest.generated).slice(0,4)));
+    const links=id=>byFirm.get(id).filter(e=>e.periods.some(during));
     const matches=[...byCountry.get(hub.value)].map(k=>firms.get(k)).filter(f=>
-      (f.name+" "+f.registration).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+      links(f.id).some(e=>e.target===hub.value) && (f.name+" "+f.registration).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
     area.replaceChildren(node("p",name(hub.value)+" → "+matches.length+" firms"));
     for(const f of matches){
       const branch=node("details","");
       branch.className="record";
-      branch.append(node("summary",f.name+" · #"+f.registration+" · "+byFirm.get(f.id).length+" country links"));
+      branch.append(node("summary",f.name+" · #"+f.registration+" · "+links(f.id).length+" country links"));
       branch.ontoggle=()=>{
         if(!branch.open||branch.childElementCount>1)return;
-        for(const e of byFirm.get(f.id)){
+        for(const e of links(f.id)){
           const pivot=node("button","Explore "+name(e.target));
           pivot.onclick=()=>{
             hub.value=e.target;
@@ -1102,7 +1142,7 @@ function registrationGraph(){
             draw();
             hub.focus();
           };
-          const periods=e.periods.map(t=>t.since+" to "+(t.until||"end unrecorded")).join(" / ");
+          const periods=e.periods.filter(during).map(t=>t.since+" to "+(t.until||"end unrecorded")).join(" / ");
           const row=evidenceRow(f.name+" → "+name(e.target),"FARA #"+f.registration+" · "+periods,
             "https://efile.fara.gov/","US Department of Justice");
           row.append(pivot);
@@ -1113,10 +1153,20 @@ function registrationGraph(){
       area.append(branch);
     }
   }
-  hub.onchange=$("firmQuery").oninput=draw;
+  hub.onchange=$("firmYear").onchange=$("firmQuery").oninput=draw;
   draw();
 }
+async function loadRegimes(){
+  try{
+    regimes=await read("archive_regime");
+    recordCache=null;
+    $("regimeStatus").textContent=Object.keys(regimes.countries).length+" country codes · retrieved "+iso(regimes.fetched).slice(0,10)+(regimes.refresh_failed?" · retained edition":"");
+    showPeriods();
+    timeline();
+  }catch{$("regimeStatus").textContent="Classification archive unavailable in this release.";}
+}
 async function loadContext(){
+  loadRegimes();
   timeline();
   read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
@@ -1292,7 +1342,7 @@ async function start() {
     if(/^\d{4}-\d\d-\d\d$/.test(day))$("day").add(new Option(day,day));
   for(const k of ["violence","press","courts","elections","minorities","context"])$("topic").add(new Option(metric[k]||"Context",k));
   $("controls").disabled=false;
-  $("controls").onchange=()=>{ drawAnnual(); context(); timeline(); compare(); };
+  $("controls").onchange=()=>{ drawAnnual(); context(); timeline(); showPeriods(); compare(); };
   historical();
   await compare();
   loadContext();
