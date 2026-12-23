@@ -575,6 +575,53 @@ $("readFeedback").onchange=async e=>{
     $("feedback").textContent="Matched at import · "+d.decision+" · "+d.comments;
   }catch{$("feedback").textContent="Invalid feedback or different manuscript version.";}
 };
+const encode64=bytes=>{
+  let str="";
+  for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(str);
+};
+const decode64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+$("reveal").onclick=()=>{
+  const show=$("reviewKey").type==="password";
+  $("reviewKey").type=show?"text":"password";
+  $("reveal").textContent=show?"Hide key":"Show key";
+};
+$("clearKey").onclick=()=>{
+  $("reviewKey").value="";
+  $("reviewKey").type="password";
+  $("reveal").textContent="Show key";
+};
+$("editionReceipt").onclick=async()=>{
+  const digest=await draftDigest();
+  downloadLocal("wwam-"+digest.slice(0,12)+".json",JSON.stringify({
+    format:"wwam-receipt-1",digest,algorithm:"SHA-256",scope:"JSON array of title, abstract, body, notes, references",
+    release:manifest?.release_id,created:new Date().toISOString()
+  },null,2));
+};
+$("protect").onclick=async()=>{
+  if($("reviewKey").value){$("notice").textContent="Save the current key and clear it first.";return;}
+  $("protect").disabled=true;
+  try{
+    const draft={format:"wwam-draft-1",refs};
+    for(const k of fields)draft[k]=k==="author"?"":$(k).value;
+    const bytes=new TextEncoder().encode(JSON.stringify(draft));
+    if(!draft.body.trim()||bytes.length>3500000||refs.length>2000)throw Error();
+    const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes);
+    $("reviewKey").value=encode64(new Uint8Array(await crypto.subtle.exportKey("raw",key)));
+    downloadLocal("wwam-protected.json",JSON.stringify({format:"wwam-protected-1",iv:encode64(iv),data:encode64(new Uint8Array(data))}));
+    $("notice").textContent="Save the key separately before leaving. Use Restore with the key to open this file.";
+  }catch{$("notice").textContent="Could not encrypt. Check browser support, manuscript text and size (3.5 MB, 2,000 sources).";}
+  finally{$("protect").disabled=false;}
+};
+async function unlock(packet){
+  const raw=decode64($("reviewKey").value.trim()),iv=decode64(packet.iv);
+  if(raw.length!==32||iv.length!==12)throw Error();
+  const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,decode64(packet.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
 function save(editable,review=false) {
   const draft = { format: "wwam-draft-1", refs };
   for (const k of fields) draft[k] = $(k).value;
@@ -598,7 +645,8 @@ $("file").onchange = async e => {
   e.target.value = "";
   try {
     if (f.size > 5000000) throw Error();
-    const d = JSON.parse(await f.text());
+    let d = JSON.parse(await f.text());
+    if(d.format==="wwam-protected-1")d=await unlock(d);
     if (d.format !== "wwam-draft-1" || !fields.every(k => typeof d[k] === "string") ||
         !Array.isArray(d.refs) || d.refs.length > 2000 || !d.refs.every(x => typeof x === "string")) throw Error();
     if (changed && !confirm("Replace the current draft and sources?")) return;
@@ -621,7 +669,7 @@ $("file").onchange = async e => {
     }
     saved(); words(); changed = true;
     $("notice").textContent = "Draft restored on this device.";
-  } catch { $("notice").textContent = "Unable to restore. Choose a WWAM draft JSON up to 5 MB and 2,000 sources."; }
+  } catch { $("notice").textContent = "Unable to restore. Check the review key or choose a WWAM draft JSON up to 5 MB and 2,000 sources."; }
 };
 let manifest, countries, leaders, reports = [], renderId = 0, shown = 15;
 const metric = { score:"Overall score", baseline:"Baseline", adjustment:"Event adjustment", violence:"Political violence",
@@ -657,6 +705,8 @@ function cadence(health) {
   $("status").textContent = (age>=120?"Stale · ":age>=90?"Delayed · ":"") + health.state + " · " + n +
     "/24 hours with runs · Release " + manifest.generated + " · " + manifest.release_id;
 }
+$("leads").onchange=()=>{shown=15;displayReports();};
+const leadPattern=/protest|demonstrat|crackdown|detain|detention|repress|arrest|uprising|manifestaci|manifestation|manifestaç|répression|détention|detenc[ií]|prisão|repressão|represi[oó]|grève|huelga|greve/iu;
 function displayReports() {
   const fold=s=>s.toLowerCase().normalize("NFD").replace(/([a-z])[\u0300-\u036f]+/g,"$1");
   const q=fold($("q").value.trim()), topic=$("topic").value;
@@ -670,8 +720,12 @@ function displayReports() {
       pairs.get(a.id).add(b);
     }
   }
-  const list=reports.filter(e=>(!$("paired").checked||pairs.has(e.id)) &&
+  const list=reports.filter(e=>(!$("leads").checked||leadPattern.test(e.title)) &&(!$("paired").checked||pairs.has(e.id)) &&
     (!$("reportLang").value||$("reportLang").value===(e.lang||"en")) && (!topic || e.type===topic) && fold(e.title).includes(q));
+  $("leadExport").hidden=!$("leads").checked||!list.length;
+  $("leadExport").onclick=()=>downloadLocal("wwam-leads.json",JSON.stringify({
+    release:manifest.release_id,leads:list.map(({id,title,url,source,ts,iso3})=>({id,title,url,source,ts,iso3,status:"unreviewed"}))
+  },null,2));
   $("articles").replaceChildren();
   $("count").textContent=list.length + " matching reports";
   for(const e of list.slice(0,shown)) {
@@ -1059,7 +1113,8 @@ function buildRecords(){
   for(const [code,...entry] of chronology)add([code],"History",...entry);
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
-    const links=d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
+    const links=d.donor?{donor:d.donor,recipient:d.recipient,currency:d.currency,donations:d.donations}:
+      d.successor?{origins:d.origins,successor:d.successor}:d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
       {currency:d.currency,donations:d.donations,publicFunds:d.funds}:{};
     add(codes,d.category||"Document",d.date,d.title,[d.summary,d.party?"Party ID "+d.party:null,
       d.election?"Election ID "+d.election:null,d.type,d.id,d.availability,d.last_verified,
@@ -1192,6 +1247,45 @@ function prepareGraph(){
 $("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
 $("stop").onclick=pauseGraph;
 document.addEventListener("visibilitychange",pauseGraph);
+function auditLinks(){
+  const area=$("checksList");
+  area.replaceChildren();
+  if(!$("audit").open)return;
+  const groups=new Map(), edges=[];
+  for(const r of graphRows){
+    if(r.donor)edges.push(["Payment",r.donor+" → "+r.recipient,[r]]);
+    if(r.successor)edges.push(["Merger",r.origins.join(" + ")+" → "+r.successor,[r]]);
+    if(!r.party||!Number.isInteger(r.seats))continue;
+    const key=JSON.stringify([r.codes,r.party,r.election]);
+    if(!groups.has(key))groups.set(key,new Map());
+    groups.get(key).set(r.url,r);
+  }
+  for(const group of groups.values()){
+    if(group.size<2)continue;
+    const items=[...group.values()], seats=new Set(items.map(x=>x.seats));
+    edges.push([seats.size>1?"Conflict":"Agreement",items[0].title+" · "+[...seats].join(" vs ")+" seats",items]);
+  }
+  for(const [type,title,items] of edges){
+    if($("edgeType").value && $("edgeType").value!==type)continue;
+    const box=node("details","");
+    box.append(node("summary",type+" · "+title));
+    for(const x of items)box.append(evidenceRow(x.title,x.label,x.url,x.source));
+    for(const term of new Set(items.flatMap(r=>r.origins?[...r.origins,r.successor]:r.donor?[r.donor,r.recipient]:[]))){
+      const button=node("button","Trace "+term);
+      button.onclick=()=>{
+        $("recordKind").value="";
+        $("recordQuery").value=term;
+        $("recordQuery").focus();
+        timeline();
+      };
+      box.append(button);
+    }
+    area.append(box);
+  }
+  if(!area.childElementCount)area.textContent="No matching links. Try all countries with the search cleared.";
+  saved();
+}
+$("audit").ontoggle=$("edgeType").onchange=auditLinks;
 function timeline(){
   if(!countries)return;
   if(!recordCache || recordCache.library!==library || recordCache.network!==network)recordCache=buildRecords();
@@ -1204,6 +1298,7 @@ function timeline(){
     (!(start||end)||(year && year>=Number(start) && year<=Number(end||9999))) &&
     text.includes(q)).map(x=>x.record);
   graphRows=rows;
+  auditLinks();
   pauseGraph();
   if($("playback").open)prepareGraph();
   $("exportRecords").disabled=!rows.length;
