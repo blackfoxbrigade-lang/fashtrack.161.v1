@@ -45,6 +45,13 @@ class DocumentsTest(unittest.TestCase):
 
 
 class ArchiveTest(unittest.TestCase):
+    def test_discover_public_election_reports(self):
+        reports = [dict(EVS[0], id="public", url="https://www.elections.ca/report"),
+                   dict(EVS[0], id="hidden", url="https://www.elections.ca/other", publish=False)]
+        pub, _ = D.build([], [], reports, {}, T0)
+        self.assertEqual([d["id"] for d in pub["documents"]], ["report:public"])
+        self.assertFalse(D.election_source("https://www.elections.ca.example.org/report"))
+
     def test_archive_links_checked_once(self):
         import json
         from pathlib import Path

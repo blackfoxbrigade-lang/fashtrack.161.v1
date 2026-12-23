@@ -8,6 +8,7 @@ checked a few at a time (oldest check first); nothing is copied: documents are l
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 from . import evidence
 
@@ -33,6 +34,20 @@ def check_link(url, timeout=15):
     return 0
 
 
+ELECTION_HOSTS = {
+    "elections.ca", "www.elections.ca", "www.bundeswahlleiterin.de", "bundeswahlleiterin.de",
+    "www.electoralcommission.org.uk", "www.aec.gov.au", "elections.nz", "www.elections.nz",
+}
+
+
+def election_source(url):
+    try:
+        parsed = urlsplit(url or "")
+        return parsed.scheme == "https" and parsed.netloc.lower() in ELECTION_HOSTS
+    except ValueError:
+        return False
+
+
 def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40, generated="", records=()):
     """Returns (documents.json payload, updated registry). `check(url)` returns an HTTP status (0: unreachable)."""
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
@@ -51,7 +66,9 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
                      "jurisdiction": b["jurisdiction"], "date": b.get("latest") or (b.get("dates") or {}).get("introduced"),
                      "stage": b.get("stage"), "status": b.get("status"), "categories": b.get("categories", []), "url": b["url"]})
     for e in events or []:
-        if not e.get("publish", True) or not evidence._official(e.get("url")) or e.get("type") in ("drop", "unreviewed", "candidate"):
+        if not e.get("publish", True) or e.get("type") in ("drop", "unreviewed", "candidate"):
+            continue
+        if not (evidence._official(e.get("url")) or election_source(e.get("url"))):
             continue
         did = f"report:{e['id']}"
         registry.setdefault(did, {"first_seen": today, "history": []})
@@ -63,9 +80,9 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
         grouped = {}
         for d in docs:
             state = registry[d["id"]]
-            if state.get("url") != d["url"]:
+            if state.get("url", d["url"]) != d["url"]:
                 state.pop("link", None)
-                state["url"] = d["url"]
+            state["url"] = d["url"]
             grouped.setdefault(d["url"], []).append(state)
 
         def oldest(url):
