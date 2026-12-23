@@ -4,10 +4,10 @@ Keep the printed fingerprint separately. Covers selected public research data on
 """
 import argparse
 import hashlib
-from datetime import datetime, timezone
 import json
 import tempfile
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/data/"
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     if args.daily:
         if args.verify or not args.folder.is_dir():
             parser.error("Provide an existing archive root and omit --verify")
-        args.folder = args.folder / datetime.now(timezone.utc).date().isoformat()
+        args.folder = args.folder / datetime.now(UTC).date().isoformat()
     if args.verify:
         verify(args.folder, args.verify)
         print("Verified", *FILES)

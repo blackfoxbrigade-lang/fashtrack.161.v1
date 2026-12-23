@@ -707,6 +707,7 @@ function cadence(health) {
   const age = Math.floor((Date.now()-Date.parse(manifest.generated))/60000);
   $("status").textContent = (age>=120?"Stale · ":age>=90?"Delayed · ":"") + health.state + " · " + n +
     "/24 hours with runs · Release " + manifest.generated + " · " + manifest.release_id;
+  if(health.reasons?.length)$("status").append(node("span"," · "+health.reasons.join(" · ")));
 }
 $("leads").onchange=()=>{shown=15;displayReports();};
 const leadPattern=/protest|demonstrat|crackdown|detain|detention|repress|arrest|uprising|manifestaci|manifestation|manifestaç|répression|détention|detenc[ií]|prisão|repressão|represi[oó]|grève|huelga|greve/iu;
@@ -1308,7 +1309,7 @@ function showRegistry(){
   const q=$("partyFind").value.toLowerCase().trim(),area=$("partyHits");
   area.replaceChildren();
   const matches=[...recordCache.registry.values()].filter(e=>[e.id,...e.names].join(" ").toLowerCase().includes(q));
-  $("coverage").textContent="ParlGov through "+(recordCache.last||"unknown")+" · selected additions from other sources · "+matches.length+" IDs · first 25 shown";
+  $("partyCoverage").textContent="ParlGov through "+(recordCache.last||"unknown")+" · selected additions from other sources · "+matches.length+" IDs · first 25 shown";
   for(const entry of matches.slice(0,25)){
     const b=node("button",entry.id+" · "+[...entry.names].join(" / ")+" · "+entry.first+" – "+entry.last);
     b.onclick=()=>{
