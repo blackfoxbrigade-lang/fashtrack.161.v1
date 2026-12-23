@@ -414,7 +414,7 @@ async function release(page, mods) {
   await desk.click("#cross summary");
   await desk.click("#compareAll");
   await desk.waitForSelector("#crossResults button");
-  ok(await desk.locator("#crossResults tbody tr").count()===10 && (await desk.innerText("#crossResults")).includes("missing years · 1"),"desk: all indicators show missing years");
+  ok(await desk.locator("#crossResults tbody tr").count()===14 && (await desk.innerText("#crossResults")).includes("missing years · 1"),"desk: all indicators show missing years");
   const [annualFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#exportAnnual")]);
   const csvRows=fs.readFileSync(await annualFile.path(),"utf8").split("\r\n");
   ok(csvRows.length===4 && csvRows[1].startsWith("2000,0,") && csvRows[2].startsWith("2001,,"),"desk: annual CSV preserves zeros and missing observations");
@@ -429,7 +429,10 @@ async function release(page, mods) {
   await desk.fill("#recordQuery","Enabling Act");
   await desk.waitForSelector("#recordList .record");
   ok(await desk.locator("#recordList .record").count()===1,"timeline: selected history and search");
-  await desk.click("#recordList .record button:last-child");
+  await desk.click("#recordList .institutional summary");
+  await desk.waitForSelector("#recordList .institutional button");
+  ok((await desk.innerText("#recordList .institutional")).includes("1933 · —"),"institutional context: preserve absent observations");
+  await desk.click("#recordList .record > button:last-child");
   ok(await desk.inputValue("#since")==="1928" && await desk.inputValue("#until")==="1938","timeline: set comparison window");
   await desk.selectOption("#recordScope","all");
   await desk.fill("#recordQuery","Sharpeville");

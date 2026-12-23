@@ -12,6 +12,10 @@ from .util import http_get, load_json, log, save_json
 # Keep research-only series out of baseline scoring.
 SLUGS = {
     **BASE_SLUGS,
+    "judicial": "judicial-constraints-on-the-executive-index",
+    "legislative": "legislative-constraints-on-the-executive-index",
+    "rulelaw": "rule-of-law-index",
+    "civic": "civil-society-participation-index",
     "participation": "participatory-democracy-index",
     "deliberation": "deliberative-democracy-index-vdem",
     "equality": "egalitarian-democracy-index-vdem",
@@ -24,6 +28,10 @@ FILE = "archive_annual.json"
 
 
 EXTRA = {
+    "judicial": ("judicial", ("judicial checks", "judicial constraints")),
+    "legislative": ("legislative", ("legislative checks", "legislative constraints")),
+    "rulelaw": ("rulelaw", ("rule of law",)),
+    "civic": ("civic", ("civil society participation",)),
     "participation": ("participation", ("participatory democracy",)),
     "deliberation": ("deliberation", ("deliberative democracy",)),
     "equality": ("equality", ("egalitarian democracy",)),
