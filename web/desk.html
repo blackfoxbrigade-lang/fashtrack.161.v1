@@ -36,7 +36,7 @@
 <details id="registry"><summary>Political party registry</summary>
 <p id="partyCoverage"></p><label>Find by ID, country code, recorded name or abbreviation<input type="search" id="partyFind"></label>
 <p>Names are grouped by dataset and identifier. Similar names across datasets may refer to different organizations.</p>
-<div id="partyHits"></div></details>
+<div id="partyHits"></div><div id="partyProfile"></div></details>
 <details id="audit"><summary>Compare sources and follow relationships</summary>
 <p>Uses the filtered timeline. Matching seat totals may share an underlying source. Check publication dates and definitions before resolving discrepancies. A payment alone does not establish influence.</p>
 <label>Show<select id="edgeType"><option value="">All links</option><option>Conflict</option><option>Agreement</option><option>Merger</option><option>Split</option><option>Payment</option><option>Control</option><option>Cross-border disclosure</option><option>Legal record</option></select></label>
@@ -63,6 +63,17 @@
 <label>Report language<select id="reportLang"><option value="">All languages</option></select></label><label><input type="checkbox" id="paired"> Only reports with a cross-language lead in this selection</label><label><input type="checkbox" id="leads"> Screen headlines for possible repression or resistance</label>
 <p>Keyword leads in selected reports require human verification. Screening covers selected terms in English, French, Spanish and Portuguese. No automatic event publication.</p>
 <button id="leadExport" hidden>Export leads for review</button><p id="feednote"></p><p id="count" role="status"></p><div id="articles"></div><button id="more" hidden>Show more</button></section>
+<section id="validation"><h2>Headline review</h2>
+<details><summary>Review a sample without seeing predictions</summary>
+<p>Classify the headline alone. Choose relevant for evidence of political violence, restrictions on media, courts or elections, or targeted minority rights violations. Choose unrelated for general context or unrelated news. Mark unclear if there is too little information. Reviewers should work independently on the same release.</p>
+<p>Decisions stay in this tab. Download before leaving. Send only the decisions to the coordinator, who must keep the original sample for scoring.</p>
+<button id="startSample">Load review sample</button><label>Or open a saved blind batch from your coordinator<input type="file" id="openBatch" accept=".json"></label>
+<p role="status" id="reviewProgress"></p><div id="reviewCard" hidden>
+<label>Reviewer code (use a pseudonym)<input id="reviewerCode" maxlength="48" autocomplete="off"></label>
+<h3 id="reviewHeadline" dir="auto" aria-live="polite"></h3>
+<button id="relevant">Relevant</button><button id="unrelated">Unrelated</button><button id="unclear">Unclear</button>
+<button id="undoLabel">Undo last</button><button id="saveLabels">Download decisions</button>
+<button id="blindBatch">Download blind batch for reviewers</button><button id="saveSample">Coordinator only · download original with predictions</button></div></details></section>
 <section id="write"><p class="eyebrow">Journal / Local draft</p><h2>Write with evidence</h2>
 <p><strong>No submission or autosave.</strong> This page keeps your writing in memory. Download before leaving. Files are plain text. Avoid sensitive information on shared devices.</p>
 <div class="row"><label>Title<input id="title" maxlength="250"></label><label>Byline or pseudonym<input id="author" maxlength="120"></label></div>

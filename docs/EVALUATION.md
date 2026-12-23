@@ -99,3 +99,11 @@ Relevance = kept vs not kept, regardless of category. Category agreement among c
 3. Compare candidate classifiers on the existing sets with confidence intervals; adopt one only if it beats the deployed
    setup outside the error bars.
 4. Optionally enable the paid Claude pass (off by default) and evaluate it the same way.
+
+## Independent relevance review
+
+In the Research Desk, open Headline review and load the current sample. The coordinator saves the original with predictions and distributes only the blind batch. Each reviewer opens that same blind file in a separate tab, assigns a unique pseudonymous code, labels every item independently and saves decisions before closing. The files are local and unencrypted. Keep decisions out of the public repository.
+
+Run `python scripts/score_reviews.py original.json first.json second.json` with the actual filenames. The script checks release and item identifiers. Pseudonyms cannot establish independence. Keep original files for audit and verify reviewer separation separately.
+
+The two reviewers assess relevance to the monitored categories, excluding general context. Agreement includes matching unclear decisions. Precision and recall use only paired, decisive agreements. Null means the denominator is zero. Report the total, paired, consensus, disputed and unpaired counts alongside metrics. Resolve disputed items with a third blinded reviewer before reporting a final benchmark. Partial or consensus-only results may be biased. The rolling sample can overlap across releases and is drawn from judged headlines, so do not sum results across releases or infer coverage of all news.

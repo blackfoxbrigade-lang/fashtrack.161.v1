@@ -18,7 +18,7 @@ OPTIONAL = ["archive_parties.json", "archive_coups.json",
             "archive_institutions.json", "archive_participation.json", "archive_deliberation.json",
             "archive_equality.json", "archive_association.json", "archive_fairness.json",
             "entities.json", "activity.json", "social.json", "corrections.json", "coverage.json", "archive.json", "experimental.json",
-            "sources.json", "legislation.json", "review_candidates.json", "languages.json", "briefing.json", "explain.json",
+            "sources.json", "legislation.json", "review_candidates.json", "review_sample.json", "languages.json", "briefing.json", "explain.json",
             "validation_external.json", "network.json", "health.json", "about.json", "sensitivity.json", "documents.json", "leaders.json"]
 
 

@@ -398,6 +398,8 @@ async function release(page, mods) {
     Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
   const regimesFixture=JSON.stringify({fetched:1700000000,countries:{CAN:{2000:0,2001:1,2003:3}}});
   await desk.route("**/data/archive_regime.json",r=>r.fulfill({body:regimesFixture}));
+  const reviewFixture=JSON.stringify({items:[{id:"test",title:"Example headline",verdict:"courts"}]});
+  await desk.route("**/data/review_sample.json",r=>r.fulfill({body:reviewFixture}));
   const partiesFixture=JSON.stringify({url:"https://example.org/data",sha256:"fixture",fetched:1700000000,
     rows:[["CAN","2001-01-01","1","Demo","D","Demo","parliament","12","0","0","10"],
       ["CAN","2002-01-01","1","Demo","D","Demo","parliament","13","50","5","10"],
@@ -407,7 +409,7 @@ async function release(page, mods) {
   const lawFixture=JSON.stringify({fetched:"2026-12-22T00:00+00:00",jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
-  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/archive_parties.json":{sha256:sha(partiesFixture)},"data/archive_regime.json":{sha256:sha(regimesFixture)},"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
+  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/review_sample.json":{sha256:sha(reviewFixture)},"data/archive_parties.json":{sha256:sha(partiesFixture)},"data/archive_regime.json":{sha256:sha(regimesFixture)},"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
   await desk.route("**/data/archive_annual.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.route("**/data/archive_expression.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
@@ -467,7 +469,18 @@ async function release(page, mods) {
   await desk.fill("#partyFind","BRA-UNIAO");
   await desk.waitForSelector("#partyHits button");
   ok(await desk.locator("#partyHits button").count()===1,"registry groups duplicate sources");
+  await desk.fill("#partyFind","BRA-FED");
+  await desk.click("#partyHits button");
+  ok((await desk.innerText("#partyProfile")).includes("Conflicting seats"),"registry preserves seat disagreement");
   await desk.click("#registry summary");
+  await desk.click("#validation summary");
+  await desk.click("#startSample");
+  await desk.waitForSelector("#relevant");
+  ok(!(await desk.innerText("#reviewCard")).includes("courts"),"blind headline review");
+  await desk.click("#relevant");
+  await desk.click("#undoLabel");
+  ok(await desk.innerText("#reviewHeadline")==="Example headline","review undo");
+  await desk.click("#validation summary");
   await desk.click("#audit summary");
   await desk.selectOption("#edgeType","Conflict");
   ok(await desk.locator("#checksList summary").count()===0,"comparison respects active filters");
