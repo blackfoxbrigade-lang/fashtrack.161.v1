@@ -12,6 +12,7 @@ from .util import http_get, load_json, log, save_json
 # Keep research-only series out of baseline scoring.
 SLUGS = {
     **BASE_SLUGS,
+    "regime": "political-regime",
     "judicial": "judicial-constraints-on-the-executive-index",
     "legislative": "legislative-constraints-on-the-executive-index",
     "rulelaw": "rule-of-law-index",
@@ -28,6 +29,7 @@ FILE = "archive_annual.json"
 
 
 EXTRA = {
+    "regime": ("regime", ("regime", "democracy")),
     "judicial": ("judicial", ("judicial checks", "judicial constraints")),
     "legislative": ("legislative", ("legislative checks", "legislative constraints")),
     "rulelaw": ("rulelaw", ("rule of law",)),
@@ -46,6 +48,7 @@ EXTRA = {
 
 def parse(raw, year, key=None):
     slug, labels = EXTRA[key] if key else ("elections", ("electoral democracy",))
+    categories = ("closed autocracy", "electoral autocracy", "electoral democracy", "liberal democracy")
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig")))
     header = next(reader, [])
     cols = [i for i, field in enumerate(header) if i >= 3
@@ -61,8 +64,16 @@ def parse(raw, year, key=None):
         code = "KOS" if row[1] == "OWID_KOS" else row[1]
         if len(code) != 3 or not code.isascii() or not code.isalpha() or not code.isupper():
             continue
-        y, v = int(row[2]), float(row[col])
-        if not 0 <= v <= 1 or not 1 <= y <= year:
+        y = int(row[2])
+        raw_value = row[col].strip().lower()
+        if key == "regime":
+            v = categories.index(raw_value) if raw_value in categories else float(raw_value)
+            if v not in range(4):
+                raise ValueError("unknown regime category")
+            v = int(v)
+        else:
+            v = float(raw_value)
+        if (key != "regime" and not 0 <= v <= 1) or not 1 <= y <= year:
             raise ValueError("invalid year or index")
         series = countries.setdefault(code, {})
         if str(y) in series and series[str(y)] != v:
@@ -96,6 +107,8 @@ def publish(state, out, now, generated, live, key=None):
         try:
             data = parse(http_get(url, timeout=20, retries=0, binary=True), datetime.fromtimestamp(now, UTC).year, key)
             rows = data["countries"]
+            if key == "regime" and {v for series in rows.values() for v in series.values()} != set(range(4)):
+                raise ValueError("incomplete regime classification")
             if len(rows) < 150 or max(map(len, rows.values())) < 75:
                 raise ValueError("insufficient historical coverage")
             if any(set(values) - rows.get(code, {}).keys() for code, values in old.get("countries", {}).items()):

@@ -28,6 +28,8 @@ class AnnualTest(unittest.TestCase):
 
     def test_series_identity_and_separate_urls(self):
         for key, (slug, labels) in annual.EXTRA.items():
+            if key == "regime":
+                continue
             data = HEADER.replace(b"Electoral Democracy", labels[0].encode()) + b"A,CAN,2001,,0.5"
             edition = annual.parse(data, 2026, key)
             self.assertEqual(edition["countries"]["CAN"]["2001"], 0.5)
@@ -39,3 +41,11 @@ class AnnualTest(unittest.TestCase):
         previous = {"countries": {"CAN": {"2000": 0, "2001": .5}}, "sha256": "prior"}
         new = {"countries": {"CAN": {"2000": 0, "2001": .6, "2002": 0}, "DEU": {"2001": .7}}}
         self.assertEqual(annual.revision(previous, new), {"previous_sha256": "prior", "added": 2, "changed": 1})
+
+    def test_regime_codes_and_labels(self):
+        head = b"Entity,Code,Year,Political regime\n"
+        data = annual.parse(head + b"A,CAN,2000,0\nA,CAN,2002,Liberal democracy", 2026, "regime")
+        self.assertEqual(data["countries"]["CAN"], {"2000": 0, "2002": 3})
+        for value in (b"-1", b"4", b"0.5", b"nan"):
+            with self.assertRaises(ValueError):
+                annual.parse(head + b"A,CAN,2001," + value, 2026, "regime")
