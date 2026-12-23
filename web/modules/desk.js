@@ -540,10 +540,21 @@ $("review").onclick=()=>{
   $("checks").textContent=errors.join(" · ")||"Structural checks passed. Verify claims, consent and redactions manually. Review copy requested.";
   if(!errors.length)save(true,true);
 };
+const settings=["left","right","indicator","since","until","recordScope","recordKind","recordQuery","early","late","working"];
+function downloadLocal(name,body){
+  const link=node("a","");
+  link.download=name;
+  link.href=URL.createObjectURL(new Blob([body],{type:name.endsWith(".json")?"application/json":"text/plain"}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+$("bibliography").onclick=()=>downloadLocal("wwam-bibliography.txt",refs.map((v,i)=>"["+(i+1)+"] "+v).join("\n\n"));
+$("working").oninput=()=>{changed=true;};
 function save(editable,review=false) {
   const draft = { format: "wwam-draft-1", refs };
   for (const k of fields) draft[k] = $(k).value;
   if(review)draft.author="";
+  else if(editable)draft.workspace={release:manifest?.release_id||"",...Object.fromEntries(settings.map(k=>[k,$(k).value]))};
   const body = editable ? JSON.stringify(draft, null, 2) :
     [draft.title, draft.author, draft.abstract, draft.body, draft.notes, "Sources",
       ...refs.map((s,i) => "[" + (i+1) + "] " + s)].join("\n\n");
@@ -568,6 +579,20 @@ $("file").onchange = async e => {
     if (changed && !confirm("Replace the current draft and sources?")) return;
     fields.forEach(k => $(k).value = d[k]);
     refs = d.refs;
+    const w=d.workspace;
+    $("working").value=typeof w?.working==="string"?w.working:"";
+    $("edition").textContent="";
+    if(w && countries){
+      for(const k of settings){
+        const field=$(k);
+        if(typeof w[k]!=="string")continue;
+        if(field.options&&![...field.options].some(o=>!o.disabled&&o.value===w[k]))continue;
+        field.value=w[k];
+      }
+      $("edition").textContent="Saved release · "+String(w.release||"unknown")+" / current · "+manifest.release_id;
+      selectSeries();
+      $("controls").dispatchEvent(new Event("change"));
+    }
     saved(); words(); changed = true;
     $("notice").textContent = "Draft restored on this device.";
   } catch { $("notice").textContent = "Unable to restore. Choose a WWAM draft JSON up to 5 MB and 2,000 sources."; }
@@ -718,6 +743,22 @@ function trend(ids, from, until, area) {
     summary.append(" Change from "+first+" to "+last+" in index points, rounded to three decimals.");
   } else summary.append(" At least two comparable years are needed to calculate change.");
   area.append(summary);
+  const spans=node("details","");
+  spans.append(node("summary","Five-year declines and gains"),node("p","Largest fall and rise over five years. All six annual values must exist for each selected country. Overlapping windows are possible. Values are descriptive and do not establish causes."));
+  const observed=new Set(common);
+  const ends5=common.filter(y=>[1,2,3,4,5].every(k=>observed.has(y-k)));
+  for(const id of ids){
+    const windows=ends5.map(y=>({y,d:value(id,y)-value(id,y-5)})).sort((a,b)=>a.d-b.d);
+    spans.append(node("h3",countries[id].name+" · "+windows.length+" windows"));
+    for(const [name,v] of [["Decline",windows[0]],["Gain",windows.at(-1)]]){
+      if(!v||(name==="Gain"?v.d<=0:v.d>=0)){spans.append(node("p",name+" · none observed"));continue;}
+      const label=name+" · "+(v.y-5)+"–"+v.y+" · "+value(id,v.y-5)+" → "+value(id,v.y)+" · Δ "+v.d.toFixed(4);
+      const row=node("p",label+" ");
+      row.append(cite([annual.source,annual.column,id,label,annual.url,annual.sha256].join(" · ")));
+      spans.append(row);
+    }
+  }
+  area.append(spans);
   const changes=node("details","");
   changes.id="turns";
   changes.append(node("summary","Largest annual changes"),
@@ -857,19 +898,68 @@ const chronology=[
   ].map(([date,title])=>["ZAF",date,title,"Anti-apartheid movement and political transition","South African Embassy in Paris · chronology","https://dirco.gov.za/paris/chronological-points-of-reference/"])
 ];
 let library;
-function timeline(){
-  if(!countries)return;
-  const ids=[...new Set([$("left").value,$("right").value])];
-  const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
-  const all=$("recordScope").value==="all";
+// Curated records use the source's date precision. Finance is a snapshot, not a live ledger.
+function archivalRecords(add){
+  const series=(iso,type,source,url,records)=>{
+    for(const [date,title,detail] of records)add([iso],type,String(date),title,detail,url,source);
+  };
+  series("CAN","History","Women and Gender Equality Canada",
+    "https://www.canada.ca/en/women-gender-equality/commemorations-celebrations/women-impact/learning-toolkit/educational-guide/why-gender-equality-matter.html",[
+    [1916,"Manitoba extends provincial voting rights","Women meeting eligibility requirements gain the vote"],
+    [1918,"Federal suffrage reform","Voting rights expand to some women, with exclusions remaining"],
+    [1929,"Persons Case","The ruling opens Senate appointments to women"],
+    [1960,"First Nations voting rights","Federal franchise expands to include status Indians without surrender of status"]
+  ]);
+  series("GBR","History","UK Parliament","https://www.parliament.uk/about/living-heritage/evolutionofparliament/houseofcommons/reformacts/keydates/",[
+    [1729,"Bribery Act","Electoral corruption"],
+    [1776,"Wilkes proposes parliamentary reform","House of Commons motion"],
+    [1832,"First Reform Act","Property qualifications and redistribution of seats"],
+    [1867,"Second Reform Act","Expansion of the urban male electorate"],
+    [1872,"Ballot Act","Secret voting introduced"],
+    [1883,"Corrupt and Illegal Practices Act","Election conduct reform"],
+    [1884,"Third Reform Act","Changes to county voting qualifications"],
+    [1885,"Redistribution Act","Constituency boundaries and single-member seats"]
+  ]);
+  series("GBR","History","UK Parliament","https://www.parliament.uk/about/living-heritage/transformingsociety/electionsvoting/chartists/keydates/",[
+    [1838,"Chartism · People’s Charter","Prepared for the London Working Men’s Association"],
+    ...[1839,1842,1848].map((year,i)=>[year,"Chartist petition "+(i+1),"Presented to the House of Commons"])
+  ]);
+  for(const [date,title,slug,description] of [
+    ["1803","Marbury v. Madison","marbury-v-madison","Judicial review · archive includes an earlier procedural order"],
+    ["1857","Dred Scott v. Sandford","dred-scott-v-sandford","Slavery and citizenship"],
+    ["1896-05-18","Plessy v. Ferguson","plessy-v-ferguson","Court upholds Louisiana rail segregation"],
+    ["1954-05-17","Brown v. Board of Education","brown-v-board-of-education","Court rejects segregation in public schools"]
+  ])add(["USA"],"Court",date,title,description,"https://www.archives.gov/milestone-documents/"+slug,"US National Archives · Supreme Court records");
+  const merger="https://www.consilium.europa.eu/en/policies/how-eu-treaties-shaped-the-council-of-the-eu-and-the-european-council/";
+  for(const predecessor of ["European Coal and Steel Community (ECSC)","European Economic Community (EEC)","European Atomic Energy Community (Euratom)"]){
+    add(["BEL","DEU","FRA","ITA","LUX","NLD"],"Lineage","1967-07-01",predecessor+" → shared Council and Commission",
+      "Merger Treaty · institutional consolidation across three communities. The communities retained separate legal identities.",merger,"Council of the EU");
+  }
+  add(["ZAF"],"Lineage","1959","African National Congress → Pan Africanist Congress","Split · dissidents formed a separate organization",
+    "https://dirco.gov.za/paris/chronological-points-of-reference/","South African Embassy in Paris");
+  for(const code of ["BGR","EST","LVA","LTU","ROU","SVK","SVN"]){
+    add([code],"Lineage","2004-03-29",code+" joins NATO","Alliance accession · deposit of accession instruments",
+      "https://www.nato.int/en/news-and-events/articles/news/2004/03/29/seven-new-members-join-nato","NATO");
+  }
+  const committees=["DNC","DSCC","DCCC","RNC","NRSC","NRCC"];
+  for(const [cycle,values] of [
+    ["2021-2022",[[306.8,315],[296.8,298],[363,367.7],[335.2,401.4],[250,256.3],[289.3,285.5]]],
+    ["2023-2024",[[683.6,692.1],[275.5,272.7],[339.9,331.9],[475.8,452],[296.5,302],[236.3,219.8]]]
+  ]){
+    values.forEach(([income,spent],i)=>add(["USA"],"Finance",cycle.slice(-4)+"-12-31",committees[i]+" · "+cycle,
+      "Cycle totals in nominal USD millions · receipts "+income.toFixed(1)+" · disbursements "+spent.toFixed(1),
+      "https://www.fec.gov/updates/statistical-summary-of-24-month-campaign-activity-of-the-"+cycle+"-election-cycle/",
+      "Federal Election Commission · Political Party Committees"));
+  }
+}
+let recordCache;
+function buildRecords(){
   const rows=[];
   const add=(codes,type,date,title,detail,url,source)=>{
-    if(!all&&!codes.some(id=>ids.includes(id)))return;
-    if(kind && kind!==type)return;
     const label=[date||"Undated",codes.join(" / "),type,detail,source].join(" · ");
-    if(![label,title].join(" ").toLowerCase().includes(q))return;
     rows.push({date:date||"",type,codes,title,label,url,source});
   };
+  archivalRecords(add);
   for(const [code,...entry] of chronology)add([code],"History",...entry);
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
@@ -887,6 +977,21 @@ function timeline(){
     }
   }
   rows.sort((a,b)=>b.date.localeCompare(a.date));
+  return {library,network,index:rows.map(record=>({record,text:[record.label,record.title].join(" ").toLowerCase(),year:Number(record.date.slice(0,4))}))};
+}
+function timeline(){
+  if(!countries)return;
+  if(!recordCache || recordCache.library!==library || recordCache.network!==network)recordCache=buildRecords();
+  const ids=[...new Set([$("left").value,$("right").value])];
+  const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
+  const all=$("recordScope").value==="all";
+  const start=$("early").value, end=$("late").value;
+  const rows=recordCache.index.filter(({record,text,year})=>
+    (all||record.codes.some(id=>ids.includes(id))) && (!kind||kind===record.type) &&
+    (!(start||end)||(year && year>=Number(start) && year<=Number(end||9999))) &&
+    text.includes(q)).map(x=>x.record);
+  $("exportRecords").disabled=!rows.length;
+  $("exportRecords").onclick=()=>downloadLocal("wwam-evidence.json",JSON.stringify({release:manifest.release_id,rows},null,2));
   const area=$("recordList");
   area.replaceChildren(node("p",rows.length+" records"+(!library?" · Document collection unavailable":"")+(!network?" · Network unavailable":"")));
   let offset=0;
@@ -917,7 +1022,7 @@ function timeline(){
   };
   more.onclick();
 }
-$("recordQuery").oninput=$("recordScope").onchange=$("recordKind").onchange=timeline;
+$("early").onchange=$("late").onchange=$("recordQuery").oninput=$("recordScope").onchange=$("recordKind").onchange=timeline;
 async function loadContext(){
   timeline();
   read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
