@@ -943,16 +943,32 @@ function archivalRecords(add){
   }
   const committees=["DNC","DSCC","DCCC","RNC","NRSC","NRCC"];
   for(const [cycle,values] of [
+    ["2019-2020",[[491.7,461.5],[303.9,300.3],[345.8,330.4],[890.5,833.5],[338.3,331.3],[280.9,284.9]]],
     ["2021-2022",[[306.8,315],[296.8,298],[363,367.7],[335.2,401.4],[250,256.3],[289.3,285.5]]],
     ["2023-2024",[[683.6,692.1],[275.5,272.7],[339.9,331.9],[475.8,452],[296.5,302],[236.3,219.8]]]
   ]){
     values.forEach(([income,spent],i)=>add(["USA"],"Finance",cycle.slice(-4)+"-12-31",committees[i]+" · "+cycle,
       "Cycle totals in nominal USD millions · receipts "+income.toFixed(1)+" · disbursements "+spent.toFixed(1),
+      cycle==="2019-2020"?"https://www.fec.gov/updates/statistical-summary-24-month-campaign-activity-2019-2020-election-cycle/":
       "https://www.fec.gov/updates/statistical-summary-of-24-month-campaign-activity-of-the-"+cycle+"-election-cycle/",
       "Federal Election Commission · Political Party Committees"));
   }
 }
 let recordCache;
+const imports={};
+async function loadImports(){
+  const status=[];
+  await Promise.all(["coups","parties"].map(async key=>{
+    try{
+      const data=await read("archive_"+key);
+      imports[key]=data;
+      status.push(key+" · "+data.rows.length+" records · "+iso(data.fetched).slice(0,10)+(data.retained?" · retained edition":""));
+    }catch{status.push(key+" · unavailable");}
+  }));
+  $("imports").textContent=status.join(" / ");
+  recordCache=null;
+  timeline();
+}
 let regimes;
 const regimeNames=["Closed autocracy","Electoral autocracy","Electoral democracy","Liberal democracy"];
 function showPeriods(){
@@ -987,6 +1003,15 @@ function buildRecords(){
     rows.push({date:date||"",type,codes,title,label,url,source});
   };
   archivalRecords(add);
+  for(const [id,date,party,name,abbr,english,kind,election,share,seats,total] of imports.parties?.rows||[]){
+    add([id],"Party result",date,name+" ("+abbr+")",[english,kind,"Party ID "+party,"Election ID "+election,
+      "Vote "+(share?share+"%":"—"),"Seats "+(seats||"—")+" / "+(total||"—")].join(" · "),
+      "https://www.parlgov.org/data-info/","ParlGov · Döring, Quaas, Hesse & Manow · 2023");
+  }
+  for(const [id,date,name,row,code] of imports.coups?.rows||[]){
+    add([id||"Unmatched"],"Coup archive",date,name+" · coup attempt","Source row "+row+" · source code "+(code||"—"),
+      "https://jonathanmpowell.com/coups/","Powell & Thyne · August 2026 edition");
+  }
   for(const [id,series] of Object.entries(regimes?.countries||{})){
     for(const [year,code] of Object.entries(series)){
       const before=series[Number(year)-1];
@@ -999,7 +1024,7 @@ function buildRecords(){
   for(const [code,...entry] of chronology)add([code],"History",...entry);
   for(const d of library?.documents||[]){
     const codes=d.type==="bill"?[({CA:"CAN",GB:"GBR"})[d.jurisdiction.split("-")[0]]||d.jurisdiction]:d.jurisdiction.split(",");
-    add(codes,d.category||"Document",d.date,d.title,[d.summary,d.type,d.id,d.availability,d.last_verified].filter(Boolean).join(" · "),d.url,d.publisher);
+    add(codes,d.category||"Document",d.date,d.title,[d.summary,d.type,d.id,d.availability,d.last_verified,d.last_ok?"Last reachable "+d.last_ok:""].filter(Boolean).join(" · "),d.url,d.publisher);
   }
   const firms=new Map((network?.nodes||[]).filter(n=>n.type==="firm").map(n=>[n.id,n.name]));
   for(const edge of network?.edges||[]){
@@ -1072,7 +1097,16 @@ function timeline(){
     (!(start||end)||(year && year>=Number(start) && year<=Number(end||9999))) &&
     text.includes(q)).map(x=>x.record);
   $("exportRecords").disabled=!rows.length;
-  $("exportRecords").onclick=()=>downloadLocal("wwam-evidence.json",JSON.stringify({release:manifest.release_id,rows},null,2));
+  $("exportRecords").onclick=()=>downloadLocal("wwam-evidence.json",JSON.stringify({release:manifest.release_id,editions:Object.entries(imports).map(([key,d])=>({key,url:d.url,hash:d.sha256})),rows},null,2));
+  const related=new Map();
+  for(const r of rows){
+    if(r.type!=="Party result")continue;
+    const id=r.label.match(/Party ID (\d+)/)?.[1];
+    if(!id)continue;
+    const key=r.codes[0]+"/"+id;
+    if(!related.has(key))related.set(key,[]);
+    related.get(key).push(r);
+  }
   const area=$("recordList");
   area.replaceChildren(node("p",rows.length+" records"+(!library?" · Document collection unavailable":"")+(!network?" · Network unavailable":"")));
   let offset=0;
@@ -1081,6 +1115,25 @@ function timeline(){
     more.remove();
     for(const r of rows.slice(offset,offset+20)){
       const item=evidenceRow(r.title,r.label,r.url,r.source);
+      const key=r.codes[0]+"/"+r.label.match(/Party ID (\d+)/)?.[1];
+      if(r.type==="Party result"&&related.has(key)){
+        const links=node("details","");
+        links.append(node("summary","Linked results in selection · "+related.get(key).length));
+        links.ontoggle=()=>{
+          if(!links.open||links.childElementCount>1)return;
+          for(const other of related.get(key)){
+            if(other===r)continue;
+            const jump=node("button",other.date+" · "+other.title);
+            jump.onclick=()=>{
+              $("recordQuery").value="Election ID "+other.label.match(/Election ID (\d+)/)[1]+" ·";
+              timeline();
+              $("recordQuery").focus();
+            };
+            links.append(jump);
+          }
+        };
+        item.append(links);
+      }
       const year=Number(r.date.slice(0,4));
       if(year && r.codes.some(code=>countries[code])){
         const jump=node("button","Compare around "+year);
@@ -1167,6 +1220,7 @@ async function loadRegimes(){
 }
 async function loadContext(){
   loadRegimes();
+  loadImports();
   timeline();
   read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
@@ -1176,9 +1230,11 @@ async function loadContext(){
 }
 
 let annual;
-let comparisonId=0;
+let comparisonId=0, pathId=0;
 function drawAnnual() {
   comparisonId++;
+  pathId++;
+  $("pathResults").replaceChildren();
   $("crossResults").replaceChildren();
   const area=$("series");
   area.replaceChildren();
@@ -1289,6 +1345,58 @@ $("compareAll").onclick=async()=>{
   const download=node("button","Download comparison (.json)");
   download.onclick=()=>downloadLocal("wwam-comparison.json",JSON.stringify({release:manifest.release_id,ids,start:start||null,end:end||null,records},null,2));
   area.replaceChildren(table,download);
+  saved();
+};
+$("paths").onclick=async()=>{
+  const area=$("pathResults"), id=$("left").value, end=Number($("until").value||2025);
+  const run=++pathId;
+  const keys=["judicial","legislative","expression","fairness"];
+  area.textContent="Checking annual coverage…";
+  let data;
+  try{data=await Promise.all(keys.map(editionFor));}
+  catch{if(run===pathId)area.textContent="A required edition is unavailable.";return;}
+  if(run!==pathId)return;
+  function windowFor(country,y){
+    const changes=[],levels=[];
+    for(const d of data){
+      const series=d.countries[country];
+      if(!series||!Number.isFinite(series[y-5]))return null;
+      for(let t=y-4;t<=y;t++){
+        if(!Number.isFinite(series[t]))return null;
+        changes.push(series[t]-series[t-1]);
+      }
+      levels.push([series[y-5],series[y]]);
+    }
+    return {country,end:y,levels,changes};
+  }
+  const target=windowFor(id,end);
+  if(!target){area.textContent="Incomplete five-year window. Choose another final year.";return;}
+  const matches=[];
+  for(const [code,series] of Object.entries(data[0].countries)){
+    if(code===id)continue;
+    let best;
+    for(const year of Object.keys(series)){
+      const candidate=windowFor(code,+year);
+      if(!candidate)continue;
+      candidate.distance=candidate.changes.reduce((sum,x,i)=>sum+Math.abs(x-target.changes[i]),0)/20;
+      if(!best||candidate.distance<best.distance)best=candidate;
+    }
+    if(best)matches.push(best);
+  }
+  matches.sort((a,b)=>a.distance-b.distance);
+  const declines=target.levels.filter(([a,b])=>b<a).length;
+  area.replaceChildren(node("h3",id+" · "+(end-5)+"–"+end+" · "+declines+" of 4 lower"));
+  target.levels.forEach(([a,b],i)=>area.append(node("p",indicators[keys[i]][0]+" · "+a+" → "+b)));
+  area.append(node("p","Closest periods, one per other country. Small differences may reflect measurement uncertainty."));
+  for(const m of matches.slice(0,5)){
+    const line=node("p",(countries[m.country]?.name||m.country)+" · "+(m.end-5)+"–"+m.end+" · distance "+m.distance.toFixed(5)+" ");
+    line.append(cite(["WWAM trajectory",id,end,m.country,m.end,keys.join(", "),m.distance,manifest.release_id].join(" · ")));
+    area.append(line);
+  }
+  const out=node("button","Download trajectories");
+  out.onclick=()=>downloadLocal("wwam-trajectories.json",JSON.stringify({target,matches,keys,release:manifest.release_id,
+    sources:data.map(d=>({url:d.url,sha256:d.sha256}))},null,2));
+  area.append(out);
   saved();
 };
 async function selectSeries(){

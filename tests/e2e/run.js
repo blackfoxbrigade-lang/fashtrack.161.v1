@@ -453,7 +453,7 @@ async function release(page, mods) {
   ok(await desk.locator("#recordList .record").count()===1,"timeline: global movement search");
   await desk.selectOption("#recordKind","Finance");
   await desk.fill("#recordQuery","DNC");
-  ok(await desk.locator("#recordList .record").count()===2,"finance: two committee cycles");
+  ok(await desk.locator("#recordList .record").count()===3,"finance: three committee cycles");
   await desk.fill("#early","2023");
   await desk.press("#early","Tab");
   ok(await desk.locator("#recordList .record").count()===1,"finance: inclusive period filter");

@@ -81,7 +81,8 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
         for d in docs:
             state = registry[d["id"]]
             if state.get("url", d["url"]) != d["url"]:
-                state.pop("link", None)
+                state["previous"] = {"url": state["url"], "link": state.pop("link", None)}
+                state.pop("last_ok", None)
             state["url"] = d["url"]
             grouped.setdefault(d["url"], []).append(state)
 
@@ -91,6 +92,11 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
         for url in sorted(grouped, key=oldest)[:max_checks]:
             status = check(url)
             for state in grouped[url]:
+                previous = state.get("link", {})
+                if 200 <= status < 400:
+                    state["last_ok"] = today
+                elif 200 <= previous.get("status", 0) < 400:
+                    state["last_ok"] = previous.get("checked")
                 state["link"] = {"status": status, "checked": today}
     keep = {d["id"] for d in docs}
     for did in [k for k in registry if k not in keep]:            # documents gone from the sources: kept 90 days, then forgotten
@@ -99,7 +105,7 @@ def build(bills, jurisdictions, events, registry, now, check=None, max_checks=40
     for d in docs:
         r = registry[d["id"]]
         link = r.get("link") or {}
-        d.update({"first_seen": r["first_seen"], "history": r["history"], "reuse": REUSE,
+        d.update({"last_ok": r.get("last_ok"), "first_seen": r["first_seen"], "history": r["history"], "reuse": REUSE,
                   "availability": ("available" if 200 <= link.get("status", 0) < 400 else f"unavailable ({link['status'] or 'no answer'})")
                   if link else "not yet checked", "last_verified": link.get("checked")})
     docs.sort(key=lambda d: (d.get("date") or "", d["id"]), reverse=True)
