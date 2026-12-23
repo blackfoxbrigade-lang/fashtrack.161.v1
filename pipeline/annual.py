@@ -5,7 +5,8 @@ import io
 import os
 from datetime import UTC, datetime
 
-from .baseline import OWID, SLUGS as BASE_SLUGS
+from .baseline import OWID
+from .baseline import SLUGS as BASE_SLUGS
 from .util import http_get, load_json, log, save_json
 
 # Keep research-only series out of baseline scoring.
