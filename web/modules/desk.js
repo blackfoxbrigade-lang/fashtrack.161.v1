@@ -966,6 +966,15 @@ async function loadImports(){
     }catch{status.push(key+" · unavailable");}
   }));
   $("imports").textContent=status.join(" / ");
+  for(const [key,data] of Object.entries(imports)){
+    const line=node("p",key+" · SHA-256 "+data.sha256+" · ");
+    const link=node("a","Publisher CSV");
+    link.href=data.url;
+    link.rel="noopener noreferrer";
+    link.target="_blank";
+    line.append(link);
+    $("sourceEditions").append(line);
+  }
   recordCache=null;
   timeline();
 }
@@ -998,15 +1007,15 @@ function showPeriods(){
 }
 function buildRecords(){
   const rows=[];
-  const add=(codes,type,date,title,detail,url,source)=>{
+  const add=(codes,type,date,title,detail,url,source,links={})=>{
     const label=[date||"Undated",codes.join(" / "),type,detail,source].join(" · ");
-    rows.push({date:date||"",type,codes,title,label,url,source});
+    rows.push({date:date||"",type,codes,title,label,url,source,...links});
   };
   archivalRecords(add);
   for(const [id,date,party,name,abbr,english,kind,election,share,seats,total] of imports.parties?.rows||[]){
     add([id],"Party result",date,name+" ("+abbr+")",[english,kind,"Party ID "+party,"Election ID "+election,
       "Vote "+(share?share+"%":"—"),"Seats "+(seats||"—")+" / "+(total||"—")].join(" · "),
-      "https://www.parlgov.org/data-info/","ParlGov · Döring, Quaas, Hesse & Manow · 2023");
+      "https://www.parlgov.org/data-info/","ParlGov · Döring, Quaas, Hesse & Manow · 2023",{party,election});
   }
   for(const [id,date,name,row,code] of imports.coups?.rows||[]){
     add([id||"Unmatched"],"Coup archive",date,name+" · coup attempt","Source row "+row+" · source code "+(code||"—"),
@@ -1098,15 +1107,6 @@ function timeline(){
     text.includes(q)).map(x=>x.record);
   $("exportRecords").disabled=!rows.length;
   $("exportRecords").onclick=()=>downloadLocal("wwam-evidence.json",JSON.stringify({release:manifest.release_id,editions:Object.entries(imports).map(([key,d])=>({key,url:d.url,hash:d.sha256})),rows},null,2));
-  const related=new Map();
-  for(const r of rows){
-    if(r.type!=="Party result")continue;
-    const id=r.label.match(/Party ID (\d+)/)?.[1];
-    if(!id)continue;
-    const key=r.codes[0]+"/"+id;
-    if(!related.has(key))related.set(key,[]);
-    related.get(key).push(r);
-  }
   const area=$("recordList");
   area.replaceChildren(node("p",rows.length+" records"+(!library?" · Document collection unavailable":"")+(!network?" · Network unavailable":"")));
   let offset=0;
@@ -1115,24 +1115,20 @@ function timeline(){
     more.remove();
     for(const r of rows.slice(offset,offset+20)){
       const item=evidenceRow(r.title,r.label,r.url,r.source);
-      const key=r.codes[0]+"/"+r.label.match(/Party ID (\d+)/)?.[1];
-      if(r.type==="Party result"&&related.has(key)){
-        const links=node("details","");
-        links.append(node("summary","Linked results in selection · "+related.get(key).length));
-        links.ontoggle=()=>{
-          if(!links.open||links.childElementCount>1)return;
-          for(const other of related.get(key)){
-            if(other===r)continue;
-            const jump=node("button",other.date+" · "+other.title);
-            jump.onclick=()=>{
-              $("recordQuery").value="Election ID "+other.label.match(/Election ID (\d+)/)[1]+" ·";
-              timeline();
-              $("recordQuery").focus();
-            };
-            links.append(jump);
-          }
+      if(r.party&&r.election){
+        const follow=(label,query)=>{
+          const b=node("button",label);
+          b.onclick=()=>{
+            $("recordKind").value="Party result";
+            $("recordQuery").value=query+" ·";
+            $("early").value=$("late").value="";
+            timeline();
+            $("recordQuery").focus();
+          };
+          item.append(b);
         };
-        item.append(links);
+        follow("Party history","Party ID "+r.party);
+        follow("Other results in this election","Election ID "+r.election);
       }
       const year=Number(r.date.slice(0,4));
       if(year && r.codes.some(code=>countries[code])){

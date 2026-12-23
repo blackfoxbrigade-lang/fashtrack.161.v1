@@ -398,11 +398,16 @@ async function release(page, mods) {
     Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
   const regimesFixture=JSON.stringify({fetched:1700000000,countries:{CAN:{2000:0,2001:1,2003:3}}});
   await desk.route("**/data/archive_regime.json",r=>r.fulfill({body:regimesFixture}));
+  const partiesFixture=JSON.stringify({url:"https://example.org/data",sha256:"fixture",fetched:1700000000,
+    rows:[["CAN","2001-01-01","1","Demo","D","Demo","parliament","12","0","0","10"],
+      ["CAN","2002-01-01","1","Demo","D","Demo","parliament","13","50","5","10"],
+      ["CAN","2002-01-01","11","Other","O","Other","parliament","13","50","5","10"]]});
+  await desk.route("**/data/archive_parties.json",r=>r.fulfill({body:partiesFixture}));
   const graphFixture=JSON.stringify({fetched:1700000000,nodes:[{id:"f",type:"firm",name:"Example firm",registration:"123"},{id:"one",type:"bloc",name:"Example group",source_url:"https://example.org/group"}],edges:["CAN","DEU"].flatMap(source=>[{source,target:"one",type:"member_of"},{source:"f",target:source,type:"foreign_agent",registration:"123",periods:[{since:"2020"}]}])});
   const lawFixture=JSON.stringify({fetched:"2026-12-22T00:00+00:00",jurisdictions:[{id:"CA-test",name:"Example legislature",stale:true}],bills:[{id:"example",jurisdiction:"CA-test",number:"A123",title:"Example bill",url:"https://example.org/bill"}]});
   await desk.route("**/data/network.json",r=>r.fulfill({body:graphFixture}));
   await desk.route("**/data/legislation.json",r=>r.fulfill({body:lawFixture}));
-  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/archive_regime.json":{sha256:sha(regimesFixture)},"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
+  await desk.route("**/data/release.json",r=>r.fulfill({json:{...snapshot,datasets:{...snapshot.datasets,"data/archive_parties.json":{sha256:sha(partiesFixture)},"data/archive_regime.json":{sha256:sha(regimesFixture)},"data/countries.json":{sha256:sha(countryFixture)},"data/network.json":{sha256:sha(graphFixture)},"data/legislation.json":{sha256:sha(lawFixture)},"data/archive_expression.json":{sha256:sha(edition)},"data/archive_annual.json":{sha256:sha(edition)}}}}));
   await desk.route("**/data/archive_annual.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.route("**/data/archive_expression.json",r=>r.fulfill({body:edition,contentType:"application/json"}));
   await desk.goto(base+"desk.html");
@@ -451,6 +456,12 @@ async function release(page, mods) {
   await desk.selectOption("#recordScope","all");
   await desk.fill("#recordQuery","Sharpeville");
   ok(await desk.locator("#recordList .record").count()===1,"timeline: global movement search");
+  await desk.selectOption("#recordKind","Party result");
+  await desk.fill("#recordQuery","Demo");
+  await desk.getByRole("button",{name:"Party history",exact:true}).first().click();
+  ok(await desk.locator("#recordList .record").count()===2,"party graph: exact IDs across years");
+  await desk.getByRole("button",{name:"Other results in this election"}).first().click();
+  ok((await desk.innerText("#recordList")).includes("Other (O)"),"party graph: election pivot");
   await desk.selectOption("#recordKind","Finance");
   await desk.fill("#recordQuery","DNC");
   ok(await desk.locator("#recordList .record").count()===3,"finance: three committee cycles");
