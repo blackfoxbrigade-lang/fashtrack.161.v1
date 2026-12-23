@@ -118,3 +118,12 @@ def assess(*, now, expected_countries, scored_countries, sources, feed_state, fe
 def history_entry(now, result, raw_items):
     return {"t": int(now), "raw_items": raw_items, "level": result["level"],
             "answered": result["measures"]["feeds"]["answered"], "scored": result["measures"]["countries"]["scored"]}
+
+
+def collection_window(now, history):
+    """UTC hours with recorded attempts, independent of publication success."""
+    end = int(now // 3600)
+    hours = {int(row["t"] // 3600) for row in history if row["t"] < end * 3600}
+    start = max(end - 720, min(hours, default=end))
+    observed = sum(start <= hour < end for hour in hours)
+    return {"recorded": observed, "missing": end - start - observed, "unknown": 720 - (end - start)}

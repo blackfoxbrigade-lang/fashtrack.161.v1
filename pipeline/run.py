@@ -549,6 +549,12 @@ def run(args):
                   "network map": not any(str(v).startswith("failed") for v in (net_state.get("status") or {}).values())})
     # feeds whose headlines are in a different language from their configuration (routed by the detected language)
     hl["language_mismatches"] = [{"feed": h["name"], **h["language_mismatch"]} for h in health if h.get("language_mismatch")]
+    window_path = os.path.join(args.state, "collection_hours.json")
+    prior = load_json(window_path, [])
+    hours = sorted({int(r["t"] // 3600) for r in run_hist} | set(prior))
+    hl["collection_window"] = health_mod.collection_window(now, [{"t": h * 3600} for h in hours])
+    if net:
+        save_json(window_path, sorted(set(hours) | {int(now // 3600)})[-721:])
     save_json(os.path.join(out, "health.json"), {"generated": gen, **hl, "history": run_hist[-72:]})
     # score sensitivity explorer inputs (pipeline/sensitivity.py): the exact scoring inputs, recomputed in the browser
     save_json(os.path.join(out, "sensitivity.json"), sensitivity.build(st.events, base, now, sc, scores, gen))

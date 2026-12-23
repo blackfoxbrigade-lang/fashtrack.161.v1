@@ -540,7 +540,7 @@ $("review").onclick=()=>{
   $("checks").textContent=errors.join(" · ")||"Structural checks passed. Verify claims, consent and redactions manually. Review copy requested.";
   if(!errors.length)save(true,true);
 };
-const settings=["caseName","left","right","indicator","since","until","recordScope","recordKind","recordQuery","early","late","working"];
+const settings=["caseName","left","right","indicator","since","until","recordScope","dossierCountry","recordKind","recordQuery","early","late","working"];
 function downloadLocal(name,body){
   const link=node("a","");
   link.download=name;
@@ -654,8 +654,8 @@ $("file").onchange = async e => {
     $("comments").value=$("feedback").textContent="";
     refs = d.refs;
     const w=d.workspace;
-    searches=Array.isArray(w?.searches)?w.searches.slice(0,30).filter(s=>s&&searchFields.every(k=>typeof s[k]==="string"&&s[k].length<=500)):[];
-    $("caseName").value="";
+    searches=Array.isArray(w?.searches)?w.searches.slice(0,30).map(s=>({dossierCountry:"",...s})).filter(s=>s&&searchFields.every(k=>typeof s[k]==="string"&&s[k].length<=500)):[];
+    $("caseName").value=$("dossierCountry").value="";
     drawSearches();
     $("working").value=typeof w?.working==="string"?w.working:"";
     $("edition").textContent="";
@@ -691,6 +691,8 @@ async function read(name, verify=true) {
 }
 function cadence(health) {
   const end = Math.floor(Date.parse(manifest.generated) / 3600000);
+  const windowStats=health.collection_window;
+  if(windowStats)$("monthRuns").textContent="Last 30 days · "+windowStats.recorded+" hours with a run · "+windowStats.missing+" gaps · "+windowStats.unknown+" unknown (720 hours total)";
   const runs = new Set(health.history.map(h=>Math.floor(h.t/3600)));
   const gaps = [];
   let n=0, unknown=0;
@@ -1046,7 +1048,7 @@ function archivalRecords(add){
   }
 }
 let searches=[];
-const searchFields=["caseName","left","right","recordKind","recordScope","recordQuery","early","late"];
+const searchFields=["caseName","left","right","recordKind","recordScope","dossierCountry","recordQuery","early","late"];
 function drawSearches(){
   const area=$("bookmarks");
   area.replaceChildren();
@@ -1314,6 +1316,7 @@ function showRegistry(){
     const b=node("button",entry.id+" · "+[...entry.names].join(" / ")+" · "+entry.first+" – "+entry.last);
     b.onclick=()=>{
       $("recordScope").value="all";
+      $("dossierCountry").value="";
       $("recordKind").value="Party result";
       $("early").value=$("late").value="";
       $("recordQuery").value="Party ID "+entry.party+" ·";
@@ -1381,6 +1384,47 @@ function auditLinks(){
   saved();
 }
 $("audit").ontoggle=$("edgeType").onchange=auditLinks;
+let dossierCache;
+function dossiers(){
+  if(!$("dossier").open||!recordCache)return;
+  const ids=[...new Set([$("left").value,$("right").value])];
+  if(dossierCache?.index===recordCache.index&&dossierCache.ids===ids.join())return;
+  dossierCache={index:recordCache.index,ids:ids.join()};
+  const area=$("countryFiles");
+  area.replaceChildren();
+  for(const code of ids){
+    const records=recordCache.index.filter(x=>x.record.codes.includes(code)).map(x=>x.record);
+    const types=new Map();
+    for(const r of records)types.set(r.type,(types.get(r.type)||0)+1);
+    const offices=(leaders?.people||[]).filter(p=>p.iso3===code).map(p=>({
+      office:p.office,name:p.name,source:/^Q\d+$/.test(p.qid)?"https://www.wikidata.org/wiki/"+p.qid:null
+    }));
+    const title=countries[code]?.name||code;
+    area.append(node("h3",title+" · "+records.length+" records"));
+    const missing=[!library&&"documents",!network&&"network",!leaders&&"officeholders",!imports.parties&&"ParlGov",!imports.coups&&"coup archive",!regimes&&"regimes"].filter(Boolean);
+    if(missing.length)area.append(node("p","Loading or unavailable · "+missing.join(", ")));
+    const download=node("button","Download "+code+" dossier (.json)");
+    download.onclick=()=>downloadLocal("wwam-"+code+"-dossier.json",JSON.stringify({
+      release:manifest.release_id,generated:manifest.generated,code,title,missing,
+      counts:Object.fromEntries(types),offices,officeStatus:leaders?.status,records
+    },null,2));
+    area.append(download);
+    for(const [type,count] of [...types].sort((a,b)=>b[1]-a[1])){
+      const button=node("button",code+" · "+type+" ("+count+")");
+      button.onclick=()=>{
+        $("recordScope").value="all";
+        $("recordKind").value=type;
+        $("early").value=$("late").value=$("recordQuery").value="";
+        $("dossierCountry").value=code;
+        timeline();
+        $("dossierCountry").focus();
+      };
+      area.append(button);
+    }
+  }
+}
+$("dossier").ontoggle=dossiers;
+$("dossierCountry").onchange=timeline;
 function timeline(){
   if(!countries)return;
   if(!recordCache || recordCache.library!==library || recordCache.network!==network){recordCache=buildRecords();showRegistry();}
@@ -1388,8 +1432,10 @@ function timeline(){
   const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
   const all=$("recordScope").value==="all";
   const start=$("early").value, end=$("late").value;
+  dossiers();
+  const exact=$("dossierCountry").value;
   const rows=recordCache.index.filter(({record,text,year})=>
-    (all||record.codes.some(id=>ids.includes(id))) && (!kind||kind===record.type) &&
+    (exact?record.codes.includes(exact):all||record.codes.some(id=>ids.includes(id))) && (!kind||kind===record.type) &&
     (!(start||end)||(year && year>=Number(start) && year<=Number(end||9999))) &&
     text.includes(q)).map(x=>x.record);
   graphRows=rows;
@@ -1448,7 +1494,8 @@ function timeline(){
   };
   more.onclick();
 }
-$("early").onchange=$("late").onchange=$("recordQuery").oninput=$("recordScope").onchange=$("recordKind").onchange=timeline;
+$("early").onchange=$("late").onchange=$("recordQuery").oninput=$("recordKind").onchange=timeline;
+$("recordScope").onchange=()=>{$("dossierCountry").value="";timeline();};
 function registrationGraph(){
   const area=$("branches"), hub=$("hub");
   const firms=new Map((network?.nodes||[]).filter(n=>n.type==="firm").map(n=>[n.id,n]));
@@ -1746,6 +1793,7 @@ async function start() {
     $("recordScope").value="all";
     $("recordQuery").value=record+" ·";
   }
+  for(const id of ids)$("dossierCountry").add(new Option(countries[id].name,id));
   $("controls").disabled=false;
   $("controls").onchange=()=>{ drawAnnual(); context(); timeline(); showPeriods(); compare(); };
   historical();

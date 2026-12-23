@@ -7,11 +7,14 @@
 <main><p class="eyebrow">World Wide Authoritarianism Monitor / Research</p>
 <h1>Research desk</h1><p class="intro">Compare two countries, follow the reporting and collect sources for your own writing.</p>
 <section aria-label="Collection status"><div id="status" role="status">Checking release…</div><div id="hours"></div>
-<details><summary>What the hourly record measures</summary><p>Each bar represents one complete UTC hour before this release. Filled bars indicate a recorded run, outlined bars a gap, and striped bars unknown history. A run does not prove a successful deployment or complete news coverage.</p><p id="gaps"></p></details></section>
+<details><summary>What the hourly record measures</summary><p>Each bar represents one complete UTC hour before this release. Filled bars indicate a recorded run, outlined bars a gap, and striped bars unknown history. A run does not prove a successful deployment or complete news coverage.</p><p id="monthRuns"></p><p id="gaps"></p></details></section>
 <section id="compare"><h2>Compare countries</h2><fieldset id="controls" disabled><legend>Choose countries and a score snapshot</legend><div class="row">
 <label>First country<select id="left"></select></label><label>Second country<select id="right"></select></label><label>Score date · UTC<select id="day"><option value="">Latest release</option></select></label></div></fieldset>
 <p id="stamp" aria-live="polite"></p><div id="matrix"></div><p class="hint">Higher scores indicate greater estimated risk. Reporting volume and data gaps affect comparisons. Missing observations appear as —.</p>
-<div id="people"></div></section>
+<div id="people"></div>
+<details id="dossier"><summary>Country research dossiers</summary>
+<p>Uses the two countries above and the latest loaded archive, independently of score date and timeline filters. Counts include separate sources for the same event. Officeholders are listed for context. No personal responsibility is inferred.</p>
+<div id="countryFiles"></div></details></section>
 <section id="evidence"><h2>Institutions and legislation</h2>
 <p>These collections follow the country selectors. Their dates are independent of the score snapshot and annual chart.</p>
 <details><summary>Institutional memberships</summary><p>Selected institutions only. Memberships may cover different periods. A shared listing does not establish cooperation or simultaneous membership.</p><label>Membership year (optional, requires a recorded start)<input id="memberYear" type="number" min="1000" max="9999"></label><div id="groups">Checking records…</div></details>
@@ -22,6 +25,7 @@
 <div class="row"><label>Country<select id="hub"></select></label><label>Find a firm or registration<input type="search" id="firmQuery"></label></div>
 <label>Registration year (optional)<input type="number" id="firmYear" min="1900" max="9999"></label><p>Year filtering includes overlapping periods with known starts. An unrecorded end is treated as open through the release year.</p><div id="branches">Checking network…</div></section>
 <section id="timeline"><h2>Evidence timeline</h2>
+<label>Single country · overrides scope<select id="dossierCountry"><option value="">Use timeline scope</option></select></label>
 <p>Explore selected historical milestones, official document links and US foreign-agent registration periods. Select All countries for the full collection. Coup includes attempts. Disclosure dates mark reporting period ends. Link checks measure reachability only. Finance covers six US party committees across three cycles. Receipts include more than donations. Lineage distinguishes splits, shared institutions and accessions. Search by country code, organization or subject.</p>
 <div class="row"><label>Coverage<select id="recordScope"><option value="selected">Selected countries</option><option value="all">All countries</option></select></label>
 <label>Record type<select id="recordKind"><option value="">All records</option><option>History</option><option>Document</option><option>Registration</option><option>Court</option><option>Lineage</option><option>Coup</option><option>Coup archive</option><option>Party result</option><option>Election</option><option>Constitution</option><option>Emergency</option><option>Resistance</option><option>Transition</option><option>Repression</option><option>Control</option><option>Law</option><option>Disclosure</option><option>Donation</option><option>Finance</option></select></label>

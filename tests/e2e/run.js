@@ -448,6 +448,11 @@ async function release(page, mods) {
   await desk.click("#branches summary");
   await desk.getByRole("button",{name:"Explore Germany"}).click();
   ok(await desk.inputValue("#hub")==="DEU","network: navigate through a registered firm");
+  await desk.click("#dossier summary");
+  await desk.getByRole("button",{name:/^CAN · Party result/}).click();
+  ok(await desk.inputValue("#dossierCountry")==="CAN" && await desk.locator("#recordList .record").count()===3,"country dossier opens exact timeline");
+  await desk.selectOption("#dossierCountry","");
+  await desk.click("#dossier summary");
   await desk.selectOption("#recordKind","History");
   await desk.fill("#recordQuery","Enabling Act");
   await desk.waitForSelector("#recordList .record");

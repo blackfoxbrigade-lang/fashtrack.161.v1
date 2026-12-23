@@ -33,6 +33,13 @@ def guess(text):
         if n and n / len(letters) >= (0.02 if code == "fa" else 0.3):
             if code == "fa" and not SCRIPTS[1][1].search(text):
                 continue
+            if code == "ru":
+                # Shared Cyrillic characters alone do not identify a language.
+                uk = bool(re.search("[їєґі]", text.lower()))
+                ru = bool(re.search("[ыэъё]", text.lower()))
+                if uk == ru:
+                    return None
+                return "uk" if uk else "ru"
             return code
     words = [w.lower() for w in WORD.findall(text)]
     hits = sorted(((sum(w in s for w in words), k) for k, s in STOP.items()), reverse=True)
@@ -45,6 +52,10 @@ def feed_language(titles, configured):
     {"configured", "detected", "share", "titles"}: the language most headlines are in, when it is clear."""
     votes = [g for g in (guess(t) for t in titles) if g]
     if len(votes) < MIN_TITLES:
+        return None
+    # A few distinctive words in an otherwise ambiguous Cyrillic feed should
+    # not overwrite its configured language.
+    if configured in {"ru", "uk"} and len(votes) < len(titles) / 2:
         return None
     top = max(set(votes), key=votes.count)
     share = votes.count(top) / len(votes)
