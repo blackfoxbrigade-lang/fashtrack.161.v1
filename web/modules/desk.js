@@ -1032,7 +1032,10 @@ async function loadContext(){
 }
 
 let annual;
+let comparisonId=0;
 function drawAnnual() {
+  comparisonId++;
+  $("crossResults").replaceChildren();
   const area=$("series");
   area.replaceChildren();
   if (!annual) return;
@@ -1074,6 +1077,12 @@ function drawAnnual() {
 $("since").onchange=$("until").onchange=drawAnnual;
 const indicators={
   annual:["Electoral democracy","Elections, participation, association and expression."],
+  participation:["Participatory democracy","Participation through civil society, direct votes and local government alongside elections."],
+  deliberation:["Deliberative democracy","Public reasoning, consultation and respect for opposing views alongside elections."],
+  equality:["Egalitarian democracy","Equal access to political influence and resources alongside elections."],
+  association:["Freedom of association","Opportunities for parties and civil society to organize."],
+  fairness:["Free and fair elections","Election administration, intimidation and irregularities."],
+
   expression:["Freedom of expression","Freedom to discuss politics and access alternative information."],
   liberal:["Liberal democracy","Electoral democracy combined with rights and checks on power."],
   integrity:["Physical integrity","Protection from political killings and torture."],
@@ -1081,20 +1090,76 @@ const indicators={
 };
 const editions=new Map();
 let token=0;
+async function editionFor(key){
+  if(!editions.has(key))editions.set(key,read("archive_"+key).catch(error=>{editions.delete(key);throw error;}));
+  return editions.get(key);
+}
+$("compareAll").onclick=async()=>{
+  const run=++comparisonId, area=$("crossResults");
+  const ids=[...new Set([$("left").value,$("right").value])];
+  const start=Number($("since").value),end=Number($("until").value);
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<0||(start&&end&&start>=end)){
+    area.textContent="Choose two whole years in ascending order.";
+    return;
+  }
+  area.textContent="Checking editions…";
+  const records=[], table=node("table","");
+  const head=table.createTHead().insertRow();
+  head.append(node("th","Series / years"),...ids.map(id=>node("th",id+" Δ")));
+  const body=table.createTBody();
+  for(const [key,[label]] of Object.entries(indicators)){
+    const row=body.insertRow(), heading=node("th",label);
+    row.append(heading);
+    let data;
+    if(manifest.datasets["data/archive_"+key+".json"]){
+      try{data=await editionFor(key);}catch{data=null;}
+    }
+    if(run!==comparisonId)return;
+    const years=Object.keys(data?.countries?.[ids[0]]||{}).map(Number).filter(y=>
+      (!start||y>=start)&&(!end||y<=end)&&ids.every(id=>Number.isFinite(data.countries[id]?.[y]))).sort((a,b)=>a-b);
+    const from=start||years[0], until=end||years.at(-1);
+    if(years.length<2||years[0]!==from||years.at(-1)!==until){
+      const reason=data?"Missing shared endpoints":"Unavailable";
+      const cell=node("td",reason);
+      cell.colSpan=ids.length;
+      row.append(cell);
+      records.push({key,label,reason});
+      continue;
+    }
+    const gaps=until-from+1-years.length;
+    heading.append(node("small"," · "+from+"–"+until+" · "+"missing years · "+gaps+(data.refresh_failed?" · retained edition":"")));
+    const observations={};
+    for(const id of ids){
+      const a=data.countries[id][from], b=data.countries[id][until];
+      observations[id]={initial:a,final:b,change:b-a};
+      row.append(node("td",(b>a?"+":"")+(b-a).toFixed(4)));
+    }
+    records.push({key,label,from,until,gaps,observations,source:data.url,sha256:data.sha256,retrieved:iso(data.fetched)});
+    heading.append(cite([label,from+"–"+until,...ids.map(id=>id+" "+observations[id].initial+" → "+observations[id].final),
+      gaps+" missing shared years",data.url,data.sha256].join(" · ")));
+  }
+  const download=node("button","Download comparison (.json)");
+  download.onclick=()=>downloadLocal("wwam-comparison.json",JSON.stringify({release:manifest.release_id,ids,start:start||null,end:end||null,records},null,2));
+  area.replaceChildren(table,download);
+  saved();
+};
 async function selectSeries(){
   const request=++token, key=$("indicator").value;
+  $("revision").textContent="";
   annual=null;
   $("series").replaceChildren();
   $("methodLink").hidden=true;
   $("definition").textContent=indicators[key]?.[1]||"";
   $("annualSource").textContent="Verifying edition…";
   try {
-    const data=editions.get(key)||await read("archive_"+key);
+    const data=await editionFor(key);
     if(request!==token)return;
     const date=iso(data.fetched).slice(0,10);
     annual=data;
-    editions.set(key,data);
-    $("annualSource").textContent=data.source+" · "+data.column+" · source retrieved "+date+" · "+Object.keys(data.countries).length+" country codes";
+    const r=data.revision;
+    $("revision").textContent="SHA-256 · "+data.sha256+" · "+(r?.previous_sha256?
+      r.added+" new observations and "+r.changed+" revised since "+r.previous_sha256:"No previous comparison recorded.");
+    $("annualSource").textContent=data.source+" · "+data.column+" · source retrieved "+date+" · "+Object.keys(data.countries).length+" country codes"+(data.refresh_failed?" · Refresh failed, showing retained edition":"");
     if(data.url?.startsWith("https://ourworldindata.org/grapher/")){
       $("methodLink").href=data.url.split(".csv")[0];
       $("methodLink").hidden=false;
