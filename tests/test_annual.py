@@ -34,3 +34,8 @@ class AnnualTest(unittest.TestCase):
             self.assertIn(annual.SLUGS[slug], edition["url"])
             with self.assertRaises(ValueError):
                 annual.parse(HEADER, 2026, key)
+
+    def test_revision_counts_zero_and_new_countries(self):
+        previous = {"countries": {"CAN": {"2000": 0, "2001": .5}}, "sha256": "prior"}
+        new = {"countries": {"CAN": {"2000": 0, "2001": .6, "2002": 0}, "DEU": {"2001": .7}}}
+        self.assertEqual(annual.revision(previous, new), {"previous_sha256": "prior", "added": 2, "changed": 1})

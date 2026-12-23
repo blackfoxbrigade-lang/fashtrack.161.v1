@@ -5,15 +5,30 @@ import io
 import os
 from datetime import UTC, datetime
 
-from .baseline import OWID, SLUGS
+from .baseline import OWID
+from .baseline import SLUGS as BASE_SLUGS
 from .util import http_get, load_json, log, save_json
 
+# Keep research-only series out of baseline scoring.
+SLUGS = {
+    **BASE_SLUGS,
+    "participation": "participatory-democracy-index",
+    "deliberation": "deliberative-democracy-index-vdem",
+    "equality": "egalitarian-democracy-index-vdem",
+    "association": "freedom-of-association-index",
+    "fairness": "free-and-fair-elections-index",
+}
 SLUG = SLUGS["elections"]
 URL = OWID.format(SLUG)
 FILE = "archive_annual.json"
 
 
 EXTRA = {
+    "participation": ("participation", ("participatory democracy",)),
+    "deliberation": ("deliberation", ("deliberative democracy",)),
+    "equality": ("equality", ("egalitarian democracy",)),
+    "association": ("association", ("freedom of association",)),
+    "fairness": ("fairness", ("free and fair election", "clean election")),
     "expression": ("press", ("expression",)),
     "liberal": ("minorities", ("liberal democracy",)),
     "integrity": ("violence", ("physical integrity", "physical violence")),
@@ -49,12 +64,26 @@ def parse(raw, year, key=None):
             "source": "V-Dem via Our World in Data", "url": OWID.format(SLUGS[slug])}
 
 
+def revision(previous, current):
+    before = previous.get("countries", {})
+    added = changed = 0
+    for code, series in current["countries"].items():
+        old = before.get(code, {})
+        for year, value in series.items():
+            if year not in old:
+                added += 1
+            elif old[year] != value:
+                changed += 1
+    return {"previous_sha256": previous.get("sha256"), "added": added, "changed": changed}
+
+
 def publish(state, out, now, generated, live, key=None):
     filename = f"archive_{key}.json" if key else FILE
     url = OWID.format(SLUGS[EXTRA[key][0]]) if key else URL
     cache = os.path.join(state, filename)
     old = load_json(cache, {})
     result = old
+    retained = False
     if live and now - old.get("fetched", 0) >= 14 * 86400:
         try:
             data = parse(http_get(url, timeout=20, retries=0, binary=True), datetime.fromtimestamp(now, UTC).year, key)
@@ -63,12 +92,14 @@ def publish(state, out, now, generated, live, key=None):
                 raise ValueError("insufficient historical coverage")
             if any(set(values) - rows.get(code, {}).keys() for code, values in old.get("countries", {}).items()):
                 raise ValueError("source revision removes historical years; review required")
+            data["revision"] = revision(old, data)
             data["fetched"] = int(now)
             save_json(cache, data)
             result = data
         except Exception as exc:  # optional history cannot interrupt collection
+            retained = True
             log("Annual history unavailable, retaining previous edition:", filename, exc)
     if result:
         log("Annual edition", filename, len(result["countries"]), "countries",
             sum(len(series) for series in result["countries"].values()), "observations")
-        save_json(os.path.join(out, filename), {**result, "generated": generated})
+        save_json(os.path.join(out, filename), {**result, "generated": generated, "refresh_failed": retained})

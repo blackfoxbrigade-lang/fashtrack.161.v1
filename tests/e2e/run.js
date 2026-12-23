@@ -411,6 +411,10 @@ async function release(page, mods) {
   await desk.selectOption("#indicator","expression");
   await desk.waitForSelector("#exportAnnual");
   ok((await desk.innerText("#definition")).includes("discuss politics"),"desk: switch historical series");
+  await desk.click("#cross summary");
+  await desk.click("#compareAll");
+  await desk.waitForSelector("#crossResults button");
+  ok(await desk.locator("#crossResults tbody tr").count()===10 && (await desk.innerText("#crossResults")).includes("missing years · 1"),"desk: all indicators show missing years");
   const [annualFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#exportAnnual")]);
   const csvRows=fs.readFileSync(await annualFile.path(),"utf8").split("\r\n");
   ok(csvRows.length===4 && csvRows[1].startsWith("2000,0,") && csvRows[2].startsWith("2001,,"),"desk: annual CSV preserves zeros and missing observations");
