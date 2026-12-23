@@ -979,6 +979,51 @@ function buildRecords(){
   rows.sort((a,b)=>b.date.localeCompare(a.date));
   return {library,network,index:rows.map(record=>({record,text:[record.label,record.title].join(" ").toLowerCase(),year:Number(record.date.slice(0,4))}))};
 }
+const contextSeries=["judicial","legislative","rulelaw","civic","annual"];
+function institutionalWindow(record,year,ids){
+  const box=node("details","");
+  box.className="institutional";
+  const picker=node("select","");
+  const choices=record.codes.filter(k=>countries[k]);
+  for(const code of choices)picker.add(new Option(countries[code].name,code));
+  picker.value=choices.find(k=>ids.includes(k))||choices[0];
+  const label=node("label","Context country");
+  label.append(picker);
+  const output=node("div","");
+  output.setAttribute("aria-live","polite");
+  box.append(node("summary","Institutional context · "+(year-1)+"–"+(year+1)),label,
+    node("p","Annual V-Dem estimates, 0–1. Higher values indicate stronger institutions on the named measure. A dash means no observation. Timing alone cannot establish cause."),output);
+  let version=0;
+  async function show(){
+    const run=++version,id=picker.value;
+    output.textContent="Checking editions…";
+    const years=[year-1,year,year+1];
+    const results=await Promise.allSettled(contextSeries.map(key=>manifest.datasets["data/archive_"+key+".json"]?editionFor(key):null));
+    if(run!==version||!box.isConnected)return;
+    const records=[];
+    output.replaceChildren();
+    for(const [i,result] of results.entries()){
+      const key=contextSeries[i],name=indicators[key][0],data=result.value;
+      const values=years.map(y=>data?.countries[id]?.[y]??null);
+      const line=node("p","");
+      const detail=data?years.map((y,j)=>y+" · "+(values[j]??"—")).join(" / "):"Edition unavailable";
+      line.append(node("strong",name),node("br",""),detail);
+      if(data?.refresh_failed)line.append(" · Retained edition");
+      if(values.some(v=>v!==null)){
+        line.append(" ",cite([data.source,data.column,id,detail,data.url,data.sha256].join(" · ")));
+      }
+      output.append(line);
+      records.push({key,name,values,available:!!data,url:data?.url,sha256:data?.sha256,fetched:data?.fetched,retained:data?.refresh_failed});
+    }
+    const download=node("button","Download record and context");
+    download.onclick=()=>downloadLocal("wwam-"+id+"-"+year+".json",JSON.stringify({release:manifest.release_id,record,id,years,records},null,2));
+    output.append(download);
+    saved();
+  }
+  box.ontoggle=()=>{if(box.open)show();};
+  picker.onchange=show;
+  return box;
+}
 function timeline(){
   if(!countries)return;
   if(!recordCache || recordCache.library!==library || recordCache.network!==network)recordCache=buildRecords();
@@ -1004,7 +1049,7 @@ function timeline(){
       if(year && r.codes.some(code=>countries[code])){
         const jump=node("button","Compare around "+year);
         jump.onclick=()=>{
-          const code=r.codes.find(k=>countries[k]);
+          const code=item.querySelector(".institutional select").value;
           if(!ids.includes(code))$("left").value=code;
           $("since").value=year-5;
           $("until").value=year+5;
@@ -1012,7 +1057,7 @@ function timeline(){
           $("annual").scrollIntoView();
           $("indicator").focus({preventScroll:true});
         };
-        item.append(jump);
+        item.append(institutionalWindow(r,year,ids),jump);
       }
       area.append(item);
     }
@@ -1077,6 +1122,10 @@ function drawAnnual() {
 $("since").onchange=$("until").onchange=drawAnnual;
 const indicators={
   annual:["Electoral democracy","Elections, participation, association and expression."],
+  judicial:["Judicial checks on government","How independently courts act and how far the executive respects their decisions."],
+  legislative:["Legislative checks on government","How far the legislature and oversight bodies can scrutinize the executive."],
+  rulelaw:["Rule of law","How consistently and impartially public authorities apply the law."],
+  civic:["Civil society participation","Public participation in organized civil society and consultation on policy."],
   participation:["Participatory democracy","Participation through civil society, direct votes and local government alongside elections."],
   deliberation:["Deliberative democracy","Public reasoning, consultation and respect for opposing views alongside elections."],
   equality:["Egalitarian democracy","Equal access to political influence and resources alongside elections."],
