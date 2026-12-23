@@ -430,6 +430,14 @@ async function release(page, mods) {
   await desk.selectOption("#recordScope","all");
   await desk.fill("#recordQuery","Sharpeville");
   ok(await desk.locator("#recordList .record").count()===1,"timeline: global movement search");
+  await desk.selectOption("#recordKind","Finance");
+  await desk.fill("#recordQuery","DNC");
+  ok(await desk.locator("#recordList .record").count()===2,"finance: two committee cycles");
+  await desk.fill("#early","2023");
+  await desk.press("#early","Tab");
+  ok(await desk.locator("#recordList .record").count()===1,"finance: inclusive period filter");
+  await desk.locator("#write summary").last().click();
+  await desk.fill("#working","local notes");
   await desk.selectOption("#left","CAN");
   await desk.locator("#evidence summary").last().click();
   await desk.waitForSelector("#bills .record");
@@ -445,7 +453,7 @@ async function release(page, mods) {
     await desk.selectOption("#uilang",code);
     ok(await desk.innerText("h1")===title && await desk.evaluate(()=>document.documentElement.dir)===(code==="ar"?"rtl":"ltr"),"desk locale "+code);
   }
-  await desk.locator("#write summary").click();
+  await desk.locator("#write summary").first().click();
   await desk.click("#review");
   ok((await desk.innerText("#checks")).includes("Add numbered citations"),"desk review flags absent citations");
   await desk.selectOption("#uilang","es");
@@ -454,11 +462,12 @@ async function release(page, mods) {
   const [file] = await Promise.all([desk.waitForEvent("download"),desk.click("#backup")]);
   const draftPath=await file.path(), draft=JSON.parse(fs.readFileSync(draftPath,"utf8"));
   ok(draft.refs.length===3 && draft.refs[0].includes("A123") && draft.body==="Research draft","desk: local draft and citations");
+  await desk.fill("#working","changed");
   await desk.fill("#body","Changed");
   desk.once("dialog",d=>d.accept());
   await desk.setInputFiles("#file",draftPath);
   await desk.waitForFunction(()=>document.querySelector("#body").value==="Research draft");
-  ok(true,"desk: editable draft restored");
+  ok(await desk.inputValue("#working")==="local notes" && await desk.inputValue("#early")==="2023","desk: editable draft restored");
   await desk.setViewportSize({width:1280,height:900});
   if(await desk.locator("#day option").count()>1) {
     await desk.selectOption("#day",{index:1});
