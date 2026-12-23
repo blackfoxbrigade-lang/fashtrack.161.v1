@@ -454,6 +454,11 @@ async function release(page, mods) {
   await desk.click("#recordList .record > button:last-child");
   ok(await desk.inputValue("#since")==="1928" && await desk.inputValue("#until")==="1938","timeline: set comparison window");
   await desk.selectOption("#recordScope","all");
+  await desk.click("#registry summary");
+  await desk.fill("#partyFind","BRA-UNIAO");
+  await desk.waitForSelector("#partyHits button");
+  ok(await desk.locator("#partyHits button").count()===1,"registry groups duplicate sources");
+  await desk.click("#registry summary");
   await desk.click("#audit summary");
   await desk.selectOption("#edgeType","Conflict");
   ok(await desk.locator("#checksList summary").count()===0,"comparison respects active filters");
@@ -463,6 +468,11 @@ async function release(page, mods) {
   ok((await desk.innerText("#checksList")).includes("81"),"seat disagreement retained");
   await desk.selectOption("#edgeType","Payment");
   ok(await desk.locator("#checksList summary").count()>=4,"named payments");
+  await desk.selectOption("#edgeType","Cross-border disclosure");
+  ok(await desk.locator("#checksList summary").count()===2,"separate FARA periods");
+  await desk.selectOption("#edgeType","Control");
+  await desk.click("#checksList summary");
+  ok((await desk.innerText("#checksList ul ul")).includes("BBC Studios Limited"),"registry control tree");
   await desk.click("#audit > summary");
   await desk.selectOption("#recordKind","History");
   await desk.fill("#recordQuery","Sharpeville");
@@ -484,6 +494,8 @@ async function release(page, mods) {
   await desk.press("#early","Tab");
   ok(await desk.locator("#recordList .record").count()===1,"finance: inclusive period filter");
   await desk.locator("#write summary").last().click();
+  await desk.fill("#caseName","Campaign study");
+  await desk.click("#bookmark");
   await desk.fill("#working","local notes");
   await desk.selectOption("#left","CAN");
   await desk.locator("#evidence summary").last().click();
@@ -534,6 +546,7 @@ async function release(page, mods) {
   desk.once("dialog",d=>d.accept());
   await desk.setInputFiles("#file",draftPath);
   await desk.waitForFunction(()=>document.querySelector("#body").value==="Research draft");
+  ok((await desk.textContent("#bookmarks")).includes("Campaign study"),"saved investigation restored");
   ok(await desk.inputValue("#working")==="local notes" && await desk.inputValue("#early")==="2023","desk: editable draft restored");
   await desk.setViewportSize({width:1280,height:900});
   if(await desk.locator("#day option").count()>1) {

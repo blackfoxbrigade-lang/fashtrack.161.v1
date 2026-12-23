@@ -167,7 +167,12 @@
     "title": "Akin Gump · FARA #3492",
     "summary": "Embassy of Cambodia · lobbying · USD 360,000 · six months ending on record date",
     "publisher": "US DOJ · second semiannual FARA report 2024",
-    "url": "https://www.justice.gov/nsd/media/1406631/dl?inline="
+    "url": "https://www.justice.gov/nsd/media/1406631/dl?inline=",
+    "payer": "Embassy of Cambodia",
+    "recipient": "Akin Gump",
+    "amount": 360000,
+    "currency": "USD",
+    "destination": "USA"
   },
   {
     "id": "archive:KHM:Disclosure:2024-09-30",
@@ -177,7 +182,12 @@
     "title": "Qorvis LLC · FARA #5483",
     "summary": "Royal Embassy of Cambodia · tourism promotion · USD 222,900 · six months ending on record date",
     "publisher": "US DOJ · second semiannual FARA report 2024",
-    "url": "https://www.justice.gov/nsd/media/1406631/dl?inline="
+    "url": "https://www.justice.gov/nsd/media/1406631/dl?inline=",
+    "payer": "Royal Embassy of Cambodia",
+    "recipient": "Qorvis LLC",
+    "amount": 222900,
+    "currency": "USD",
+    "destination": "USA"
   },
   {
     "id": "archive:MMR:Resistance:2021-02",
@@ -711,5 +721,42 @@
     "recipient": "Steve Rotheram",
     "currency": "GBP",
     "donations": 16000
+  },
+  {
+    "id": "archive:GBR:Control:04463546",
+    "jurisdiction": "GBR",
+    "category": "Control",
+    "date": "2016-04-06",
+    "title": "BBC Studios Limited · 04463546",
+    "summary": "PSC notification · BBC Commercial Limited · at least 75% of shares and voting rights, right to appoint or remove directors. Registry statement only.",
+    "publisher": "Companies House",
+    "url": "https://find-and-update.company-information.service.gov.uk/company/04463546/persons-with-significant-control",
+    "origins": [
+      "BBC Commercial Limited"
+    ],
+    "successor": "BBC Studios Limited",
+    "relation": "Control",
+    "controllerId": "GBR-04463534",
+    "companyId": "GBR-04463546"
+  },
+  {
+    "id": "archive:GBR:Law:2023-15-1",
+    "jurisdiction": "GBR",
+    "category": "Law",
+    "date": "2023",
+    "title": "Public Order Act · section 1",
+    "summary": "England and Wales · locking on offence · see statutory conditions and reasonable excuse defence. Year identifies the Act.",
+    "publisher": "UK legislation",
+    "url": "https://www.legislation.gov.uk/ukpga/2023/15/section/1"
+  },
+  {
+    "id": "archive:CAN:Law:E-4-5-58",
+    "jurisdiction": "CAN",
+    "category": "Law",
+    "date": "1988",
+    "title": "Emergencies Act · section 58",
+    "summary": "Parliamentary scrutiny · confirmation motion and supporting materials within seven sitting days, subject to subsection (4). Year of the Act.",
+    "publisher": "Justice Laws Website",
+    "url": "https://laws-lois.justice.gc.ca/eng/acts/E-4.5/section-58.html"
   }
 ]

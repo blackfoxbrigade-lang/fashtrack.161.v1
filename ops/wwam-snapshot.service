@@ -1,0 +1,7 @@
+[Unit]
+Description=Capture and verify WWAM public research data
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 %h/wwam/scripts/research_snapshot.py %h/wwam-archive --daily
+NoNewPrivileges=yes

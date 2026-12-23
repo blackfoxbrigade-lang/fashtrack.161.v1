@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily WWAM research archive
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

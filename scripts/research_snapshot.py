@@ -4,6 +4,7 @@ Keep the printed fingerprint separately. Covers selected public research data on
 """
 import argparse
 import hashlib
+from datetime import datetime, timezone
 import json
 import tempfile
 import urllib.request
@@ -55,7 +56,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--verify")
+    parser.add_argument("--daily", action="store_true", help="Use an existing archive root with UTC day folders")
     args = parser.parse_args()
+    if args.daily:
+        if args.verify or not args.folder.is_dir():
+            parser.error("Provide an existing archive root and omit --verify")
+        args.folder = args.folder / datetime.now(timezone.utc).date().isoformat()
     if args.verify:
         verify(args.folder, args.verify)
         print("Verified", *FILES)
