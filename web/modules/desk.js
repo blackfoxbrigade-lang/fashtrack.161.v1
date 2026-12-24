@@ -993,7 +993,7 @@ const chronology=[
     ["1997","New constitution enters into force"]
   ].map(([date,title])=>["ZAF",date,title,"Anti-apartheid movement and political transition","South African Embassy in Paris · chronology","https://dirco.gov.za/paris/chronological-points-of-reference/"])
 ];
-let library;
+let library, documentLoad;
 // Curated records use the source's date precision. Finance is a snapshot, not a live ledger.
 function archivalRecords(add){
   const series=(iso,type,source,url,records)=>{
@@ -1363,7 +1363,7 @@ function sequenceSearch(){
   saved();
 }
 for(const id of ["seqFirst","seqSecond"]){
-  for(const type of ["Coup","Emergency","Repression","Resistance","Office","Law","Constitution","Donation","Disclosure","Control","Election","Lineage"])$(id).add(new Option(type,type));
+  for(const type of ["Coup","Emergency","Repression","Resistance","Imprisonment","Release","Censorship","Institutional change","Institutional purge","Office","Law","Constitution","Donation","Disclosure","Control","Election","Lineage"])$(id).add(new Option(type,type));
   $(id).onchange=sequenceSearch;
 }
 $("seqSecond").value="Repression";
@@ -1701,7 +1701,7 @@ function auditLinks(){
   if(!$("audit").open)return;
   const groups=new Map(), edges=[];
   for(const r of graphRows){
-    if(["Law","Constitution","Emergency"].includes(r.type))edges.push(["Legal record",r.codes.join("/")+" · "+r.date+" · "+r.title,[r]]);
+    if(["Law","Constitution","Emergency","Institutional change","Institutional purge"].includes(r.type))edges.push(["Legal record",r.codes.join("/")+" · "+r.date+" · "+r.title,[r]]);
     if(r.payer)edges.push(["Cross-border disclosure",r.codes[0]+" → "+r.destination+" · "+r.currency+" "+r.amount.toLocaleString("en-US")+" · "+r.recipient,[r]]);
     if(r.donor)edges.push(["Payment",r.donor+" → "+r.recipient,[r]]);
     if(r.successor)edges.push([r.relation||"Merger",r.origins.join(" + ")+" → "+r.successor,[r]]);
@@ -1982,7 +1982,7 @@ function transitionStudy(){
     $("shiftYear"+side).onchange=clear;
   }
   $("shiftDirection").onchange=$("shiftFrom").oninput=$("shiftTo").oninput=filter;
-  $("shiftMetric").onchange=$("shiftSpan").onchange=clear;
+  $("shiftFocus").onchange=$("shiftMetric").onchange=$("shiftSpan").onchange=clear;
   filter();
   $("studyShifts").onclick=async()=>{
     clear();
@@ -1990,11 +1990,14 @@ function transitionStudy(){
     const cases=["A","B"].map(side=>byCountry.get($("shift"+side).value).find(x=>x.year===Number($("shiftYear"+side).value)));
     status.textContent="Checking source edition…";
     let data;
-    try{data=await editionFor(key);}catch{
+    try{[data]=await Promise.all([editionFor(key),documentLoad]);}catch{
       if(request===revision)status.textContent="Measure unavailable. Try a different series.";
       return;
     }
     if(request!==revision)return;
+    const focus=$("shiftFocus").value;
+    const filters={rights:["Imprisonment","Release","Repression"],press:["Censorship"],law:["Emergency","Constitution","Institutional change","Institutional purge","Law"]};
+    const archived=library?(recordCache?.index||[]).map(x=>x.record).filter(r=>r.archiveId&&(!focus||filters[focus].includes(r.type))):[];
     const series=(cases[0]===cases[1]?cases.slice(0,1):cases).map(change=>{
       const {year,code}=change;
       const points=Array.from({length:2*span+1},(_,i)=>{
@@ -2003,7 +2006,9 @@ function transitionStudy(){
       });
       const prior=points[span-1].value,current=points[span].value;
       const delta=prior===null||current===null?null:Number((current-prior).toFixed(6));
-      return {change,points,delta};
+      const evidence=archived.filter(r=>r.codes.includes(code)&&Math.abs(Number(r.date.slice(0,4))-year)<=span)
+        .sort((a,b)=>a.date.localeCompare(b.date));
+      return {change,points,delta,evidence};
     });
     const fmt=v=>v===null?"—":v.toFixed(3);
     status.textContent=(series.length===1?"One distinct case · ":"")+indicators[key][0]+" · "+indicators[key][1]+(data.refresh_failed?" Retained edition.":"");
@@ -2027,9 +2032,26 @@ function transitionStudy(){
       }
     }
     view.append(table);
+    for(const {change,evidence} of series){
+      const box=node("details","");
+      box.className="caseSources";
+      box.append(node("summary",name(change.code)+" · "+change.year+" · "+(library?evidence.length+" source records":"archive unavailable")));
+      if(!evidence.length)box.append(node("p",library?"No matching records. Try a wider window or another category.":"Reload to retry document verification."));
+      for(const r of evidence){
+        const offset=Number(r.date.slice(0,4))-change.year;
+        const item=evidenceRow(r.title,"Year "+(offset>0?"+":"")+offset+" · "+r.label,r.url,r.source);
+        const link=node("a","Open timeline record");
+        link.href="desk.html?record="+encodeURIComponent(r.archiveId)+"#timeline";
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        item.append(link);
+        box.append(item);
+      }
+      view.append(box);
+    }
     for(const edition of [regimes,data])view.append(evidenceRow(edition.column||"Edition",edition.sha256||"",edition.url,edition.source));
     saved();
-    save.onclick=()=>downloadLocal("wwam-transition-study.json",JSON.stringify({release:manifest.release_id,key,span,deltaDefinition:"year 0 minus year -1",series,sources:[source(regimes),source(data)]}));
+    save.onclick=()=>downloadLocal("wwam-transition-study.json",JSON.stringify({release:manifest.release_id,key,span,focus,archiveAvailable:!!library,documentHash:manifest.datasets["data/documents.json"]?.sha256,deltaDefinition:"year 0 minus year -1",series,sources:[source(regimes),source(data)]}));
     save.disabled=false;
   };
 }
@@ -2047,7 +2069,7 @@ async function loadContext(){
   loadRegimes();
   loadImports();
   timeline();
-  read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
+  documentLoad=read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
   context();
   timeline();
