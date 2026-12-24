@@ -1916,6 +1916,123 @@ function registrationGraph(){
   hub.onchange=$("firmYear").onchange=$("firmQuery").oninput=draw;
   draw();
 }
+function transitionStudy(){
+  const all=[], byCountry=new Map();
+  let revision=0;
+  const view=$("shiftView"), status=$("shiftStatus"), save=$("shiftExport");
+  const name=code=>countries[code]?.name||code;
+  const source=({source,column,sha256,url,fetched,refresh_failed})=>({source,column,sha256,url,fetched,refresh_failed});
+  for(const [code,series] of Object.entries(regimes.countries)){
+    for(const [date,after] of Object.entries(series)){
+      const year=Number(date),before=series[year-1];
+      if(!regimeNames[before]||!regimeNames[after]||before===after)continue;
+      all.push({code,year,before,after,from:regimeNames[before],to:regimeNames[after]});
+    }
+  }
+  all.sort((a,b)=>b.year-a.year||a.code.localeCompare(b.code));
+  for(const [key,[label]] of Object.entries(indicators)){
+    if(manifest.datasets["data/archive_"+key+".json"])$("shiftMetric").add(new Option(label,key));
+  }
+  function clear(){
+    revision++;
+    save.disabled=true;
+    save.onclick=null;
+    status.textContent="";
+    view.replaceChildren();
+  }
+  function dates(side){
+    clear();
+    const select=$("shiftYear"+side), year=select.value;
+    select.replaceChildren();
+    const changes=byCountry.get($("shift"+side).value)||[];
+    for(const x of changes)select.add(new Option(x.year+" · "+x.from+" → "+x.to,x.year));
+    if(changes.some(x=>String(x.year)===year))select.value=year;
+  }
+  function filter(){
+    clear();
+    const from=$("shiftFrom"),to=$("shiftTo"),direction=$("shiftDirection").value;
+    const min=Number(from.value||1),max=Number(to.value||9999);
+    const valid=from.validity.valid&&to.validity.valid&&min<=max;
+    const results=all.filter(x=>valid&&x.year>=min&&x.year<=max&&(!direction||
+      (direction==="down"&&x.after<x.before)||(direction==="up"&&x.after>x.before)||
+      (direction==="loss"&&x.before>=2&&x.after<2)||(direction==="gain"&&x.before<2&&x.after>=2)));
+    byCountry.clear();
+    for(const change of results){
+      if(!byCountry.has(change.code))byCountry.set(change.code,[]);
+      byCountry.get(change.code).push(change);
+    }
+    const codes=[...byCountry.keys()].sort((a,b)=>name(a).localeCompare(name(b)));
+    for(const side of ["A","B"]){
+      const select=$("shift"+side),old=select.value||$(side==="A"?"left":"right").value;
+      select.replaceChildren();
+      for(const code of codes)select.add(new Option(name(code)+" · "+code,code));
+      if(codes.includes(old))select.value=old;
+      else if(side==="B"&&codes.length>1)select.value=codes.find(x=>x!==$("shiftA").value);
+      if(side==="B"&&select.value===$("shiftA").value&&!$("shiftYearB").value&&codes.length>1)select.value=codes.find(x=>x!==$("shiftA").value);
+      dates(side);
+    }
+    if(codes.length===1&&results.length>1&&$("shiftYearA").value===$("shiftYearB").value)$("shiftYearB").selectedIndex=1;
+    $("shiftCount").textContent=valid?results.length+" transitions · "+codes.length+" country codes · "+(regimes.refresh_failed?"retained edition":"consecutive years only"):"Check the year range.";
+    $("studyShifts").disabled=!results.length||!$("shiftMetric").value;
+    $("shiftIndex").disabled=!results.length;
+    $("shiftIndex").onclick=()=>downloadLocal("wwam-transitions.json",JSON.stringify({release:manifest.release_id,source:source(regimes),min,max,direction,results}));
+  }
+  for(const side of ["A","B"]){
+    $("shift"+side).onchange=()=>dates(side);
+    $("shiftYear"+side).onchange=clear;
+  }
+  $("shiftDirection").onchange=$("shiftFrom").oninput=$("shiftTo").oninput=filter;
+  $("shiftMetric").onchange=$("shiftSpan").onchange=clear;
+  filter();
+  $("studyShifts").onclick=async()=>{
+    clear();
+    const request=revision,key=$("shiftMetric").value,span=Number($("shiftSpan").value);
+    const cases=["A","B"].map(side=>byCountry.get($("shift"+side).value).find(x=>x.year===Number($("shiftYear"+side).value)));
+    status.textContent="Checking source edition…";
+    let data;
+    try{data=await editionFor(key);}catch{
+      if(request===revision)status.textContent="Measure unavailable. Try a different series.";
+      return;
+    }
+    if(request!==revision)return;
+    const series=(cases[0]===cases[1]?cases.slice(0,1):cases).map(change=>{
+      const {year,code}=change;
+      const points=Array.from({length:2*span+1},(_,i)=>{
+        const date=year+i-span;
+        return {offset:i-span,year:date,value:data.countries[code]?.[date]??null,regime:regimeNames[regimes.countries[code]?.[date]]??null};
+      });
+      const prior=points[span-1].value,current=points[span].value;
+      const delta=prior===null||current===null?null:Number((current-prior).toFixed(6));
+      return {change,points,delta};
+    });
+    const fmt=v=>v===null?"—":v.toFixed(3);
+    status.textContent=(series.length===1?"One distinct case · ":"")+indicators[key][0]+" · "+indicators[key][1]+(data.refresh_failed?" Retained edition.":"");
+    view.append(node("p","Indices range from 0 to 1. A dash marks an unavailable observation. The highlighted row is year 0. Later years can contain further transitions."));
+    const table=node("table",""),head=table.createTHead().insertRow(),body=table.createTBody();
+    head.append(node("th","Offset"));
+    for(const {change,points,delta} of series){
+      const {code,year,from,to}=change;
+      head.append(node("th",code+" · "+year));
+      view.append(node("p",name(code)+" · "+year+" · "+from+" → "+to+" · change from −1 to 0: "+fmt(delta)+" · missing observations: "+points.filter(x=>x.value===null).length));
+    }
+    for(let i=0;i<=2*span;i++){
+      const row=body.insertRow();
+      if(i===span)row.className="pivot";
+      const label=node("th",i>span?"+"+(i-span):String(i-span));
+      label.scope="row";
+      row.append(label);
+      for(const item of series){
+        const point=item.points[i],cell=row.insertCell();
+        cell.append(node("strong",fmt(point.value)),node("br",""),node("small",point.year+" · "+(point.regime||"—")));
+      }
+    }
+    view.append(table);
+    for(const edition of [regimes,data])view.append(evidenceRow(edition.column||"Edition",edition.sha256||"",edition.url,edition.source));
+    saved();
+    save.onclick=()=>downloadLocal("wwam-transition-study.json",JSON.stringify({release:manifest.release_id,key,span,deltaDefinition:"year 0 minus year -1",series,sources:[source(regimes),source(data)]}));
+    save.disabled=false;
+  };
+}
 async function loadRegimes(){
   try{
     regimes=await editionFor("regime");
@@ -1923,7 +2040,8 @@ async function loadRegimes(){
     $("regimeStatus").textContent=Object.keys(regimes.countries).length+" country codes · retrieved "+iso(regimes.fetched).slice(0,10)+(regimes.refresh_failed?" · retained edition":"");
     showPeriods();
     timeline();
-  }catch{$("regimeStatus").textContent="Classification archive unavailable in this release.";}
+    transitionStudy();
+  }catch{$("shiftCount").textContent=$("regimeStatus").textContent="Classification archive unavailable in this release.";}
 }
 async function loadContext(){
   loadRegimes();
