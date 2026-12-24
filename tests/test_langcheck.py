@@ -59,7 +59,11 @@ def qualify_sources():
     import time
     from pipeline import sources
     from pipeline.util import http_get
-    for url in ["https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml", "https://www.ilpost.it/feed/", "https://www.radiosvoboda.org/api/zrqiteuuir", "https://www.pravda.com.ua/rss/", "https://hindi.news18.com/commonfeeds/v1/hin/rss/nation.xml", "https://www.amarujala.com/rss/india-news.xml"]:
+    for url in [
+        "https://www.rainews.it/rss/tutti",
+        "https://www.repubblica.it/rss/politica/rss2.0.xml",
+        "https://www.corriere.it/rss/politica.xml",
+    ]:
         try:
             items = sources.parse_feed(http_get(url, timeout=10, retries=0))
             recent = [x for x in items if x["ts"] and 0 <= time.time() - x["ts"] < 86400]
