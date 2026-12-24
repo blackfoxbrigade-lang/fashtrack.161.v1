@@ -2151,7 +2151,13 @@ async function loadRegimes(){
 function custodyPanel(){
   const select=$("custodyCode"),grid=$("custodyGrid"),area=$("custodySources"),save=$("custodyDownload");
   const rows=recordCache.index.map(x=>x.record).filter(r=>r.censusYear&&Number.isInteger(r.detained));
-  const years=[...new Set(rows.map(r=>r.censusYear))].sort();
+  const available=[...new Set(rows.map(r=>r.censusYear))].sort();
+  const from=$("custodyFrom"),until=$("custodyUntil");
+  for(const y of available)for(const menu of [from,until])menu.add(new Option(y,y));
+  until.value=available.at(-1);
+  from.onchange=()=>{if(+from.value>+until.value)until.value=from.value;draw();};
+  until.onchange=()=>{if(+until.value<+from.value)from.value=until.value;draw();};
+  $("custodyReset").onclick=()=>{from.value=available[0];until.value=available.at(-1);draw();};
   const codes=[...new Set(rows.map(r=>r.codes[0]))].sort();
   const peer=$("custodyPeer");
   const combined=[4,1,7].map((detained,i)=>({
@@ -2170,6 +2176,7 @@ function custodyPanel(){
   for(const group of index.values())group.sort((a,b)=>a.reportYear-b.reportYear);
   for(const id of codes)for(const menu of [select,peer])menu.add(new Option(id+" · "+(countries[id]?.name||id),id));
   function draw(){
+    const years=available.filter(y=>y>=+from.value&&y<=+until.value);
     peer.disabled=!select.value;
     if(!select.value||peer.value===select.value)peer.value="";
     const paired=!!peer.value;
@@ -2195,7 +2202,7 @@ function custodyPanel(){
           continue;
         }
         any=true;
-        const previous=index.get(id+(year-1))?.at(-1);
+        const previous=year>+from.value?index.get(id+(year-1))?.at(-1):null;
         const change=previous?group.at(-1).detained-previous.detained:null;
         const cell=node("td",[...distinct].join(" / ")+(paired?" (Δ "+(change===null?"—":change>0?"+"+change:change)+")":""));
         line.append(cell);
@@ -2208,11 +2215,11 @@ function custodyPanel(){
       if(any)body.append(line);
     }
     if(results.length)grid.append(table);
-    const grouped=select.value||$("custodyChanges").checked?[]:combined;
+    const grouped=select.value||$("custodyChanges").checked?[]:combined.filter(r=>years.includes(r.year));
     if(grouped.length){
       const note=node("details","");
       note.id="combinedCensus";
-      note.append(node("summary","Combined geography · three additional published counts"),
+      note.append(node("summary","Combined geography · "+grouped.length+" additional "+(grouped.length===1?"count":"counts")),
         node("p","CPJ grouped Israel and the Occupied Palestinian Territories in these editions. These counts are excluded from individual country comparisons."));
       for(const r of grouped)note.append(evidenceRow(r.year+" · "+r.detained+" journalists",r.geography,r.url,"CPJ"));
       grid.append(note);
@@ -2228,7 +2235,7 @@ function custodyPanel(){
     $("custodyStatus").textContent=results.length+" country-year observations · "+results.reduce((n,x)=>n+x.records.length,0)+" source records";
     save.disabled=!results.length;
     save.onclick=()=>downloadLocal("wwam-press-census.json",JSON.stringify({release:manifest.release_id,documentHash:manifest.datasets["data/documents.json"]?.sha256,
-      measure:"Selected CPJ December 1 counts by detaining authority. Missing entries are unknown.",combinedGeographies:grouped,results}));
+      measure:"Selected CPJ December 1 counts by detaining authority. Missing entries are unknown.",firstYear:+from.value,lastYear:+until.value,combinedGeographies:grouped,results}));
     saved();
   }
   peer.onchange=select.onchange=()=>{

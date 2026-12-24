@@ -481,6 +481,14 @@ async function release(page, mods) {
   const [censusCsv]=await Promise.all([desk.waitForEvent("download"),desk.click("#custodyCsv")]);
   const censusRows=fs.readFileSync(await censusCsv.path(),"utf8").trim().split("\r\n");
   ok(censusRows.length>=143&&censusRows.filter(row=>row.includes("Occupied Palestinian Territories")).length===3,"combined counts kept separate");
+  await desk.selectOption("#custodyFrom","2016");
+  await desk.selectOption("#custodyUntil","2016");
+  const [singleYear]=await Promise.all([desk.waitForEvent("download"),desk.click("#custodyCsv")]);
+  const period=fs.readFileSync(await singleYear.path(),"utf8").trim().split("\r\n").slice(1);
+  ok(period.length===32&&period.every(r=>r.includes('"2016","2016"')),"2016 census export includes one grouped count");
+  await desk.selectOption("#custodyFrom","2020");
+  ok(await desk.inputValue("#custodyUntil")==="2020","date range stays ordered");
+  await desk.click("#custodyReset");
   await desk.check("#custodyChanges");
   ok(await desk.locator("#combinedCensus").count()===0,"combined geography excluded from revision filters");
   ok(await desk.locator("#custodyGrid tbody tr").count()===1 && (await desk.innerText("#custodyGrid")).includes("29 / 30"),"CPJ revisions retained");
