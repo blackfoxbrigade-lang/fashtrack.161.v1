@@ -1839,7 +1839,21 @@ function dossiers(){
       ].join("\r\n"));
       downloadLocal("wwam-"+code+".ris",entries.join("\r\n"));
     };
-    area.append(download,citations,ris);
+    const bib=node("button","Download "+code+" sources (.bib)");
+    bib.disabled=!references.size;
+    bib.onclick=()=>{
+      const escapeTex=value=>String(value||"").replace(/[\r\n\u2028\u2029]+/g," ").trim()
+        .replace(/[\\{}%$#&_~^]/g,ch=>({"\\":"\\textbackslash{}","~":"\\textasciitilde{}","^":"\\textasciicircum{}"}[ch]||"\\"+ch));
+      const entries=[...references.values()].map((r,i)=>[
+        "@misc{wwam"+code+(i+1)+",",
+        "  title = {{"+escapeTex(r.title||r.source)+"}},",
+        "  url = {"+r.url.replace(/[{}\\\s]/g,ch=>encodeURIComponent(ch))+"},",
+        "  note = {WWAM "+escapeTex(manifest.release_id)+" · Provisional record label. Verify original metadata. Source credit: "+escapeTex(r.source)+"}",
+        "}"
+      ].join("\n"));
+      downloadLocal("wwam-"+code+".bib",entries.join("\n\n")+"\n");
+    };
+    area.append(download,citations,ris,bib);
     for(const [type,count] of [...types].sort((a,b)=>b[1]-a[1])){
       const button=node("button",code+" · "+type+" ("+count+")");
       button.onclick=()=>{
@@ -2140,6 +2154,13 @@ function custodyPanel(){
   const years=[...new Set(rows.map(r=>r.censusYear))].sort();
   const codes=[...new Set(rows.map(r=>r.codes[0]))].sort();
   const peer=$("custodyPeer");
+  const combined=[4,1,7].map((detained,i)=>({
+    geography:"Israel and the Occupied Palestinian Territories",year:2014+i,detained,
+    url:"https://cpj.org/reports/"+(2014+i)+"/12/"+(2014+i)+"/"
+  }));
+  const csv=node("button","Download census spreadsheet (.csv)");
+  csv.id="custodyCsv";
+  save.after(csv);
   const index=new Map();
   for(const row of rows){
     const key=row.codes[0]+row.censusYear;
@@ -2187,10 +2208,27 @@ function custodyPanel(){
       if(any)body.append(line);
     }
     if(results.length)grid.append(table);
+    const grouped=select.value||$("custodyChanges").checked?[]:combined;
+    if(grouped.length){
+      const note=node("details","");
+      note.id="combinedCensus";
+      note.append(node("summary","Combined geography · three additional published counts"),
+        node("p","CPJ grouped Israel and the Occupied Palestinian Territories in these editions. These counts are excluded from individual country comparisons."));
+      for(const r of grouped)note.append(evidenceRow(r.year+" · "+r.detained+" journalists",r.geography,r.url,"CPJ"));
+      grid.append(note);
+    }
+    csv.disabled=!results.length;
+    csv.onclick=()=>{
+      const lines=[["code","combined_geography","census_year","report_year","detained","source_url","release"]];
+      for(const x of results)for(const r of x.records)lines.push([x.id,"",x.year,r.reportYear,r.detained,r.url,manifest.release_id]);
+      for(const r of grouped)lines.push(["",r.geography,r.year,r.year,r.detained,r.url,manifest.release_id]);
+      const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';
+      downloadLocal("wwam-press-census.csv",lines.map(line=>line.map(quote).join(",")).join("\r\n")+"\r\n");
+    };
     $("custodyStatus").textContent=results.length+" country-year observations · "+results.reduce((n,x)=>n+x.records.length,0)+" source records";
     save.disabled=!results.length;
     save.onclick=()=>downloadLocal("wwam-press-census.json",JSON.stringify({release:manifest.release_id,documentHash:manifest.datasets["data/documents.json"]?.sha256,
-      measure:"Selected CPJ December 1 counts by detaining authority. Missing entries are unknown.",results}));
+      measure:"Selected CPJ December 1 counts by detaining authority. Missing entries are unknown.",combinedGeographies:grouped,results}));
     saved();
   }
   peer.onchange=select.onchange=()=>{
