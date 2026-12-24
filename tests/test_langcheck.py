@@ -53,3 +53,19 @@ class LangCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def qualify_sources():
+    import time
+    from pipeline import sources
+    from pipeline.util import http_get
+    for url in ["https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml", "https://www.ilpost.it/feed/", "https://www.radiosvoboda.org/api/zrqiteuuir", "https://www.pravda.com.ua/rss/", "https://hindi.news18.com/commonfeeds/v1/hin/rss/nation.xml", "https://www.amarujala.com/rss/india-news.xml"]:
+        try:
+            items = sources.parse_feed(http_get(url, timeout=10, retries=0))
+            recent = [x for x in items if x["ts"] and 0 <= time.time() - x["ts"] < 86400]
+            print("PROBE", url, len(recent), [x["title"][:35] for x in recent[:2]])
+        except Exception as exc:
+            print("PROBE", url, str(exc)[:60])
+
+
+qualify_sources()
