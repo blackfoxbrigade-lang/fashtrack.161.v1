@@ -28,4 +28,13 @@ class ResearchRelease(unittest.TestCase):
             self.assertIs(type(row["detained"]), int)
             self.assertGreaterEqual(row["detained"], 0)
             self.assertTrue(row["url"].startswith("https://cpj.org/"))
-        self.assertGreaterEqual(len(editions), 50)
+        self.assertGreaterEqual(len(editions), 139)
+
+    def test_annual_census_reconciliation(self):
+        records = json.loads((CONFIG / "institutional_records.json").read_text(encoding="utf-8"))
+        # CPJ grouped Israel and the Occupied Palestinian Territories in these editions.
+        for year, total, combined, expected in [(2014, 221, 4, 31), (2015, 199, 1, 27), (2016, 259, 7, 31)]:
+            rows = [r for r in records if r.get("censusYear") == year and r["reportYear"] == year]
+            self.assertEqual(len(rows), expected)
+            self.assertEqual(sum(r["detained"] for r in rows) + combined, total)
+            self.assertFalse({"ISR", "PSE"} & {r["jurisdiction"] for r in rows})
