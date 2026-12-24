@@ -506,7 +506,7 @@ async function release(page, mods) {
   await desk.click("#turnout > summary");
   await desk.click("#dossier summary");
   const [chronFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN cited chronology/}).click()]);
-  const [risFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN sources/}).click()]);
+  const [risFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN sources.*ris/}).click()]);
   const [bibFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN sources.*bib/}).click()]);
   const bibText=fs.readFileSync(await bibFile.path(),"utf8");
   ok(bibText.includes("@misc{wwamCAN1,")&&bibText.includes("url = {https://"),"BibTeX export");
