@@ -1,6 +1,6 @@
 """Score two independent Desk exports against their frozen release.
 
-python scripts/score_reviews.py original.json first.json second.json
+python scripts/score_reviews.py original.json first.json second.json [adjudicator.json]
 Reviewer codes cannot authenticate identities. Never use this to tune a held-out set.
 """
 import json
@@ -12,7 +12,7 @@ def ratio(n, d):
     return round(n / d, 5) if d else None
 
 
-def score(sample, first, second):
+def score(sample, first, second, adjudicator=None):
     release = sample["release"]
     codes = [r["reviewer"].strip().casefold() for r in (first, second)]
     if not release or not all(codes) or codes[0] == codes[1]:
@@ -42,15 +42,31 @@ def score(sample, first, second):
         raise ValueError("No overlapping decisions")
     disputed = sorted(k for k in common if a[k] != b[k] or a[k] == "unclear")
     accepted = common.difference(disputed)
+    agreement = ratio(sum(a[k] == b[k] for k in common), len(common))
+    initial = len(accepted)
+    if adjudicator is not None:
+        name = adjudicator["reviewer"].strip().casefold()
+        if not name or name in codes:
+            raise ValueError("Independent third reviewer code required")
+        extra = labels(adjudicator)
+        for k in disputed:
+            if extra.get(k) in {"relevant", "unrelated"}:
+                accepted.add(k)
+                a[k] = extra[k]
+    languages = {r["id"]: r.get("lang") or "unknown" for r in sample["items"]}
+    per_language = {}
     counts = dict.fromkeys(["tp", "fp", "tn", "fn"], 0)
     for k in accepted:
         predicted = predictions[k]
-        counts[("t" if predicted == (a[k] == "relevant") else "f") + ("p" if predicted else "n")] += 1
+        outcome = ("t" if predicted == (a[k] == "relevant") else "f") + ("p" if predicted else "n")
+        counts[outcome] += 1
+        per_language.setdefault(languages[k], dict.fromkeys(counts, 0))[outcome] += 1
     return {"release": release, "sample": len(predictions), "double_reviewed": len(common),
-            "consensus": len(accepted), "needs_review": disputed, "unpaired": sorted(predictions.keys() - common),
-            "agreement": ratio(sum(a[k] == b[k] for k in common), len(common)), **counts,
-            "consensus_precision": ratio(counts["tp"], counts["tp"] + counts["fp"]),
-            "consensus_recall": ratio(counts["tp"], counts["tp"] + counts["fn"])}
+            "consensus": initial, "needs_review": sorted(common - accepted), "unpaired": sorted(predictions.keys() - common),
+            "agreement": agreement, "adjudicated": len(accepted) - initial, "per_language": per_language, **counts,
+            "complete": len(accepted) == len(predictions),
+            ("reviewed_precision" if adjudicator else "consensus_precision"): ratio(counts["tp"], counts["tp"] + counts["fp"]),
+            ("reviewed_recall" if adjudicator else "consensus_recall"): ratio(counts["tp"], counts["tp"] + counts["fn"])}
 
 
 if __name__ == "__main__":

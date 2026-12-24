@@ -1077,7 +1077,12 @@
     "publisher": "Nelson Mandela Foundation",
     "url": "https://www.nelsonmandela.org/news/entry/anc-is-100-years-old",
     "person": "Nelson Mandela",
-    "profileId": "ZAF-za"
+    "profileId": "ZAF-za",
+    "edge": [
+      "Nelson Mandela",
+      "became president of",
+      "African National Congress"
+    ]
   },
   {
     "id": "archive:ZAF:Office:1994",
@@ -1150,5 +1155,231 @@
     "url": "https://www.bundesregierung.de/breg-en/service/archive/archive/angela-merkel-re-elected-chancellor-844620",
     "person": "Angela Merkel",
     "profileId": "DEU-mer"
+  },
+  {
+    "id": "archive:AUS:Party-result:2025-05:93",
+    "jurisdiction": "AUS",
+    "category": "Party result",
+    "date": "2025-05",
+    "title": "Australian Labor Party",
+    "summary": "House of Representatives · 94 of 150 seats · AEC reporting groups include a coalition and independents",
+    "publisher": "Australian Electoral Commission",
+    "url": "https://results.aec.gov.au/31496/Website/HouseDefault-31496.htm",
+    "party": "AUS-ALP",
+    "election": "AUS-2025-05",
+    "seats": 94,
+    "allocated": 150
+  },
+  {
+    "id": "archive:AUS:Party-result:2025-05:94",
+    "jurisdiction": "AUS",
+    "category": "Party result",
+    "date": "2025-05",
+    "title": "Liberal/National Coalition",
+    "summary": "House of Representatives · 43 of 150 seats · AEC reporting groups include a coalition and independents",
+    "publisher": "Australian Electoral Commission",
+    "url": "https://results.aec.gov.au/31496/Website/HouseDefault-31496.htm",
+    "party": "AUS-LNC",
+    "election": "AUS-2025-05",
+    "seats": 43,
+    "allocated": 150
+  },
+  {
+    "id": "archive:AUS:Party-result:2025-05:95",
+    "jurisdiction": "AUS",
+    "category": "Party result",
+    "date": "2025-05",
+    "title": "The Greens",
+    "summary": "House of Representatives · 1 of 150 seats · AEC reporting groups include a coalition and independents",
+    "publisher": "Australian Electoral Commission",
+    "url": "https://results.aec.gov.au/31496/Website/HouseDefault-31496.htm",
+    "party": "AUS-GRN",
+    "election": "AUS-2025-05",
+    "seats": 1,
+    "allocated": 150
+  },
+  {
+    "id": "archive:AUS:Party-result:2025-05:96",
+    "jurisdiction": "AUS",
+    "category": "Party result",
+    "date": "2025-05",
+    "title": "Centre Alliance",
+    "summary": "House of Representatives · 1 of 150 seats · AEC reporting groups include a coalition and independents",
+    "publisher": "Australian Electoral Commission",
+    "url": "https://results.aec.gov.au/31496/Website/HouseDefault-31496.htm",
+    "party": "AUS-CA",
+    "election": "AUS-2025-05",
+    "seats": 1,
+    "allocated": 150
+  },
+  {
+    "id": "archive:AUS:Party-result:2025-05:97",
+    "jurisdiction": "AUS",
+    "category": "Party result",
+    "date": "2025-05",
+    "title": "Katter’s Australian Party",
+    "summary": "House of Representatives · 1 of 150 seats · AEC reporting groups include a coalition and independents",
+    "publisher": "Australian Electoral Commission",
+    "url": "https://results.aec.gov.au/31496/Website/HouseDefault-31496.htm",
+    "party": "AUS-KAP",
+    "election": "AUS-2025-05",
+    "seats": 1,
+    "allocated": 150
+  },
+  {
+    "id": "archive:AUS:Party-result:2025-05:98",
+    "jurisdiction": "AUS",
+    "category": "Party result",
+    "date": "2025-05",
+    "title": "Independent candidates (aggregate)",
+    "summary": "House of Representatives · 10 of 150 seats · AEC reporting groups include a coalition and independents",
+    "publisher": "Australian Electoral Commission",
+    "url": "https://results.aec.gov.au/31496/Website/HouseDefault-31496.htm",
+    "party": "AUS-IND",
+    "election": "AUS-2025-05",
+    "seats": 10,
+    "allocated": 150
+  },
+  {
+    "id": "archive:DEU:Lineage:1919:99",
+    "jurisdiction": "DEU",
+    "category": "Lineage",
+    "date": "1919",
+    "title": "German Workers’ Party membership",
+    "summary": "Hitler joined the German Workers’ Party in 1919.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/article/fascism-1",
+    "edge": [
+      "Adolf Hitler",
+      "joined",
+      "German Workers’ Party"
+    ]
+  },
+  {
+    "id": "archive:DEU:Lineage:1920:100",
+    "jurisdiction": "DEU",
+    "category": "Lineage",
+    "date": "1920",
+    "title": "Party name change",
+    "summary": "The German Workers’ Party adopted the National Socialist German Workers’ Party name.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/article/fascism-1",
+    "edge": [
+      "German Workers’ Party",
+      "renamed",
+      "Nazi Party (NSDAP)"
+    ]
+  },
+  {
+    "id": "archive:DEU:Office:1933-01-30:101",
+    "jurisdiction": "DEU",
+    "category": "Office",
+    "date": "1933-01-30",
+    "title": "Adolf Hitler",
+    "summary": "Nazi Party leader at the time of his appointment as chancellor.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/timeline-event/holocaust/1933-1938/hitler-appointed-chancellor",
+    "edge": [
+      "Adolf Hitler",
+      "led",
+      "Nazi Party (NSDAP)"
+    ],
+    "person": "Adolf Hitler",
+    "profileId": "DEU-AH"
+  },
+  {
+    "id": "archive:DEU:Office:1933-01-30:102",
+    "jurisdiction": "DEU",
+    "category": "Office",
+    "date": "1933-01-30",
+    "title": "Paul von Hindenburg",
+    "summary": "As Reich President, appointed Adolf Hitler chancellor.",
+    "publisher": "German Bundestag",
+    "url": "https://www.bundestag.de/blueprint/servlet/en/parliament/history/parliamentarism/third_reich/third_reich-200358",
+    "edge": [
+      "Paul von Hindenburg",
+      "appointed chancellor",
+      "Adolf Hitler"
+    ],
+    "person": "Paul von Hindenburg",
+    "profileId": "DEU-PH"
+  },
+  {
+    "id": "archive:DEU:Emergency:1933-02-04:103",
+    "jurisdiction": "DEU",
+    "category": "Emergency",
+    "date": "1933-02-04",
+    "title": "Restrictions on political meetings",
+    "summary": "Hitler’s cabinet restricted press freedom and empowered police to ban political gatherings.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/article/reichstag-fire-decree",
+    "edge": [
+      "Hitler’s cabinet",
+      "restricted",
+      "Press and assembly"
+    ]
+  },
+  {
+    "id": "archive:DEU:Emergency:1933-02-28:104",
+    "jurisdiction": "DEU",
+    "category": "Emergency",
+    "date": "1933-02-28",
+    "title": "Reichstag Fire Decree",
+    "summary": "Presidential emergency decree suspending constitutional protections following the Reichstag fire.",
+    "publisher": "German Bundestag",
+    "url": "https://www.bundestag.de/blueprint/servlet/en/parliament/history/parliamentarism/third_reich/third_reich-200358",
+    "edge": [
+      "Paul von Hindenburg",
+      "approved",
+      "Reichstag Fire Decree"
+    ],
+    "eventKey": "DEU-fire-1933"
+  },
+  {
+    "id": "archive:DEU:Emergency:1933-02-28:105",
+    "jurisdiction": "DEU",
+    "category": "Emergency",
+    "date": "1933-02-28",
+    "title": "Reichstag Fire Decree",
+    "summary": "Presidential emergency decree suspending constitutional protections following the Reichstag fire.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/article/reichstag-fire-decree",
+    "edge": [
+      "Paul von Hindenburg",
+      "approved",
+      "Reichstag Fire Decree"
+    ],
+    "eventKey": "DEU-fire-1933"
+  },
+  {
+    "id": "archive:GBR:Control:2016-04-06:106",
+    "jurisdiction": "GBR",
+    "category": "Control",
+    "date": "2016-04-06",
+    "title": "BBC Commercial Limited · 04463534",
+    "summary": "PSC notification · British Broadcasting Corporation · at least 75% of shares and voting rights, right to appoint or remove directors.",
+    "publisher": "Companies House",
+    "url": "https://find-and-update.company-information.service.gov.uk/company/04463534/persons-with-significant-control",
+    "origins": [
+      "British Broadcasting Corporation"
+    ],
+    "successor": "BBC Commercial Limited",
+    "relation": "Control",
+    "companyId": "GBR-04463534",
+    "controllerId": "GBR-RC000057"
+  },
+  {
+    "id": "archive:GBR:Donation:2024-04-16:107",
+    "jurisdiction": "GBR",
+    "category": "Donation",
+    "date": "2024-04-16",
+    "title": "Unite the Union → Labour Party · Central Party",
+    "summary": "Cash accepted · GBP 300000 · C0586959 · do not add to aggregate totals",
+    "publisher": "Electoral Commission",
+    "url": "https://search.electoralcommission.org.uk/api/pdf/Donations?date=Reported&donorStatus=tradeunion&et=perpar&et=pp&et=ppm&et=rd&et=tp&from=&includeOutsideSection75=true&isIrishSourceNo=true&isIrishSourceYes=true&order=desc&postPoll=true&prePoll=false&quarters=2024q1234&query=Unite+the+union&register=gb&register=ni&register=none&rows=%7BpageSize%7D&rptPd=&sort=AcceptedDate&start=%7Bstart%7D&to=#page=4",
+    "donor": "Unite the Union",
+    "recipient": "Labour Party · Central Party",
+    "currency": "GBP",
+    "donations": 300000
   }
 ]

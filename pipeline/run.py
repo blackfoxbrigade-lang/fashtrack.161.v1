@@ -232,7 +232,7 @@ def run(args):
     for it, ev in rng.sample(judged, min(len(judged), cfg.get("review_sample_per_run", 60))):
         v = ev["type"] if ev and ev["type"] not in ("drop", "candidate", "unreviewed") else "none"
         pool.append({"id": it["id"], "title": it["title"], "url": it["url"], "source": it.get("source", ""), "ts": it["ts"],
-                     "verdict": v, "origin": it.get("origin", "")})
+                     "verdict": v, "lang": it.get("lang", "en"), "origin": it.get("origin", "")})
     pool = [x for x in pool if x["ts"] >= now - 14 * 86400][-cfg.get("review_pool_max", 800):]
     save_json(rp, pool)
     added = 0
