@@ -579,7 +579,8 @@ async function release(page, mods) {
   await desk.click("#relationPaths > summary");
   await desk.click("#officeHistory > summary");
   await desk.locator("#roleList summary").first().click();
-  ok(await desk.locator("#roleList .record a[href]").count()===13,"role histories link to sources");
+  ok(await desk.locator('#roleList .record a[href]:not([href="https://ask.un.org/faq/14625"])').count()===13,"role histories link to sources");
+  ok(await desk.locator('#roleList .record a[href="https://ask.un.org/faq/14625"]').count()===9,"nine UN office histories link to the UN register");
   await desk.click("#officeHistory > summary");
   await desk.click("#contests > summary");
   await desk.selectOption("#contestCountry","BRA");

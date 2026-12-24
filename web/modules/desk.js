@@ -1538,6 +1538,7 @@ function offices(){
       follow.onclick=()=>{
         $("relationPaths").open=true;
         relationshipPaths();
+        $("linkMinimum").value="1";
         $("pathRoot").value=first.person;
         $("pathRoot").onchange();
         $("pathRoot").focus();
