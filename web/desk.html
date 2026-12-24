@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Research desk · WWAM</title><link rel="stylesheet" href="desk.css"><script defer src="modules/desk.js"></script></head>
-<body><header><nav><a href="./#/map">← WWAM</a><a href="#compare">Compare</a><a href="#links">Connections</a><a href="#timeline">Timeline</a><a href="#pressCensus">Press census</a><a href="#transitions">Transitions</a><a href="#annual">History</a><a href="#evidence">Institutions</a><a href="#reports">Reports</a><a href="#write">Write</a><a href="./#/method">Method</a><select id="uilang" class="uilang" aria-label="Interface language" data-noi18n><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="zh">中文</option></select></nav></header>
+<body><header><nav aria-label="Research desk"><a href="./#/map">← WWAM</a><a href="#compare">Compare</a><a href="#links">Connections</a><a href="#timeline">Timeline</a><a href="#pressCensus">Press census</a><a href="#transitions">Transitions</a><a href="#annual">History</a><a href="#evidence">Institutions</a><a href="#reports">Reports</a><a href="#write">Write</a><a href="./#/method">Method</a><select id="uilang" class="uilang" aria-label="Interface language" data-noi18n><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="zh">中文</option></select></nav></header>
 <main><p class="eyebrow">World Wide Authoritarianism Monitor / Research</p>
 <h1>Research desk</h1><p class="intro">Compare two countries, follow the reporting and collect sources for your own writing.</p>
 <section aria-label="Collection status"><div id="status" role="status">Checking release…</div><div id="hours"></div>
@@ -42,7 +42,7 @@
 <details id="relationPaths"><summary>Explore documented relationships</summary>
 <p>Browse up to two steps across all curated records. Arrows follow the source statement, even when you start at the receiving end. Links can span different years. A shared connection does not establish influence or a further relationship.</p>
 <label>Starting point<select id="pathRoot"></select></label>
-<label>Source links per step<select id="linkMinimum"><option value="1">All relationships</option><option value="2">Two or more links</option></select></label>
+<label>Source links per step<select id="linkMinimum"><option value="1">All relationships</option><option value="2">Two or more links</option><option value="hosts">Two or more source hosts</option></select></label>
 <label>Depth<select id="pathDepth"><option value="1">Direct</option><option value="2" selected>Two steps</option></select></label>
 <p>Show links documented through a selected year. Earlier links remain visible even if the relationship ended.</p>
 <label>Through <output id="linkYear"></output><input type="range" id="linkTime" min="0" value="0"></label>
@@ -126,7 +126,7 @@
 <p>Classify the headline alone. Choose relevant for evidence of political violence, restrictions on media, courts or elections, or targeted minority rights violations. Choose unrelated for general context or unrelated news. Mark unclear if there is too little information. Reviewers should work independently on the same release.</p>
 <p>Decisions stay in this tab. Download before leaving. Send only the decisions to the coordinator, who must keep the original sample for scoring.</p>
 <button id="startSample">Load review sample</button><label>Or open a saved blind batch from your coordinator<input type="file" id="openBatch" accept=".json"></label>
-<p role="status" id="reviewProgress"></p><div id="reviewCard" hidden>
+<p id="repeatHint" role="status"></p><p role="status" id="reviewProgress"></p><div id="reviewCard" hidden>
 <label>Reviewer code (use a pseudonym)<input id="reviewerCode" maxlength="48" autocomplete="off"></label>
 <h3 id="reviewHeadline" dir="auto" aria-live="polite"></h3>
 <button id="relevant">Relevant</button><button id="unrelated">Unrelated</button><button id="unclear">Unclear</button>

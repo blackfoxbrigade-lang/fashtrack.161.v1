@@ -529,15 +529,18 @@ fields.forEach(k => $(k).oninput = () => { changed = true; words(); });
 window.addEventListener("beforeunload", e => {
   if (changed) { e.preventDefault(); e.returnValue = true; }
 });
-$("review").onclick=()=>{
-  const body=$("body").value;
-  const errors=[];
-  for(const k of ["title","abstract","body","notes"]) if(!$(k).value.trim())errors.push("Complete "+k);
+function privacyWarnings(){
+  const body=$("body").value,errors=[];
   const reviewText=[$("title").value,$("abstract").value,body,$("notes").value,...refs].join("\n");
   if(/@[^\s@]{1,253}\.[^\s@]+/u.test(reviewText))errors.push("Remove email addresses from the review copy");
   if(/[?&](?:access_token|token|signature|api_key|key|auth|x-amz-signature)=/i.test(reviewText))errors.push("Replace private links with public citations");
   const byline=$("author").value.trim().toLowerCase();
   if(byline.length>=4&&reviewText.toLowerCase().includes(byline))errors.push("Check repeated byline in the review copy");
+  return errors;
+}
+$("review").onclick=()=>{
+  const body=$("body").value,errors=privacyWarnings();
+  for(const k of ["title","abstract","body","notes"]) if(!$(k).value.trim())errors.push("Complete "+k);
   const ids=new Set(Array.from(body.matchAll(/\[(\d+)\]/g),m=>Number(m[1])));
   if(!ids.size)errors.push("Add numbered citations");
   if([...ids].some(i=>i<1||i>refs.length))errors.push("Fix out-of-range citations");
@@ -604,6 +607,8 @@ $("editionReceipt").onclick=async()=>{
   },null,2));
 };
 $("protect").onclick=async()=>{
+  const warnings=privacyWarnings();
+  if(warnings.length){$("notice").textContent=warnings.join(" · ");return;}
   if($("reviewKey").value){$("notice").textContent="Save the current key and clear it first.";return;}
   $("protect").disabled=true;
   try{
@@ -1408,7 +1413,12 @@ function relationshipPaths(){
       return u.href;
     }catch{return "";}
   }
-  for(const edge of edges.values())edge.linkCount=new Set(edge.sources.map(s=>sourceKey(s.url)).filter(Boolean)).size;
+  for(const edge of edges.values()){
+    const links=new Set(edge.sources.map(s=>sourceKey(s.url)).filter(Boolean));
+    edge.linkCount=links.size;
+    edge.hosts=[...new Set([...links].map(url=>new URL(url).hostname.replace(/^www\./,"")).filter(Boolean))].sort();
+    edge.publishers=[...new Set(edge.sources.map(s=>s.source).filter(Boolean))].sort();
+  }
   const slider=$("linkTime");
   let years=[];
   const prior=root.value;
@@ -1429,6 +1439,7 @@ function relationshipPaths(){
         if(seen.has(id))continue;
         const edge=edges.get(id);
         if($("linkMinimum").value==="2"&&edge.linkCount<2)continue;
+        if($("linkMinimum").value==="hosts"&&edge.hosts.length<2)continue;
         if(edge.date.slice(0,4)>through)continue;
         if(depth===2&&(edge.from===start||edge.to===start))continue;
         seen.add(id);
@@ -1437,6 +1448,7 @@ function relationshipPaths(){
         const next=edge.from===name?edge.to:edge.from;
         box.append(node("summary",edge.date+" · "+edge.from+" → "+edge.relation+" → "+edge.to+" · sources "+edge.sources.length));
         if(edge.linkCount===1)box.firstChild.append(" · single link");
+        box.append(node("p","Source hosts · "+(edge.hosts.join(", ")||"unknown")+" · Credits · "+edge.publishers.join(" / ")));
         for(const r of edge.sources)box.append(evidenceRow(r.title,r.label,r.url,r.source));
         const button=node("button","Start from "+next);
         button.onclick=()=>{root.value=next;resetYears();root.focus();};
@@ -1461,9 +1473,9 @@ function relationshipPaths(){
     if(!displayed.length)area.textContent="No relationships match the current filters.";
     const endpoints=new Set(displayed.flatMap(e=>[e.from,e.to]));
     const urls=new Set(displayed.flatMap(e=>e.sources.map(s=>sourceKey(s.url))).filter(Boolean));
-    const evidence={filter:$("linkMinimum").value==="2"?"multiple links":"all",entities:endpoints.size,relationships:displayed.length,distinctLinks:urls.size,
+    const evidence={filter:$("linkMinimum").selectedOptions[0].textContent,hosts:new Set(displayed.flatMap(e=>e.hosts)).size,entities:endpoints.size,relationships:displayed.length,distinctLinks:urls.size,
       singleLink:displayed.filter(e=>e.linkCount===1).length};
-    $("networkEvidence").textContent=evidence.entities+" entities · "+evidence.relationships+" relationships · "+evidence.distinctLinks+" distinct source links · "+evidence.singleLink+" relationships with one source link. Different URLs may share an origin.";
+    $("networkEvidence").textContent=evidence.entities+" entities · "+evidence.relationships+" relationships · "+evidence.distinctLinks+" distinct source links · "+evidence.singleLink+" relationships with one source link · "+evidence.hosts+" hosts. Hosts may share ownership or syndicate the same report.";
     $("pathSave").disabled=!displayed.length;
     $("pathSave").onclick=()=>downloadLocal("wwam-relationships.json",JSON.stringify({release:manifest.release_id,start,through,depth:Number($("pathDepth").value),evidence,displayed},null,2));
     saved();
@@ -1813,7 +1825,20 @@ function dossiers(){
       lines.push("Source links",...[...links].map(([url,n])=>"["+n+"] "+url));
       downloadLocal("wwam-"+code+"-chronology.txt",lines.join("\n"));
     };
-    area.append(download,citations);
+    const ris=node("button","Download "+code+" sources (.ris)");
+    const references=new Map();
+    for(const r of records)if(/^https?:\/\//i.test(r.url)&&!references.has(r.url))references.set(r.url,r);
+    ris.disabled=!references.size;
+    ris.onclick=()=>{
+      const clean=value=>String(value||"").replace(/[\r\n\u2028\u2029]+/g," ").trim();
+      const entries=[...references.values()].map(r=>[
+        "TY  - ELEC","TI  - "+clean(r.title||r.source),"UR  - "+clean(r.url),
+        "N1  - WWAM "+code+" · "+clean(manifest.release_id)+" · Record label supplied by WWAM. Verify original metadata. Source credit: "+clean(r.source),
+        "ER  - ",""
+      ].join("\r\n"));
+      downloadLocal("wwam-"+code+".ris",entries.join("\r\n"));
+    };
+    area.append(download,citations,ris);
     for(const [type,count] of [...types].sort((a,b)=>b[1]-a[1])){
       const button=node("button",code+" · "+type+" ("+count+")");
       button.onclick=()=>{
@@ -2045,7 +2070,10 @@ function transitionStudy(){
       const delta=prior===null||current===null?null:Number((current-prior).toFixed(6));
       const evidence=archived.filter(r=>r.codes.includes(code)&&Math.abs(Number(r.date.slice(0,4))-year)<=span)
         .sort((a,b)=>a.date.localeCompare(b.date));
-      return {change,points,delta,evidence};
+      const first=points[0].value,last=points.at(-1).value;
+      const windowDelta=first===null||last===null?null:Number((last-first).toFixed(6));
+      const observed=points.filter(p=>p.value!==null).length;
+      return {change,points,delta,windowDelta,observed,evidence};
     });
     const fmt=v=>v===null?"—":v.toFixed(3);
     status.textContent=(series.length===1?"One distinct case · ":"")+indicators[key][0]+" · "+indicators[key][1]+(data.refresh_failed?" Retained edition.":"");
@@ -2069,6 +2097,9 @@ function transitionStudy(){
       }
     }
     view.append(table);
+    for(const {change,windowDelta,observed,points} of series){
+      view.append(node("p",change.code+" · "+change.year+" · change from −"+span+" to +"+span+": "+fmt(windowDelta)+" · "+observed+"/"+points.length+" years observed"));
+    }
     for(const {change,evidence} of series){
       const box=node("details","");
       box.className="caseSources";
@@ -2390,9 +2421,23 @@ function historical(){
 }
 
 let sample, decisions=[];
+let indexedBatch,repeatCounts;
+function headlineKey(title){
+  return title.normalize("NFKC").toLowerCase().replace(/[\p{Z}\p{P}\s]+/gu," ").trim();
+}
 function showSample(){
   const i=decisions.length, item=sample.items[i];
   $("reviewProgress").textContent=sample.release+" · "+i+" of "+sample.items.length+" reviewed";
+  if(indexedBatch!==sample){
+    indexedBatch=sample;
+    repeatCounts=new Map();
+    for(const entry of sample.items){
+      const key=headlineKey(entry.title);
+      if(key)repeatCounts.set(key,(repeatCounts.get(key)||0)+1);
+    }
+  }
+  const repeats=item&&repeatCounts.get(headlineKey(item.title));
+  $("repeatHint").textContent=repeats>1?repeats+" similar headlines in this batch. Check for syndication before counting corroboration.":"";
   $("reviewHeadline").textContent=item?item.title:"Batch complete · download decisions";
   $("undoLabel").disabled=$("saveLabels").disabled=!i;
   for(const label of ["relevant","unrelated","unclear"]){
