@@ -393,11 +393,12 @@ def fetch_gdelt_files(cfg, now, done=None):
         parsed = 0
         for sl, data in sorted(got, reverse=True):
             try:
-                batch = parse_gkg(data, now, set(seen), limit=cfg.get("gkg_max_per_slice", 1500))
+                candidate_seen = seen.copy()
+                batch = parse_gkg(data, now, candidate_seen, limit=cfg.get("gkg_max_per_slice", 1500))
             except Exception as exc:
                 log("gkg unreadable slice:", sl, exc)
                 continue
-            seen.update(row["url"] for row in batch)
+            seen = candidate_seen
             items.extend(batch)
             done.add(sl)
             parsed += 1

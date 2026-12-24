@@ -534,7 +534,7 @@ $("review").onclick=()=>{
   const errors=[];
   for(const k of ["title","abstract","body","notes"]) if(!$(k).value.trim())errors.push("Complete "+k);
   const reviewText=[$("title").value,$("abstract").value,body,$("notes").value,...refs].join("\n");
-  if(/[^\s@]+@[^\s@]+\.[^\s@]+/u.test(reviewText))errors.push("Remove email addresses from the review copy");
+  if(/@[^\s@]{1,253}\.[^\s@]+/u.test(reviewText))errors.push("Remove email addresses from the review copy");
   if(/[?&](?:access_token|token|signature|api_key|key|auth|x-amz-signature)=/i.test(reviewText))errors.push("Replace private links with public citations");
   const byline=$("author").value.trim().toLowerCase();
   if(byline.length>=4&&reviewText.toLowerCase().includes(byline))errors.push("Check repeated byline in the review copy");
@@ -1425,6 +1425,7 @@ function relationshipPaths(){
         const row=node("li",""), box=node("details","");
         const next=edge.from===name?edge.to:edge.from;
         box.append(node("summary",edge.date+" · "+edge.from+" → "+edge.relation+" → "+edge.to+" · sources "+edge.sources.length));
+        if(new Set(edge.sources.map(s=>s.url).filter(Boolean)).size===1)box.firstChild.append(" · single link");
         for(const r of edge.sources)box.append(evidenceRow(r.title,r.label,r.url,r.source));
         const button=node("button","Start from "+next);
         button.onclick=()=>{root.value=next;resetYears();root.focus();};
@@ -2136,7 +2137,7 @@ function custodyPanel(){
     saved();
   }
   peer.onchange=select.onchange=()=>{
-    $("custodyChanges").checked=false;
+    if(peer.value&&peer.value!==select.value)$("custodyChanges").checked=false;
     draw();
     $("custodyChanges").disabled=!!peer.value;
   };
