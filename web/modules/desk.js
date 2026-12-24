@@ -533,6 +533,11 @@ $("review").onclick=()=>{
   const body=$("body").value;
   const errors=[];
   for(const k of ["title","abstract","body","notes"]) if(!$(k).value.trim())errors.push("Complete "+k);
+  const reviewText=[$("title").value,$("abstract").value,body,$("notes").value,...refs].join("\n");
+  if(/[^\s@]+@[^\s@]+\.[^\s@]+/u.test(reviewText))errors.push("Remove email addresses from the review copy");
+  if(/[?&](?:access_token|token|signature|api_key|key|auth|x-amz-signature)=/i.test(reviewText))errors.push("Replace private links with public citations");
+  const byline=$("author").value.trim().toLowerCase();
+  if(byline.length>=4&&reviewText.toLowerCase().includes(byline))errors.push("Check repeated byline in the review copy");
   const ids=new Set(Array.from(body.matchAll(/\[(\d+)\]/g),m=>Number(m[1])));
   if(!ids.size)errors.push("Add numbered citations");
   if([...ids].some(i=>i<1||i>refs.length))errors.push("Fix out-of-range citations");
@@ -1442,8 +1447,13 @@ function relationshipPaths(){
     }
     visit(start,1,area,chart);
     if(!displayed.length)area.textContent="No linked evidence loaded.";
+    const endpoints=new Set(displayed.flatMap(e=>[e.from,e.to]));
+    const urls=new Set(displayed.flatMap(e=>e.sources.map(s=>s.url)).filter(Boolean));
+    const evidence={entities:endpoints.size,relationships:displayed.length,distinctLinks:urls.size,
+      singleLink:displayed.filter(e=>new Set(e.sources.map(s=>s.url).filter(Boolean)).size===1).length};
+    $("networkEvidence").textContent=evidence.entities+" entities · "+evidence.relationships+" relationships · "+evidence.distinctLinks+" distinct source links · "+evidence.singleLink+" relationships with one source link. Different URLs may share an origin.";
     $("pathSave").disabled=!displayed.length;
-    $("pathSave").onclick=()=>downloadLocal("wwam-relationships.json",JSON.stringify({release:manifest.release_id,start,through,depth:Number($("pathDepth").value),displayed},null,2));
+    $("pathSave").onclick=()=>downloadLocal("wwam-relationships.json",JSON.stringify({release:manifest.release_id,start,through,depth:Number($("pathDepth").value),evidence,displayed},null,2));
     saved();
   }
   function resetYears(){
@@ -2071,35 +2081,50 @@ function custodyPanel(){
   const rows=recordCache.index.map(x=>x.record).filter(r=>r.censusYear&&Number.isInteger(r.detained));
   const years=[...new Set(rows.map(r=>r.censusYear))].sort();
   const codes=[...new Set(rows.map(r=>r.codes[0]))].sort();
-  for(const id of codes)select.add(new Option(id+" · "+(countries[id]?.name||id),id));
+  const peer=$("custodyPeer");
+  const index=new Map();
+  for(const row of rows){
+    const key=row.codes[0]+row.censusYear;
+    if(!index.has(key))index.set(key,[]);
+    index.get(key).push(row);
+  }
+  for(const group of index.values())group.sort((a,b)=>a.reportYear-b.reportYear);
+  for(const id of codes)for(const menu of [select,peer])menu.add(new Option(id+" · "+(countries[id]?.name||id),id));
   function draw(){
+    peer.disabled=!select.value;
+    if(!select.value||peer.value===select.value)peer.value="";
+    const paired=!!peer.value;
     grid.replaceChildren();
     area.replaceChildren();
     const table=node("table",""), head=table.createTHead().insertRow(), body=table.createTBody();
     head.append(node("th","Code"),...years.map(y=>node("th",y)));
     const results=[];
     for(const id of codes){
-      if(select.value&&id!==select.value)continue;
+      if(select.value&&id!==select.value&&id!==peer.value)continue;
       const line=node("tr","");
       const heading=node("th",id);
       heading.scope="row";
       line.append(heading);
       let any=false;
       for(const year of years){
-        const group=rows.filter(r=>r.codes[0]===id&&r.censusYear===year).sort((a,b)=>a.reportYear-b.reportYear);
+        const group=index.get(id+year)||[];
+        const other=id===select.value?peer.value:select.value;
+        const matched=!paired||index.has(other+year);
         const distinct=new Set(group.map(r=>r.detained));
-        if(!group.length||($("custodyChanges").checked&&distinct.size<2)){
+        if(!matched||!group.length||($("custodyChanges").checked&&distinct.size<2)){
           line.append(node("td","—"));
           continue;
         }
         any=true;
-        const cell=node("td",[...distinct].join(" / "));
+        const previous=index.get(id+(year-1))?.at(-1);
+        const change=previous?group.at(-1).detained-previous.detained:null;
+        const cell=node("td",[...distinct].join(" / ")+(paired?" (Δ "+(change===null?"—":change>0?"+"+change:change)+")":""));
         line.append(cell);
         const box=node("details","");
         box.append(node("summary",(countries[id]?.name||id)+" · "+year+" · "+(distinct.size>1?"Different editions":"Source")));
         for(const r of group)box.append(evidenceRow(r.reportYear+" report · "+r.detained,r.label,r.url,r.source));
         area.append(box);
-        results.push({id,year,records:group});
+        results.push({id,year,records:group,...(paired?{change,previous:previous||null}:{})});
       }
       if(any)body.append(line);
     }
@@ -2110,7 +2135,12 @@ function custodyPanel(){
       measure:"Selected CPJ December 1 counts by detaining authority. Missing entries are unknown.",results}));
     saved();
   }
-  select.onchange=$("custodyChanges").onchange=draw;
+  peer.onchange=select.onchange=()=>{
+    $("custodyChanges").checked=false;
+    draw();
+    $("custodyChanges").disabled=!!peer.value;
+  };
+  $("custodyChanges").onchange=draw;
   draw();
 }
 async function loadContext(){

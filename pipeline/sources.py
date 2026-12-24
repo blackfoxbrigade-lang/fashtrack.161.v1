@@ -367,9 +367,17 @@ def fetch_gdelt_files(cfg, now, done=None):
     done = done if done is not None else set()
     items, seen = [], set()
     try:
-        last = http_get(GKG_LAST, timeout=30, retries=2)
-        stamp = next(ln.split()[-1] for ln in last.splitlines() if ln.strip().endswith(".gkg.csv.zip"))
-        t0 = datetime.strptime(re.search(r"(\d{14})", stamp).group(1), "%Y%m%d%H%M%S")
+        try:
+            last = http_get(GKG_LAST, timeout=30, retries=2)
+            stamp = next(ln.split()[-1] for ln in last.splitlines() if ln.strip().endswith(".gkg.csv.zip"))
+            t0 = datetime.strptime(re.search(r"(\d{14})", stamp).group(1), "%Y%m%d%H%M%S")
+            if not now - 5400 <= t0.replace(tzinfo=UTC).timestamp() <= now:
+                raise ValueError("stale or future GKG index")
+        except Exception as exc:
+            # Probe only the usual bounded window, using completed UTC intervals.
+            t0 = datetime.fromtimestamp((now // 900 - 1) * 900, UTC)
+            h["index_fallback"] = True
+            log("GKG index unavailable, using UTC window", exc)
         stamps = [(t0 - timedelta(minutes=cfg.get("gkg_step_minutes", 15) * k)).strftime("%Y%m%d%H%M%S") for k in range(cfg.get("gkg_slices", 6))]
         todo = [s for s in stamps if s not in done]
 
@@ -382,10 +390,19 @@ def fetch_gdelt_files(cfg, now, done=None):
 
         with ThreadPoolExecutor(4) as ex:
             got = [(sl, data) for sl, data in ex.map(get, todo) if data]
+        parsed = 0
         for sl, data in sorted(got, reverse=True):
-            items += parse_gkg(data, now, seen, limit=cfg.get("gkg_max_per_slice", 1500))
+            try:
+                batch = parse_gkg(data, now, set(seen), limit=cfg.get("gkg_max_per_slice", 1500))
+            except Exception as exc:
+                log("gkg unreadable slice:", sl, exc)
+                continue
+            seen.update(row["url"] for row in batch)
+            items.extend(batch)
             done.add(sl)
-        h.update({"ok": bool(got) or not todo, "count": len(items), "slices": len(got), "skipped_already_done": len(stamps) - len(todo)})
+            parsed += 1
+        h.update({"ok": parsed == len(todo), "count": len(items), "slices": parsed,
+                  "failed_slices": len(todo) - parsed, "skipped_already_done": len(stamps) - len(todo)})
     except Exception as e:
         h["error"] = str(e)[:120]
         log("gkg failed:", e)
