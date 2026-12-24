@@ -58,3 +58,9 @@ class AnnualTest(unittest.TestCase):
         for value in (b"-1", b"4", b"0.5", b"nan"):
             with self.assertRaises(ValueError):
                 annual.parse(head + b"A,CAN,2001," + value, 2026, "regime")
+
+    def test_political_liberties(self):
+        raw = b"Entity,Code,Year,Political civil liberties index,Lower bound\nA,CAN,2000,0.61,0.51"
+        self.assertEqual(annual.parse(raw, 2026, "liberties")["countries"]["CAN"], {"2000": .61})
+        with self.assertRaises(ValueError):
+            annual.parse(raw.replace(b"0.61", b"61"), 2026, "liberties")

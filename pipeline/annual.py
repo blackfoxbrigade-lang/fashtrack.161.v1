@@ -13,6 +13,7 @@ from .util import http_get, load_json, log, save_json
 # Keep research-only series out of baseline scoring.
 SLUGS = {
     **BASE_SLUGS,
+    "liberties": "political-civil-liberties-index",
     "registered": "voter-turnout-of-registered-voters",
     "votingage": "voter-turnout-of-voting-age-population",
     "regime": "political-regime",
@@ -33,6 +34,7 @@ FILE = "archive_annual.json"
 
 TURNOUT = {"registered", "votingage"}
 EXTRA = {
+    "liberties": ("liberties", ("political civil liberties", "political liberties", "v2x_clpol")),
     "registered": ("registered", ("turnout", "v2eltrnout")),
     "votingage": ("votingage", ("turnout", "v2elvaptrn")),
     "regime": ("regime", ("regime", "democracy")),

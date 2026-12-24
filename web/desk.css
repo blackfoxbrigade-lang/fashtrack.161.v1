@@ -32,3 +32,8 @@ article{padding:16px 0;border-top:1px solid #325063}article a{display:block;font
 #transitions .pivot{background:#1c4254}
 #transitions .pivot th{color:#efbd79}
 #transitions button{max-width:100%;white-space:normal}
+
+#custodyGrid{overflow-x:auto}
+#custodyGrid th:first-child{width:17%}
+#custodyGrid td,#custodyGrid th{font-size:clamp(12px,3.4vw,16px);padding:8px 2px}
+#custodySources{margin-top:12px}
