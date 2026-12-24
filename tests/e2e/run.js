@@ -482,10 +482,13 @@ async function release(page, mods) {
   await desk.selectOption("#custodyCode","CHN");
   ok(await desk.isDisabled("#custodyDownload"),"no revision matches");
   await desk.uncheck("#custodyChanges");
-  ok(await desk.locator("#custodySources details").count()===6,"six China observations");
+  ok(await desk.locator("#custodySources details").count()===8,"eight China observations");
   await desk.selectOption("#custodyPeer","MMR");
   ok((await desk.innerText("#custodyGrid")).includes("43 (Δ -7)") && (await desk.innerText("#custodyGrid")).includes("42 (Δ +16)"),"paired census changes");
   await desk.selectOption("#custodyPeer","");
+  await desk.selectOption("#custodyCode","USA");
+  ok((await desk.locator("#custodyGrid tbody td").allTextContents()).includes("0"),"explicit zero preserved");
+  await desk.selectOption("#custodyCode","CHN");
   await desk.click("#turnout > summary");
   await desk.waitForSelector("#voteRows .record");
   ok(await desk.locator("#voteRows .record").count()===2 && (await desk.innerText("#voteRows")).includes("Registered 0%"),"turnout retains zero");
@@ -497,6 +500,9 @@ async function release(page, mods) {
   ok(await desk.isDisabled("#voteDownload"),"turnout empty range prevents export");
   await desk.click("#turnout > summary");
   await desk.click("#dossier summary");
+  const [chronFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN cited chronology/}).click()]);
+  const chronText=fs.readFileSync(await chronFile.path(),"utf8");
+  ok(chronText.includes("WWAM release")&&chronText.includes("[1] https://"),"cited chronology export");
   await desk.getByRole("button",{name:/^CAN · Party result/}).click();
   ok(await desk.inputValue("#dossierCountry")==="CAN" && await desk.locator("#recordList .record").count()===8,"country dossier opens exact timeline");
   await desk.selectOption("#dossierCountry","");
@@ -542,6 +548,9 @@ async function release(page, mods) {
   await desk.click("#relationPaths > summary");
   const oldSize=desk.viewportSize();
   await desk.setViewportSize({width:360,height:780});
+  await desk.selectOption("#linkMinimum","2");
+  ok(!(await desk.innerText("#pathRows")).includes("single link"),"filter single-link relationships");
+  await desk.selectOption("#linkMinimum","1");
   await desk.selectOption("#pathRoot","Paul von Hindenburg");
   await desk.selectOption("#pathRoot","Adolf Hitler");
   await desk.press("#linkTime","Home");
