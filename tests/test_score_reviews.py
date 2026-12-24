@@ -16,3 +16,11 @@ class ReviewTest(unittest.TestCase):
         for invalid in (a, {**b, "release": "old"}, {**b, "decisions": b["decisions"] * 2}):
             with self.assertRaises(ValueError):
                 score(sample, a, invalid)
+        third = {"release": "r", "reviewer": "c", "decisions": [{"id": "2", "label": "unrelated"}]}
+        reviewed = score(sample, a, b, third)
+        self.assertEqual(reviewed["adjudicated"], 1)
+        self.assertFalse(reviewed["complete"])
+        self.assertEqual(reviewed["agreement"], result["agreement"])
+        self.assertEqual(reviewed["per_language"]["unknown"]["tn"], 1)
+        with self.assertRaises(ValueError):
+            score(sample, a, b, a)

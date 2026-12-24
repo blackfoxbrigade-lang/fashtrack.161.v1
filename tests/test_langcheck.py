@@ -47,5 +47,9 @@ class LangCheckTest(unittest.TestCase):
         self.assertEqual(langcheck.feed_language([uk] * 10, "ru")["detected"], "uk")
 
 
+    def test_polish(self):
+        self.assertEqual(langcheck.guess("Rząd nie zgadza się na zmiany"), "pl")
+
+
 if __name__ == "__main__":
     unittest.main()

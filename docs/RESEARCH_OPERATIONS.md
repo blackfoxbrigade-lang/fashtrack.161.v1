@@ -25,7 +25,7 @@ Use the author token for submission. Reviewers can list and retrieve encrypted p
 
 ## Off-site research subset
 
-On a separate Linux archive host with Python 3.11+, place the checkout at ~/wwam. Create ~/wwam-archive on persistent storage. The timer downloads public documents, network, party and coup data only. It does not back up drafts, full news history or editorial data.
+On a separate Linux archive host with Python 3.11+, place the checkout at ~/wwam. Create ~/wwam-archive on persistent storage. The timer downloads the public research subset listed below. It does not back up drafts, full news history or editorial data.
 
 ```sh
 mkdir -p ~/.config/systemd/user ~/wwam-archive
@@ -43,3 +43,13 @@ For a recovery drill, copy a dated directory to a fresh location and run the fol
 ```sh
 python3 ~/wwam/scripts/research_snapshot.py "$RESTORED" --verify "$FINGERPRINT"
 ```
+
+## Beta qualification checks
+
+Record the release ID and UTC time for each assessment. The 30-day collection target requires at least 713 of 720 completed hours with runs and no unknown hours. Check the live site and publication health separately.
+
+Use two independent reviewers for the same frozen batch. A third reviewer can label the same blind batch independently. Pass the third decisions file as the fourth file argument to scripts/score_reviews.py. Only disputed or unclear pairs use that decision. Check complete, unpaired and needs_review before interpreting scores. Language counters use the pipeline language tag, with unknown for older rows. Reviewer codes do not establish identity or independence. Report language coverage and sample limitations alongside results.
+
+Expanded snapshots also include legislation, leaders, sources, health, countries, events and the review sample when listed by the manifest. Use --legacy only with --verify for old four-file snapshots. Record a successful restore on independent storage before claiming disaster recovery.
+
+The relationship view displays selected source statements. Multi-step paths do not establish personal culpability, coordinated action or causation. Exported paths contain dated records and source links. Source counts refer to records and do not certify independent reporting.

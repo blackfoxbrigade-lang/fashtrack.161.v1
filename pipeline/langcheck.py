@@ -15,6 +15,7 @@ STOP = {
     "pt": "o a os as de do da dos das e em um uma por para com que no na ao nos nas mais sobre após contra pelo pela",
     "de": "der die das und in den von mit für auf ist im dem nicht ein eine zu bei nach des sich wird gegen über vor",
     "tr": "ve bir bu ile için da de olarak sonra gibi daha çok ne mi en ilk yeni karşı",
+    "pl": "się oraz przez dla który która po przy nad jak jest już ze przeciw podczas jako przed między rząd są nie będzie",
     "it": "il lo la gli le di del della dei e un una per con che non sono nel nella al alla dopo contro",
 }
 STOP = {k: set(v.split()) for k, v in STOP.items()}

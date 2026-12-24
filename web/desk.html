@@ -7,7 +7,7 @@
 <main><p class="eyebrow">World Wide Authoritarianism Monitor / Research</p>
 <h1>Research desk</h1><p class="intro">Compare two countries, follow the reporting and collect sources for your own writing.</p>
 <section aria-label="Collection status"><div id="status" role="status">Checking release…</div><div id="hours"></div>
-<details><summary>What the hourly record measures</summary><p>Each bar represents one complete UTC hour before this release. Filled bars indicate a recorded run, outlined bars a gap, and striped bars unknown history. A run does not prove a successful deployment or complete news coverage.</p><p id="monthRuns"></p><p id="gaps"></p></details></section>
+<details><summary>What the hourly record measures</summary><p>Each bar represents one complete UTC hour before this release. Filled bars indicate a recorded run, outlined bars a gap, and striped bars unknown history. A run does not prove a successful deployment or complete news coverage.</p><p id="betaGate"></p><p id="monthRuns"></p><p id="gaps"></p></details></section>
 <section id="compare"><h2>Compare countries</h2><fieldset id="controls" disabled><legend>Choose countries and a score snapshot</legend><div class="row">
 <label>First country<select id="left"></select></label><label>Second country<select id="right"></select></label><label>Score date · UTC<select id="day"><option value="">Latest release</option></select></label></div></fieldset>
 <p id="stamp" aria-live="polite"></p><div id="matrix"></div><p class="hint">Higher scores indicate greater estimated risk. Reporting volume and data gaps affect comparisons. Missing observations appear as —.</p>
@@ -33,6 +33,11 @@
 <details><summary>How to interpret dates and sources</summary><p>Bill dates may reflect the latest action. Registration dates mark the start of each period. Listed principals may overlap only part of that period. Search the linked DOJ portal by registration number for filings. Registration alone establishes neither a payment amount nor wrongdoing.</p><p>Compare opens a window of five years on either side of the record, replacing the first country if needed. Annual data may end before the event. Timing alone cannot establish causation.</p></details>
 <div class="row"><label>From year<input id="early" type="number"></label><label>Through year<input id="late" type="number"></label></div><button id="exportRecords">Download filtered evidence (.json)</button><details><summary>Regime classification history</summary><p>V-Dem via Our World in Data. Transitions compare adjacent years only. These are changes in annual classifications, not exact dates of political events. Borders and historical entities can change.</p><p id="regimeStatus" role="status">Checking edition…</p><div id="periods"></div></details><details id="sourceEditions"><summary>Source files and edition fingerprints</summary><p>Publisher downloads may change. Compare the file fingerprint before reproducing results. Party history and election buttons clear date filters. A party identifier connects results in this edition only.</p></details><p id="imports" role="status">Checking archive editions…</p>
 <p>Party results use ParlGov’s development edition. Missing results are not zero. Powell &amp; Thyne records may overlap curated events. Unmatched historical countries appear under All countries only. Source links open the research projects.</p>
+<details id="relationPaths"><summary>Explore documented relationships</summary>
+<p>Browse up to two steps across all curated records. Arrows follow the source statement, even when you start at the receiving end. Links can span different years. A shared connection does not establish influence or a further relationship.</p>
+<label>Starting point<select id="pathRoot"></select></label>
+<label>Depth<select id="pathDepth"><option value="1">Direct</option><option value="2" selected>Two steps</option></select></label>
+<div id="pathRows"></div><button id="pathSave">Download displayed links</button></details>
 <details id="officeHistory"><summary>Historical officeholders</summary>
 <p>Selected appointments and elections. Holding office does not establish responsibility for events. Each entry links to its source.</p>
 <div id="roleList"></div></details>
@@ -69,7 +74,7 @@
 <section id="reports"><h2>Recent reporting</h2><p>Latest release only, independent of the score date above. Up to 400 reports per country in the last 30 days. Verify automated classifications with the original publishers.</p>
 <div class="row"><label>Search headlines<input type="search" id="q" placeholder="Search both countries"></label><label>Indicator<select id="topic"><option value="">All indicators</option></select></label></div>
 <label>Report language<select id="reportLang"><option value="">All languages</option></select></label><label><input type="checkbox" id="paired"> Only reports with a cross-language lead in this selection</label><label><input type="checkbox" id="leads"> Screen headlines for possible repression or resistance</label>
-<p>Keyword leads in selected reports require human verification. Screening covers selected terms in English, French, Spanish and Portuguese. No automatic event publication.</p>
+<p>Keyword leads in selected reports require human verification. Screening covers selected terms in English, French, Spanish, Portuguese, German, Ukrainian, Russian, Polish and Italian. No automatic event publication.</p>
 <button id="leadExport" hidden>Export leads for review</button><p id="feednote"></p><p id="count" role="status"></p><div id="articles"></div><button id="more" hidden>Show more</button></section>
 <section id="validation"><h2>Headline review</h2>
 <details><summary>Review a sample without seeing predictions</summary>
