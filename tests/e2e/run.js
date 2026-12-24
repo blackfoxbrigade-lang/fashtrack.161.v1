@@ -482,7 +482,10 @@ async function release(page, mods) {
   await desk.selectOption("#custodyCode","CHN");
   ok(await desk.isDisabled("#custodyDownload"),"no revision matches");
   await desk.uncheck("#custodyChanges");
-  ok(await desk.locator("#custodySources details").count()===4,"four China observations");
+  ok(await desk.locator("#custodySources details").count()===6,"six China observations");
+  await desk.selectOption("#custodyPeer","MMR");
+  ok((await desk.innerText("#custodyGrid")).includes("43 (Δ -7)") && (await desk.innerText("#custodyGrid")).includes("42 (Δ +16)"),"paired census changes");
+  await desk.selectOption("#custodyPeer","");
   await desk.click("#turnout > summary");
   await desk.waitForSelector("#voteRows .record");
   ok(await desk.locator("#voteRows .record").count()===2 && (await desk.innerText("#voteRows")).includes("Registered 0%"),"turnout retains zero");
@@ -545,6 +548,7 @@ async function release(page, mods) {
   ok((await desk.innerText("#linkYear"))==="1919" && !(await desk.innerText("#pathRows")).includes("1933"),"cutoff hides future links");
   await desk.click("#linkLatest");
   ok(await desk.locator("#linkChart").evaluate(el=>el.scrollWidth<=el.clientWidth+1),"mobile graph fits");
+  ok((await desk.innerText("#networkEvidence")).includes("distinct source links"),"network evidence summary");
   await desk.locator("#linkChart button").first().click();
   ok(await desk.locator("#pathRows details[open]").count()>0,"branch opens citation");
   await desk.setViewportSize(oldSize);
@@ -631,6 +635,10 @@ async function release(page, mods) {
   await desk.fill("#body","Revised");
   await desk.setInputFiles("#readFeedback",await responseFile.path());
   await desk.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("different manuscript"));
+  await desk.fill("#body","Research draft");
+  await desk.fill("#body","contact@example.org");
+  await desk.click("#review");
+  ok((await desk.innerText("#checks")).includes("email addresses"),"review privacy warning");
   await desk.fill("#body","Research draft");
   await desk.click("#review");
   ok((await desk.innerText("#checks")).includes("Add numbered citations"),"desk review flags absent citations");

@@ -46,7 +46,7 @@
 <p>Show links documented through a selected year. Earlier links remain visible even if the relationship ended.</p>
 <label>Through <output id="linkYear"></output><input type="range" id="linkTime" min="0" value="0"></label>
 <button id="linkPlay">Play years</button><button id="linkStop">Pause</button><button id="linkLatest">All years</button>
-<div id="linkChart"></div><div id="pathRows"></div><button id="pathSave">Download displayed links</button></details>
+<p id="networkEvidence" role="status"></p><div id="linkChart"></div><div id="pathRows"></div><button id="pathSave">Download displayed links</button></details>
 <details id="officeHistory"><summary>Historical officeholders</summary>
 <p>Selected appointments and elections. Holding office does not establish responsibility for events. Each entry links to its source.</p>
 <div id="roleList"></div></details>
@@ -80,6 +80,8 @@
 <p>Selected counts from the Committee to Protect Journalists’ December 1 prison census. Each figure covers journalists held in connection with their work on that date. The country identifies the detaining authority. A dash means no entry in this selection.</p>
 <p>Two figures in a cell show different published counts for the same census. Open the sources to check editions. Counts may be minimum estimates. Avoid adding across years or treating this selection as a global ranking.</p>
 <label>Detaining authority<select id="custodyCode"><option value="">All available</option></select></label>
+<label>Compare with<select id="custodyPeer"><option value="">No second authority</option></select></label>
+<p>Choose two authorities to compare matched years. Change is measured against the preceding calendar year using the latest listed edition for each date. A dash means no comparable pair.</p>
 <label><input type="checkbox" id="custodyChanges"> Only observations with differing reports</label>
 <p id="custodyStatus" role="status">Checking documents…</p><div id="custodyGrid"></div>
 <button id="custodyDownload" disabled>Download census records</button><div id="custodySources"></div></section>
@@ -137,7 +139,7 @@
 <label>Disclosures and limitations<textarea id="notes" rows="2"></textarea></label>
 <h3 id="saved" aria-live="polite">Sources · 0</h3><ol id="refs"></ol><p id="words"></p>
 <details><summary>Editorial review · local only</summary><p>Private intake is closed. Do not upload drafts to public issue trackers. Review copies omit the byline. Check text and links for identifying details before sharing.</p>
-<button id="review">Check draft for review</button>
+<p>Local checks flag email addresses, private link parameters and repeated bylines. They cannot guarantee anonymity.</p><button id="review">Check draft for review</button>
 <h3>Exchange review notes</h3><p>Open the editable review copy, then download feedback for that manuscript. The recipient can load the feedback against the matching draft. The fingerprint checks the content version only. Files are unencrypted and reviewer identity is unverified.</p>
 <label>Recommendation<select id="decision"><option>Revise</option><option>Ready for editorial review</option><option>Hold</option></select></label>
 <label>Reviewer comments<textarea id="comments" rows="4"></textarea></label>
