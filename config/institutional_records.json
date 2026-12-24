@@ -1381,5 +1381,173 @@
     "recipient": "Labour Party · Central Party",
     "currency": "GBP",
     "donations": 300000
+  },
+  {
+    "id": "archive:DEU:Imprisonment:1933-03-22:108",
+    "jurisdiction": "DEU",
+    "category": "Imprisonment",
+    "date": "1933-03-22",
+    "title": "Dachau concentration camp established",
+    "summary": "The Nazi regime established Dachau to hold political prisoners.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/article/concentration-camps-1933-39"
+  },
+  {
+    "id": "archive:DEU:Institutional-purge:1933-04-07:109",
+    "jurisdiction": "DEU",
+    "category": "Institutional purge",
+    "date": "1933-04-07",
+    "title": "Civil service exclusion law",
+    "summary": "The law targeted Jewish civil servants and political opponents for exclusion, with initial exemptions.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/timeline-event/holocaust/1933-1938/law-for-the-restoration-of-the-professional-civil-service"
+  },
+  {
+    "id": "archive:DEU:Censorship:1933-05:110",
+    "jurisdiction": "DEU",
+    "category": "Censorship",
+    "date": "1933-05",
+    "title": "Public book burnings",
+    "summary": "Pro-Nazi students burned works by Jewish authors, pacifists and others at events across Germany.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/timeline-event/holocaust/1933-1938/book-burning"
+  },
+  {
+    "id": "archive:DEU:Institutional-change:1933-07-14:111",
+    "jurisdiction": "DEU",
+    "category": "Institutional change",
+    "date": "1933-07-14",
+    "title": "Law against the Founding of New Parties",
+    "summary": "The law established the Nazi Party as the only legal political party.",
+    "publisher": "US Holocaust Memorial Museum",
+    "url": "https://encyclopedia.ushmm.org/content/en/article/law-against-the-founding-of-new-parties?series=40",
+    "edge": [
+      "Law against the Founding of New Parties",
+      "recognized as sole legal party",
+      "Nazi Party (NSDAP)"
+    ]
+  },
+  {
+    "id": "archive:CHL:Censorship:1973-09-11:112",
+    "jurisdiction": "CHL",
+    "category": "Censorship",
+    "date": "1973-09-11",
+    "title": "Junta orders suspension of news operations",
+    "summary": "The first military communiqué directed media aligned with Unidad Popular to suspend reporting.",
+    "publisher": "National Library of Chile · Memoria Chilena",
+    "url": "https://www.memoriachilena.gob.cl/602/w3-article-92134.html",
+    "edge": [
+      "Chilean military junta",
+      "ordered suspension of reporting",
+      "Media aligned with Unidad Popular"
+    ]
+  },
+  {
+    "id": "archive:CHL:Institutional-change:1973-09-21:113",
+    "jurisdiction": "CHL",
+    "category": "Institutional change",
+    "date": "1973-09-21",
+    "title": "Decree Law 27 · dissolution of Congress",
+    "summary": "The junta issued the decree dissolving the National Congress. Published on 24 September.",
+    "publisher": "Library of the National Congress of Chile",
+    "url": "https://www.bcn.cl/leychile/Navegar?idNorma=209763",
+    "edge": [
+      "Chilean military junta",
+      "dissolved",
+      "National Congress of Chile"
+    ]
+  },
+  {
+    "id": "archive:CHL:Institutional-change:1973-10-08:114",
+    "jurisdiction": "CHL",
+    "category": "Institutional change",
+    "date": "1973-10-08",
+    "title": "Decree Law 77 · political parties",
+    "summary": "The decree declared specified political parties illegal and dissolved them. Published on 13 October.",
+    "publisher": "Library of the National Congress of Chile",
+    "url": "https://www.bcn.cl/leychile/Navegar/scripts/obtienearchivo?id=recursoslegales%2F10221.3%2F3764%2F2%2FTomo_I_Comision_Ortuzar.pdf#page=19"
+  },
+  {
+    "id": "archive:IND:Emergency:1975-06-25:115",
+    "jurisdiction": "IND",
+    "category": "Emergency",
+    "date": "1975-06-25",
+    "title": "Emergency declared in India",
+    "summary": "Declaration date as documented in a retrospective by The Indian Express.",
+    "publisher": "The Indian Express",
+    "url": "https://indianexpress.com/article/explained/explained-history/explained-the-story-of-the-emergency-9421688/lite/"
+  },
+  {
+    "id": "archive:IND:Censorship:1975-06-27:116",
+    "jurisdiction": "IND",
+    "category": "Censorship",
+    "date": "1975-06-27",
+    "title": "Blank editorial during the Emergency",
+    "summary": "The Indian Express published a blank editorial under press censorship.",
+    "publisher": "The Indian Express",
+    "url": "https://indianexpress.com/article/explained/explained-history/explained-the-story-of-the-emergency-9421688/lite/"
+  },
+  {
+    "id": "archive:IND:Imprisonment:1975:117",
+    "jurisdiction": "IND",
+    "category": "Imprisonment",
+    "date": "1975",
+    "title": "Detentions during the Emergency",
+    "summary": "The Indian Express reports opposition leaders were detained. Year marks the start of the Emergency, not a single arrest date.",
+    "publisher": "The Indian Express",
+    "url": "https://indianexpress.com/article/explained/explained-history/explained-the-story-of-the-emergency-9421688/lite/"
+  },
+  {
+    "id": "archive:ZAF:Imprisonment:1962-08-05:118",
+    "jurisdiction": "ZAF",
+    "category": "Imprisonment",
+    "date": "1962-08-05",
+    "title": "Nelson Mandela arrested",
+    "summary": "Arrest date recorded in the Nelson Mandela Foundation prison chronology.",
+    "publisher": "Nelson Mandela Foundation",
+    "url": "https://www.nelsonmandela.org/prison-timeline",
+    "person": "Nelson Mandela",
+    "profileId": "ZAF-za"
+  },
+  {
+    "id": "archive:ZAF:Imprisonment:1962-11-07:119",
+    "jurisdiction": "ZAF",
+    "category": "Imprisonment",
+    "date": "1962-11-07",
+    "title": "Mandela sentenced to five years",
+    "summary": "Sentence for leaving the country without a passport and incitement.",
+    "publisher": "Nelson Mandela Foundation",
+    "url": "https://www.nelsonmandela.org/prison-timeline",
+    "person": "Nelson Mandela",
+    "profileId": "ZAF-za"
+  },
+  {
+    "id": "archive:ZAF:Imprisonment:1964-06-12:120",
+    "jurisdiction": "ZAF",
+    "category": "Imprisonment",
+    "date": "1964-06-12",
+    "title": "Rivonia Trial life sentences",
+    "summary": "Nelson Mandela and seven co-defendants received life sentences after conviction for sabotage.",
+    "publisher": "Nelson Mandela Foundation",
+    "url": "https://www.nelsonmandela.org/prison-timeline",
+    "person": "Nelson Mandela",
+    "profileId": "ZAF-za"
+  },
+  {
+    "id": "archive:ZAF:Release:1990-02-11:121",
+    "jurisdiction": "ZAF",
+    "category": "Release",
+    "date": "1990-02-11",
+    "title": "Nelson Mandela released",
+    "summary": "Released from Victor Verster Prison.",
+    "publisher": "Nelson Mandela Foundation",
+    "url": "https://www.nelsonmandela.org/prison-timeline",
+    "edge": [
+      "Nelson Mandela",
+      "released from",
+      "Victor Verster Prison"
+    ],
+    "person": "Nelson Mandela",
+    "profileId": "ZAF-za"
   }
 ]
