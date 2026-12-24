@@ -53,3 +53,16 @@ class LangCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def probe_polish_feed():
+    import time
+    from pipeline import sources
+    from pipeline.util import http_get
+    items = sources.parse_feed(http_get("https://www.rmf24.pl/feed", timeout=25, retries=1))
+    recent = [x for x in items if x["ts"] and 0 <= time.time() - x["ts"] < 86400]
+    print("FEED RMF24", len(items), len(recent), flush=True)
+    assert recent
+
+
+probe_polish_feed()
