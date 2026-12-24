@@ -1173,6 +1173,7 @@ function buildRecords(){
     const links=d.donor?{donor:d.donor,recipient:d.recipient,currency:d.currency,donations:d.donations}:
       d.successor?{relation:d.relation,origins:d.origins,successor:d.successor}:d.party?{party:d.party,election:d.election,seats:d.seats}:d.currency?
       {currency:d.currency,donations:d.donations,publicFunds:d.funds}:{};
+    if(d.censusYear)Object.assign(links,{censusYear:d.censusYear,reportYear:d.reportYear,detained:d.detained});
     if(d.edge)links.edge=d.edge;
     if(d.eventKey)links.eventKey=d.eventKey;
     if(d.person)Object.assign(links,{person:d.person,profileId:d.profileId});
@@ -1996,7 +1997,7 @@ function transitionStudy(){
     }
     if(request!==revision)return;
     const focus=$("shiftFocus").value;
-    const filters={rights:["Imprisonment","Release","Repression"],press:["Censorship"],law:["Emergency","Constitution","Institutional change","Institutional purge","Law"]};
+    const filters={rights:["Imprisonment","Release","Repression","Press detention"],press:["Censorship","Press detention"],law:["Emergency","Constitution","Institutional change","Institutional purge","Law"]};
     const archived=library?(recordCache?.index||[]).map(x=>x.record).filter(r=>r.archiveId&&(!focus||filters[focus].includes(r.type))):[];
     const series=(cases[0]===cases[1]?cases.slice(0,1):cases).map(change=>{
       const {year,code}=change;
@@ -2065,11 +2066,58 @@ async function loadRegimes(){
     transitionStudy();
   }catch{$("shiftCount").textContent=$("regimeStatus").textContent="Classification archive unavailable in this release.";}
 }
+function custodyPanel(){
+  const select=$("custodyCode"),grid=$("custodyGrid"),area=$("custodySources"),save=$("custodyDownload");
+  const rows=recordCache.index.map(x=>x.record).filter(r=>r.censusYear&&Number.isInteger(r.detained));
+  const years=[...new Set(rows.map(r=>r.censusYear))].sort();
+  const codes=[...new Set(rows.map(r=>r.codes[0]))].sort();
+  for(const id of codes)select.add(new Option(id+" · "+(countries[id]?.name||id),id));
+  function draw(){
+    grid.replaceChildren();
+    area.replaceChildren();
+    const table=node("table",""), head=table.createTHead().insertRow(), body=table.createTBody();
+    head.append(node("th","Code"),...years.map(y=>node("th",y)));
+    const results=[];
+    for(const id of codes){
+      if(select.value&&id!==select.value)continue;
+      const line=node("tr","");
+      const heading=node("th",id);
+      heading.scope="row";
+      line.append(heading);
+      let any=false;
+      for(const year of years){
+        const group=rows.filter(r=>r.codes[0]===id&&r.censusYear===year).sort((a,b)=>a.reportYear-b.reportYear);
+        const distinct=new Set(group.map(r=>r.detained));
+        if(!group.length||($("custodyChanges").checked&&distinct.size<2)){
+          line.append(node("td","—"));
+          continue;
+        }
+        any=true;
+        const cell=node("td",[...distinct].join(" / "));
+        line.append(cell);
+        const box=node("details","");
+        box.append(node("summary",(countries[id]?.name||id)+" · "+year+" · "+(distinct.size>1?"Different editions":"Source")));
+        for(const r of group)box.append(evidenceRow(r.reportYear+" report · "+r.detained,r.label,r.url,r.source));
+        area.append(box);
+        results.push({id,year,records:group});
+      }
+      if(any)body.append(line);
+    }
+    if(results.length)grid.append(table);
+    $("custodyStatus").textContent=results.length+" country-year observations · "+results.reduce((n,x)=>n+x.records.length,0)+" source records";
+    save.disabled=!results.length;
+    save.onclick=()=>downloadLocal("wwam-press-census.json",JSON.stringify({release:manifest.release_id,documentHash:manifest.datasets["data/documents.json"]?.sha256,
+      measure:"Selected CPJ December 1 counts by detaining authority. Missing entries are unknown.",results}));
+    saved();
+  }
+  select.onchange=$("custodyChanges").onchange=draw;
+  draw();
+}
 async function loadContext(){
   loadRegimes();
   loadImports();
   timeline();
-  documentLoad=read("documents").then(data=>{library=data;timeline();}).catch(()=>{library=null;timeline();});
+  documentLoad=read("documents").then(data=>{library=data;timeline();custodyPanel();}).catch(()=>{library=null;timeline();$("custodyStatus").textContent="Document archive unavailable.";});
   [network,legislation]=await Promise.all(["network","legislation"].map(name=>read(name).catch(()=>null)));
   context();
   timeline();
@@ -2137,6 +2185,7 @@ const indicators={
   expression:["Freedom of expression","Freedom to discuss politics and access alternative information."],
   liberal:["Liberal democracy","Electoral democracy combined with rights and checks on power."],
   integrity:["Physical integrity","Protection from political killings and torture."],
+  liberties:["Political civil liberties","V-Dem estimates of freedom of expression and association. This overlaps with the separate expression and association measures."],
   institutions:["Liberal institutions","Rights, rule of law and constraints on executive power."]
 };
 const editions=new Map();

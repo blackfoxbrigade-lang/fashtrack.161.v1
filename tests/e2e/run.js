@@ -452,7 +452,7 @@ async function release(page, mods) {
   await desk.click("#cross summary");
   await desk.click("#compareAll");
   await desk.waitForSelector("#crossResults button");
-  ok(await desk.locator("#crossResults tbody tr").count()===14 && (await desk.innerText("#crossResults")).includes("missing years · 1"),"desk: all indicators show missing years");
+  ok(await desk.locator("#crossResults tbody tr").count()===15 && (await desk.innerText("#crossResults")).includes("missing years · 1"),"desk: all indicators show missing years");
   const [annualFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#exportAnnual")]);
   const csvRows=fs.readFileSync(await annualFile.path(),"utf8").split("\r\n");
   ok(csvRows.length===4 && csvRows[1].startsWith("2000,0,") && csvRows[2].startsWith("2001,,"),"desk: annual CSV preserves zeros and missing observations");
@@ -476,6 +476,13 @@ async function release(page, mods) {
   await desk.click("#branches summary");
   await desk.getByRole("button",{name:"Explore Germany"}).click();
   ok(await desk.inputValue("#hub")==="DEU","network: navigate through a registered firm");
+  await desk.waitForSelector("#custodyGrid td");
+  await desk.check("#custodyChanges");
+  ok(await desk.locator("#custodyGrid tbody tr").count()===1 && (await desk.innerText("#custodyGrid")).includes("29 / 30"),"CPJ revisions retained");
+  await desk.selectOption("#custodyCode","CHN");
+  ok(await desk.isDisabled("#custodyDownload"),"no revision matches");
+  await desk.uncheck("#custodyChanges");
+  ok(await desk.locator("#custodySources details").count()===4,"four China observations");
   await desk.click("#turnout > summary");
   await desk.waitForSelector("#voteRows .record");
   ok(await desk.locator("#voteRows .record").count()===2 && (await desk.innerText("#voteRows")).includes("Registered 0%"),"turnout retains zero");
