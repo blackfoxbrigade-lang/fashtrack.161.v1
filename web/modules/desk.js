@@ -1515,6 +1515,78 @@ function offices(){
   saved();
 }
 $("officeHistory").ontoggle=offices;
+let turnoutRun=0;
+async function turnoutHistory(){
+  const run=++turnoutRun;
+  if(!$("turnout").open||!countries)return;
+  const ids=[...new Set([$("left").value,$("right").value])];
+  const area=$("voteRows"),status=$("voteStatus"),sources=$("voteSources"),save=$("voteDownload");
+  area.replaceChildren();
+  sources.replaceChildren();
+  save.disabled=true;
+  const from=Number($("voteFrom").value||1), to=Number($("voteTo").value||9999);
+  if(from>to||!$("voteFrom").validity.valid||!$("voteTo").validity.valid){
+    status.textContent="Enter a valid year range.";
+    return;
+  }
+  status.textContent="Checking turnout editions…";
+  const keys=["registered","votingage","regime"];
+  const results=await Promise.allSettled(keys.map(key=>manifest.datasets["data/archive_"+key+".json"]?editionFor(key):null));
+  if(run!==turnoutRun)return;
+  const data=results.map(r=>r.status==="fulfilled"?r.value:null);
+  const provenance=[];
+  const missing=[];
+  const labels=["Registered voters","Voting-age population","Regime"];
+  data.forEach((edition,i)=>{
+    if(!edition){missing.push(labels[i]);return;}
+    const {url,column,sha256,source,fetched,refresh_failed}=edition;
+    provenance.push({key:keys[i],url,column,sha256,source,fetched,refresh_failed});
+    const detail=[source,column,sha256,refresh_failed?"Refresh failed · retained edition":""].filter(Boolean).join(" · ");
+    sources.append(evidenceRow(labels[i],detail,url,source));
+  });
+  saved();
+  const years=new Set();
+  for(const id of ids)for(const edition of data.slice(0,2)){
+    for(const year of Object.keys(edition?.countries?.[id]||{}))if(year>=from&&year<=to)years.add(year);
+  }
+  const rows=[],both=$("voteBoth").checked;
+  for(const year of [...years].sort((a,b)=>b-a)){
+    const observations=ids.map(code=>{
+      const [registered,votingage,regime]=data.map(d=>d?.countries?.[code]?.[year]??null);
+      return {code,registered,votingage,regime:regimeNames[regime]??null};
+    });
+    if(both&&(ids.length!==2||observations.some(x=>x.registered===null&&x.votingage===null)))continue;
+    rows.push({year,observations});
+  }
+  status.textContent=rows.length+" election years · "+ids.join(" / ")+(missing.length?" · Unavailable · "+missing.join(", "):"")+
+    (both&&ids.length!==2?" · Select two different countries":"");
+  save.disabled=!rows.length;
+  save.onclick=()=>downloadLocal("wwam-turnout.json",JSON.stringify({release:manifest.release_id,ids,from,to,both,units:"percent",provenance,missing,rows}));
+  const pct=x=>x===null?"—":Number(x.toFixed(2))+"%"+(x>100?" · check source":"");
+  let offset=0;
+  const more=node("button","Next 15 years");
+  more.onclick=()=>{
+    more.remove();
+    for(const {year,observations} of rows.slice(offset,offset+15)){
+      const card=node("div","");
+      card.className="record";
+      card.append(node("strong",year));
+      for(const item of observations){
+        const line=[item.code,"Registered "+pct(item.registered),"Voting age "+pct(item.votingage),item.regime||"Regime —"].join(" · ");
+        const p=node("p",line);
+        p.append(cite([year,line,manifest.release_id,...provenance.map(x=>x.url+" "+x.sha256)].join(" · ")));
+        card.append(p);
+      }
+      area.append(card);
+    }
+    offset+=15;
+    if(offset<rows.length)area.append(more);
+    saved();
+  };
+  more.onclick();
+}
+$("turnout").ontoggle=$("voteFrom").oninput=$("voteTo").oninput=$("voteBoth").onchange=turnoutHistory;
+$("controls").addEventListener("change",turnoutHistory);
 function contests(){
   if(!$("contests").open||!recordCache)return;
   const byCountry=new Map(), country=$("contestCountry"), pick=$("contestPick"), area=$("contestBody");
@@ -1846,7 +1918,7 @@ function registrationGraph(){
 }
 async function loadRegimes(){
   try{
-    regimes=await read("archive_regime");
+    regimes=await editionFor("regime");
     recordCache=null;
     $("regimeStatus").textContent=Object.keys(regimes.countries).length+" country codes · retrieved "+iso(regimes.fetched).slice(0,10)+(regimes.refresh_failed?" · retained edition":"");
     showPeriods();

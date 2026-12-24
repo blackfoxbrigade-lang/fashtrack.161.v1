@@ -11,7 +11,8 @@ SCHEMA_VERSION = "2.0"
 VERSION_KEYS = ["methodology_version", "methodology_fingerprint", "classifier_version", "source_config_version",
                 "geography_version", "structural_baseline_version", "language_eligibility_version"]
 REQUIRED = ["countries.json", "events.json", "places.json", "meta.json"]
-OPTIONAL = ["archive_parties.json", "archive_coups.json",
+OPTIONAL = ["archive_registered.json", "archive_votingage.json",
+            "archive_parties.json", "archive_coups.json",
             "archive_regime.json",
             "archive_judicial.json", "archive_legislative.json", "archive_rulelaw.json", "archive_civic.json",
             "archive_annual.json", "archive_expression.json", "archive_liberal.json", "archive_integrity.json",

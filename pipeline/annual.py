@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import io
+import math
 import os
 from datetime import UTC, datetime
 
@@ -12,6 +13,8 @@ from .util import http_get, load_json, log, save_json
 # Keep research-only series out of baseline scoring.
 SLUGS = {
     **BASE_SLUGS,
+    "registered": "voter-turnout-of-registered-voters",
+    "votingage": "voter-turnout-of-voting-age-population",
     "regime": "political-regime",
     "judicial": "judicial-constraints-on-the-executive-index",
     "legislative": "legislative-constraints-on-the-executive-index",
@@ -28,7 +31,10 @@ URL = OWID.format(SLUG)
 FILE = "archive_annual.json"
 
 
+TURNOUT = {"registered", "votingage"}
 EXTRA = {
+    "registered": ("registered", ("turnout", "v2eltrnout")),
+    "votingage": ("votingage", ("turnout", "v2elvaptrn")),
     "regime": ("regime", ("regime", "democracy")),
     "judicial": ("judicial", ("judicial checks", "judicial constraints")),
     "legislative": ("legislative", ("legislative checks", "legislative constraints")),
@@ -73,7 +79,11 @@ def parse(raw, year, key=None):
             v = int(v)
         else:
             v = float(raw_value)
-        if (key != "regime" and not 0 <= v <= 1) or not 1 <= y <= year:
+        if key in TURNOUT:
+            # Keep reported percentages over 100 visible for review.
+            if not math.isfinite(v) or v < 0:
+                raise ValueError("invalid turnout")
+        if (key not in TURNOUT and key != "regime" and not 0 <= v <= 1) or not 1 <= y <= year:
             raise ValueError("invalid year or index")
         series = countries.setdefault(code, {})
         if str(y) in series and series[str(y)] != v:
@@ -109,7 +119,11 @@ def publish(state, out, now, generated, live, key=None):
             rows = data["countries"]
             if key == "regime" and {v for series in rows.values() for v in series.values()} != set(range(4)):
                 raise ValueError("incomplete regime classification")
-            if len(rows) < 150 or max(map(len, rows.values())) < 75:
+            if key in TURNOUT:
+                values = [v for series in rows.values() for v in series.values()]
+                if len(values) < 1000 or sum(1 < v <= 100 for v in values) < len(values) * .8:
+                    raise ValueError("unexpected turnout units or coverage")
+            if len(rows) < 150 or max(map(len, rows.values())) < (20 if key in TURNOUT else 75):
                 raise ValueError("insufficient historical coverage")
             if any(set(values) - rows.get(code, {}).keys() for code, values in old.get("countries", {}).items()):
                 raise ValueError("source revision removes historical years; review required")

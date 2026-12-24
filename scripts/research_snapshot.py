@@ -14,7 +14,8 @@ ROOT = "https://blackfoxbrigade-lang.github.io/fashtrack.161.v1/data/"
 FILES = ("documents.json", "network.json", "archive_coups.json", "archive_parties.json")
 
 
-EXTRA = ("legislation.json", "leaders.json", "sources.json", "health.json", "countries.json", "events.json", "review_sample.json")
+EXTRA = ("archive_registered.json", "archive_votingage.json", "archive_regime.json",
+         "legislation.json", "leaders.json", "sources.json", "health.json", "countries.json", "events.json", "review_sample.json")
 
 
 def selection(release):

@@ -13,6 +13,15 @@ class AnnualTest(unittest.TestCase):
         blob = HEADER + b"A,CAN,2000,,0\nA,CAN,2002,,1\nWorld,OWID_WRL,2002,,0.3\n"
         self.assertEqual(annual.parse(blob, 2026)["countries"], {"CAN": {"2000": 0, "2002": 1}})
 
+    def test_turnout_units(self):
+        header = b"Entity,Code,Year,Voter turnout of registered voters\n"
+        for key in annual.TURNOUT:
+            data = annual.parse(header + b"A,CAN,2000,0\nA,CAN,2002,101.5", 2026, key)
+            self.assertEqual(data["countries"]["CAN"], {"2000": 0, "2002": 101.5})
+            for invalid in (b"-1", b"nan", b"inf"):
+                with self.assertRaises(ValueError):
+                    annual.parse(header + b"A,CAN,2000," + invalid, 2026, key)
+
     def test_invalid(self):
         for blob in (b"broken", HEADER + b"A,CAN,2023,,nan", HEADER + b"A,CAN,2022,,0\nA,CAN,2022,,1"):
             with self.assertRaises(ValueError):
