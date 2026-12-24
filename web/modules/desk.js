@@ -1316,7 +1316,7 @@ $("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
 $("stop").onclick=pauseGraph;
 document.addEventListener("visibilitychange",pauseGraph);
 function relationshipPaths(){
-  if(!$("paths").open||!recordCache)return;
+  if(!$("relationPaths").open||!recordCache)return;
   const adjacency=new Map(), edges=new Map(), root=$("pathRoot");
   function link(from,relation,to,r){
     const id=JSON.stringify([from,relation,to,r.eventKey||r.archiveId]);
@@ -1374,7 +1374,7 @@ function relationshipPaths(){
   root.onchange=$("pathDepth").onchange=draw;
   draw();
 }
-$("paths").ontoggle=relationshipPaths;
+$("relationPaths").ontoggle=relationshipPaths;
 function offices(){
   if(!$("officeHistory").open||!recordCache)return;
   const area=$("roleList"), profiles=new Map();
@@ -1394,7 +1394,7 @@ function offices(){
     if(events.some(e=>e.edge)){
       const follow=node("button","Explore connections");
       follow.onclick=()=>{
-        $("paths").open=true;
+        $("relationPaths").open=true;
         relationshipPaths();
         $("pathRoot").value=first.person;
         $("pathRoot").onchange();

@@ -481,14 +481,14 @@ async function release(page, mods) {
   await desk.click("#undoLabel");
   ok(await desk.innerText("#reviewHeadline")==="Example headline","review undo");
   await desk.click("#validation summary");
-  await desk.click("#paths > summary");
+  await desk.click("#relationPaths > summary");
   await desk.selectOption("#pathRoot","British Broadcasting Corporation");
   ok((await desk.innerText("#pathRows")).includes("BBC Studios Limited"),"control traverses two steps");
   await desk.selectOption("#pathDepth","1");
   ok(!(await desk.innerText("#pathRows")).includes("BBC Studios Limited"),"direct links only");
   await desk.selectOption("#pathRoot","Paul von Hindenburg");
   ok((await desk.innerText("#pathRows")).includes("sources 2"),"same decree has two sources");
-  await desk.click("#paths > summary");
+  await desk.click("#relationPaths > summary");
   await desk.click("#officeHistory > summary");
   await desk.locator("#roleList summary").first().click();
   ok(await desk.locator("#roleList .record a[href]").count()===9,"role histories link to sources");

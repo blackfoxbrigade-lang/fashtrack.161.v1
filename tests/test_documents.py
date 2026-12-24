@@ -60,7 +60,10 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(len(data), len({r["id"] for r in data}))
         self.assertTrue(all(r["url"].startswith("https://") for r in data))
         seen = []
-        pub, _ = D.build([], [], [], {}, T0, check=lambda url: seen.append(url) or 200, records=data)
+        D.build([], [], [], {}, T0, check=lambda url: seen.append(url) or 200, records=data)
+        self.assertEqual(len(seen), min(40, len({r["url"] for r in data})))
+        seen.clear()
+        pub, _ = D.build([], [], [], {}, T0, check=lambda url: seen.append(url) or 200, records=data, max_checks=len(data))
         self.assertEqual(len(seen), len({r["url"] for r in data}))
         self.assertEqual(len(data), pub["count"])
         self.assertTrue(all(d["availability"] == "available" for d in pub["documents"]))
