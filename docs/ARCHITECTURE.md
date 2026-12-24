@@ -8,7 +8,7 @@ pipeline every hour, state lives on a single-commit `data` branch, and GitHub Pa
 ```mermaid
 flowchart LR
   subgraph Sources["Sources (all fetched concurrently)"]
-    RSS["224 RSS feeds<br/>national, international and local<br/>(local ones with default geography)<br/>in ten languages"]
+    RSS["225 RSS feeds<br/>national, international and local<br/>(local ones with default geography)<br/>in ten languages"]
     GKG["GDELT GKG 15-min files<br/>titles, themes, article location"]
     BSKY["Bluesky Jetstream<br/>aggregate counts only"]
     ACLED["ACLED (optional)<br/>scores only, never republished"]
