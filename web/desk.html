@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Research desk · WWAM</title><link rel="stylesheet" href="desk.css"><script defer src="modules/desk.js"></script></head>
-<body><header><nav><a href="./#/map">← WWAM</a><a href="#compare">Compare</a><a href="#links">Connections</a><a href="#timeline">Timeline</a><a href="#annual">History</a><a href="#evidence">Institutions</a><a href="#reports">Reports</a><a href="#write">Write</a><a href="./#/method">Method</a><select id="uilang" class="uilang" aria-label="Interface language" data-noi18n><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="zh">中文</option></select></nav></header>
+<body><header><nav><a href="./#/map">← WWAM</a><a href="#compare">Compare</a><a href="#links">Connections</a><a href="#timeline">Timeline</a><a href="#transitions">Transitions</a><a href="#annual">History</a><a href="#evidence">Institutions</a><a href="#reports">Reports</a><a href="#write">Write</a><a href="./#/method">Method</a><select id="uilang" class="uilang" aria-label="Interface language" data-noi18n><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="zh">中文</option></select></nav></header>
 <main><p class="eyebrow">World Wide Authoritarianism Monitor / Research</p>
 <h1>Research desk</h1><p class="intro">Compare two countries, follow the reporting and collect sources for your own writing.</p>
 <section aria-label="Collection status"><div id="status" role="status">Checking release…</div><div id="hours"></div>
@@ -76,6 +76,23 @@
 <button id="play">Play</button> <button id="stop">Pause</button>
 <div id="visual"></div><div id="linked"></div></details>
 <div id="recordList">Checking sources…</div></section>
+<section id="transitions"><p class="eyebrow">Comparative history / V-Dem</p><h2>Regime transitions</h2>
+<p>Compare two changes in annual classifications. Year 0 is the first year in the new category. Only consecutive observed years qualify. A change in category does not identify its cause or an exact event date.</p>
+<div class="row">
+<label>Direction<select id="shiftDirection"><option value="">All changes</option><option value="down">Toward autocracy</option><option value="up">Toward democracy</option><option value="loss">Democracy to autocracy</option><option value="gain">Autocracy to democracy</option></select></label>
+<label>Earliest transition<input id="shiftFrom" type="number" min="1" max="9999"></label>
+<label>Latest transition<input id="shiftTo" type="number" min="1" max="9999"></label></div>
+<p id="shiftCount" role="status">Checking the regime archive…</p>
+<div class="row">
+<label>Case A · country<select id="shiftA"></select></label><label>Case A · transition<select id="shiftYearA"></select></label></div>
+<div class="row">
+<label>Case B · country<select id="shiftB"></select></label><label>Case B · transition<select id="shiftYearB"></select></label></div>
+<div class="row"><label>Annual measure<select id="shiftMetric"></select></label>
+<label>Years on each side<select id="shiftSpan"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label></div>
+<button id="studyShifts" disabled>Compare transitions</button>
+<button id="shiftExport" disabled>Download comparison</button>
+<button id="shiftIndex" disabled>Download filtered transitions</button>
+<p id="shiftStatus" role="status"></p><div id="shiftView"></div></section>
 <section id="annual"><p class="eyebrow">Imported history / annual</p><h2>Historical indicators</h2><label>Annual series<select id="indicator"></select></label><p id="definition"></p>
 <p>All indices run from 0 to 1. Higher values indicate stronger protections or democratic institutions. These are external annual observations, separate from WWAM risk scores. Country codes may span changes in territory or government. A dash means no observation.</p>
 <p id="annualSource" role="status">Checking availability…</p>

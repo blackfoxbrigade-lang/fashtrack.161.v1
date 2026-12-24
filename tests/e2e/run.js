@@ -398,7 +398,7 @@ async function release(page, mods) {
     Object.fromEntries(Object.keys(deskCountries.countries).map(k=>[k,{"2000":0,"2002":1}]))});
   const turnoutFixture=JSON.stringify({source:"Test",sha256:"abc",url:"https://example.org/turnout",countries:{CAN:{2000:0,2002:101},DEU:{2002:75}}});
   await desk.route("**/data/archive_registered.json",r=>r.fulfill({body:turnoutFixture}));
-  const regimesFixture=JSON.stringify({fetched:1700000000,countries:{CAN:{2000:0,2001:1,2003:3}}});
+  const regimesFixture=JSON.stringify({fetched:1700000000,countries:{CAN:{2000:0,2001:1,2003:3},DEU:{2001:3,2002:1}}});
   await desk.route("**/data/archive_regime.json",r=>r.fulfill({body:regimesFixture}));
   const reviewFixture=JSON.stringify({items:[{id:"test",title:"Example headline",verdict:"courts"}]});
   await desk.route("**/data/review_sample.json",r=>r.fulfill({body:reviewFixture}));
@@ -423,6 +423,18 @@ async function release(page, mods) {
   ok(await desk.locator(".annual tbody tr").count()===3 && await desk.locator(".annual tbody tr").nth(1).locator("td").first().textContent()==="—","desk: missing annual observation stays blank");
   ok((await desk.innerText("#coverage")).includes("2 of 3") && await desk.locator(".trend path").first().getAttribute("d").then(d=>!d.includes("L")),"desk: no interpolation across gaps");
   ok((await desk.textContent("#turns")).includes("0 comparable intervals"),"desk: never rank changes across a missing year");
+  await desk.waitForSelector("#shiftA option",{state:"attached"});
+  ok((await desk.innerText("#shiftCount")).startsWith("2 transitions"),"transitions skip missing years");
+  await desk.selectOption("#shiftMetric","annual");
+  await desk.selectOption("#shiftSpan","1");
+  await desk.click("#studyShifts");
+  await desk.waitForSelector("#shiftView .pivot");
+  ok(await desk.locator("#shiftView tbody tr").count()===3 && (await desk.innerText("#shiftView")).includes("0.000"),"relative window preserves zero");
+  ok((await desk.innerText("#shiftView")).includes("−1 to 0: —"),"no change computed with missing endpoint");
+  await desk.selectOption("#shiftDirection","loss");
+  ok(await desk.isDisabled("#shiftExport") && await desk.inputValue("#shiftA")==="DEU","direction clears stale results");
+  await desk.fill("#shiftFrom","2003");
+  ok(await desk.isDisabled("#studyShifts"),"no matching cases");
   await desk.selectOption("#indicator","expression");
   await desk.waitForSelector("#exportAnnual");
   ok((await desk.innerText("#definition")).includes("discuss politics"),"desk: switch historical series");

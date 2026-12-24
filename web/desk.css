@@ -25,3 +25,10 @@ article{padding:16px 0;border-top:1px solid #325063}article a{display:block;font
 #pathRows ul{padding-inline-start:16px}
 #relationPaths select,#sequence select,#sequence input[type=number]{min-width:0;max-width:100%}
 #relationPaths button,#sequence button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+#transitions select{min-width:0;max-width:100%}
+#transitions th:first-child{width:22%}
+#transitions td,#transitions th{font-size:14px;padding:8px 3px}
+#transitions .pivot{background:#1c4254}
+#transitions .pivot th{color:#efbd79}
+#transitions button{max-width:100%;white-space:normal}
