@@ -454,7 +454,8 @@ async function release(page, mods) {
   ok((await desk.innerText("#groups")).includes("1 list both countries"),"desk: shared institution records");
   await desk.waitForSelector("#periods p",{state:"attached"});
   await desk.selectOption("#recordKind","Transition");
-  ok(await desk.locator("#recordList .record").count()===1 && (await desk.innerText("#recordList")).includes("Closed autocracy"),"desk: no transition across missing years");
+  const transitionList=await desk.innerText("#recordList");
+  ok(await desk.locator("#recordList .record").count()===2 && transitionList.includes("Closed autocracy → Electoral autocracy") && transitionList.includes("Liberal democracy → Electoral autocracy") && !transitionList.includes("Electoral autocracy → Liberal democracy"),"desk: no transition across missing years");
   await desk.selectOption("#hub","CAN");
   await desk.fill("#firmYear","2019");
   await desk.press("#firmYear","Tab");
