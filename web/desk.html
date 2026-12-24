@@ -50,6 +50,13 @@
 <details id="officeHistory"><summary>Historical officeholders</summary>
 <p>Selected appointments and elections. Holding office does not establish responsibility for events. Each entry links to its source.</p>
 <div id="roleList"></div></details>
+<details id="turnout"><summary>National election turnout and regime history</summary>
+<p>Compare the two countries selected above. V-Dem via Our World in Data reports election-year observations. The percentages use different denominators. A dash means no observation for that country and year. A value above 100% needs source review. Turnout alone cannot establish whether an election was free.</p>
+<div class="row"><label>From year<input type="number" min="1" max="9999" id="voteFrom"></label><label>Through year<input type="number" min="1" max="9999" id="voteTo"></label></div>
+<label><input type="checkbox" id="voteBoth"> Only years with turnout data for both countries</label>
+<p role="status" id="voteStatus"></p><div id="voteSources"></div>
+<button id="voteDownload" disabled>Download turnout comparison</button>
+<div id="voteRows"></div></details>
 <details id="contests"><summary>Election results by country</summary>
 <p>Choose a country to compare election results. Party identifiers link records within a country. WWAM matches newer returns to historical identities. Changes in chambers, coalitions and electoral rules can affect comparisons.</p>
 <label>Election country<select id="contestCountry"></select></label>
