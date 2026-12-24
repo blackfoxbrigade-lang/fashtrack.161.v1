@@ -1315,7 +1315,64 @@ function prepareGraph(){
 $("playback").ontoggle=()=>{pauseGraph();if($("playback").open)prepareGraph();};
 $("stop").onclick=pauseGraph;
 document.addEventListener("visibilitychange",pauseGraph);
+function sequenceSearch(){
+  if(!$("sequence").open||!recordCache)return;
+  const area=$("seqResults"), output=$("seqCount"), save=$("seqExport");
+  area.replaceChildren();
+  save.disabled=true;
+  const days=$("seqDays").valueAsNumber;
+  const first=$("seqFirst").value, second=$("seqSecond").value,same=$("seqSame").checked;
+  if(!Number.isInteger(days)||days<0||days>3650){
+    output.textContent="Choose a whole number from 0 to 3650.";
+    return;
+  }
+  if(!library){output.textContent="Institutional records unavailable or loading.";return;}
+  const grouped=new Map();
+  let skipped=0;
+  for(const {record:r} of recordCache.index){
+    if(!r.archiveId||![first,second].includes(r.type))continue;
+    if(!/^\d{4}-\d\d-\d\d$/.test(r.date)||!Number.isFinite(Date.parse(r.date))){skipped++;continue;}
+    for(const code of r.codes){
+      if(!grouped.has(code))grouped.set(code,new Map());
+      const map=grouped.get(code), id=r.eventKey||r.archiveId;
+      if(!map.has(id))map.set(id,{id,type:r.type,date:r.date,sources:[]});
+      map.get(id).sources.push(r);
+    }
+  }
+  const matches=[];
+  for(const [country,map] of grouped){
+    const events=[...map.values()];
+    for(const a of events.filter(x=>x.type===first)){
+      for(const b of events.filter(x=>x.type===second)){
+        const gap=(Date.parse(b.date)-Date.parse(a.date))/86400000;
+        if(a===b||gap<0||gap>days||(!gap&&(!same||(first===second&&a.id>b.id))))continue;
+        matches.push({country,gap,a,b});
+      }
+    }
+  }
+  matches.sort((a,b)=>a.gap-b.gap||a.country.localeCompare(b.country));
+  output.textContent=matches.length+" pairs · "+new Set(matches.map(x=>x.country)).size+" countries · "+skipped+" records excluded without exact dates";
+  save.disabled=!matches.length;
+  save.onclick=()=>downloadLocal("wwam-timing.json",JSON.stringify({release:manifest.release_id,first,second,days,same,matches}));
+  for(const {country,gap,a,b} of matches){
+    const box=node("details","");
+    box.append(node("summary",(countries[country]?.name||country)+" · "+a.date+" / "+b.date+" · "+(gap?gap+" days":"same day")));
+    for(const r of [...a.sources,...b.sources])box.append(evidenceRow(r.title,r.label,r.url,r.source));
+    area.append(box);
+  }
+  saved();
+}
+for(const id of ["seqFirst","seqSecond"]){
+  for(const type of ["Coup","Emergency","Repression","Resistance","Office","Law","Constitution","Donation","Disclosure","Control","Election","Lineage"])$(id).add(new Option(type,type));
+  $(id).onchange=sequenceSearch;
+}
+$("seqSecond").value="Repression";
+$("sequence").ontoggle=$("seqSame").onchange=$("seqDays").oninput=sequenceSearch;
+let linkTimer;
+function pauseLinks(){clearInterval(linkTimer);linkTimer=null;}
+document.addEventListener("visibilitychange",pauseLinks);
 function relationshipPaths(){
+  pauseLinks();
   if(!$("relationPaths").open||!recordCache)return;
   const adjacency=new Map(), edges=new Map(), root=$("pathRoot");
   function link(from,relation,to,r){
@@ -1336,6 +1393,8 @@ function relationshipPaths(){
     if(r.donor)link(r.donor,"donated "+r.currency+" "+r.donations,r.recipient,r);
     if(r.payer)link(r.payer,"disclosure "+r.currency+" "+r.amount,r.recipient,r);
   }
+  const slider=$("linkTime");
+  let years=[];
   const prior=root.value;
   root.replaceChildren();
   for(const name of [...adjacency.keys()].sort())root.add(new Option(name,name));
@@ -1343,12 +1402,17 @@ function relationshipPaths(){
   function draw(){
     const area=$("pathRows"), seen=new Set(), displayed=[];
     area.replaceChildren();
-    const start=root.value;
-    function visit(name,depth,parent){
+    const start=root.value, through=years[Number(slider.value)]||"";
+    $("linkYear").textContent=through||"unknown";
+    slider.setAttribute("aria-valuetext",through||"unknown");
+    const chart=$("linkChart");
+    chart.replaceChildren(node("strong",start));
+    function visit(name,depth,parent,branch){
       const list=node("ul","");
       for(const id of adjacency.get(name)||[]){
         if(seen.has(id))continue;
         const edge=edges.get(id);
+        if(edge.date.slice(0,4)>through)continue;
         if(depth===2&&(edge.from===start||edge.to===start))continue;
         seen.add(id);
         displayed.push(edge);
@@ -1357,22 +1421,65 @@ function relationshipPaths(){
         box.append(node("summary",edge.date+" · "+edge.from+" → "+edge.relation+" → "+edge.to+" · sources "+edge.sources.length));
         for(const r of edge.sources)box.append(evidenceRow(r.title,r.label,r.url,r.source));
         const button=node("button","Start from "+next);
-        button.onclick=()=>{root.value=next;draw();root.focus();};
+        button.onclick=()=>{root.value=next;resetYears();root.focus();};
         box.append(button);
         row.append(box);
-        if(depth<Number($("pathDepth").value))visit(next,2,row);
+        const twig=node("div","");
+        const jump=node("button",(edge.from===name?"→ ":"← ")+next);
+        jump.setAttribute("aria-label","Open evidence for "+edge.from+" "+edge.relation+" "+edge.to+" "+edge.date);
+        jump.onclick=()=>{
+          pauseLinks();
+          for(let ancestor=box;ancestor;ancestor=ancestor.parentElement)if(ancestor.tagName==="DETAILS")ancestor.open=true;
+          box.querySelector("summary").focus();
+        };
+        twig.append(node("small",edge.date+" · "+edge.relation),jump);
+        branch.append(twig);
+        if(depth<Number($("pathDepth").value))visit(next,2,row,twig);
         list.append(row);
       }
       if(list.childElementCount)parent.append(list);
     }
-    visit(start,1,area);
+    visit(start,1,area,chart);
     if(!displayed.length)area.textContent="No linked evidence loaded.";
     $("pathSave").disabled=!displayed.length;
-    $("pathSave").onclick=()=>downloadLocal("wwam-relationships.json",JSON.stringify({release:manifest.release_id,start,displayed},null,2));
+    $("pathSave").onclick=()=>downloadLocal("wwam-relationships.json",JSON.stringify({release:manifest.release_id,start,through,depth:Number($("pathDepth").value),displayed},null,2));
     saved();
   }
-  root.onchange=$("pathDepth").onchange=draw;
-  draw();
+  function resetYears(){
+    pauseLinks();
+    const dates=new Set();
+    for(const id of adjacency.get(root.value)||[]){
+      const direct=edges.get(id), year=direct.date.slice(0,4);
+      dates.add(year);
+      if($("pathDepth").value==="2"){
+        const neighbor=direct.from===root.value?direct.to:direct.from;
+        for(const other of adjacency.get(neighbor)||[]){
+          const y=edges.get(other).date.slice(0,4);
+          if(y>year)dates.add(y);
+        }
+      }
+    }
+    years=[...dates].sort();
+    slider.max=Math.max(0,years.length-1);
+    slider.value=slider.max;
+    slider.disabled=$("linkPlay").disabled=years.length<2;
+    draw();
+  }
+  root.onchange=$("pathDepth").onchange=resetYears;
+  slider.oninput=()=>{pauseLinks();draw();};
+  $("linkStop").onclick=pauseLinks;
+  $("linkLatest").onclick=()=>{pauseLinks();slider.value=slider.max;draw();};
+  $("linkPlay").onclick=()=>{
+    pauseLinks();
+    if(slider.value===slider.max)slider.value=0;
+    draw();
+    linkTimer=setInterval(()=>{
+      slider.stepUp();
+      draw();
+      if(slider.value===slider.max)pauseLinks();
+    },2000);
+  };
+  resetYears();
 }
 $("relationPaths").ontoggle=relationshipPaths;
 function offices(){
@@ -1616,7 +1723,7 @@ $("dossier").ontoggle=dossiers;
 $("dossierCountry").onchange=timeline;
 function timeline(){
   if(!countries)return;
-  if(!recordCache || recordCache.library!==library || recordCache.network!==network){recordCache=buildRecords();showRegistry();contests();offices();relationshipPaths();}
+  if(!recordCache || recordCache.library!==library || recordCache.network!==network){recordCache=buildRecords();showRegistry();contests();offices();relationshipPaths();sequenceSearch();}
   const ids=[...new Set([$("left").value,$("right").value])];
   const kind=$("recordKind").value, q=$("recordQuery").value.trim().toLowerCase();
   const all=$("recordScope").value==="all";

@@ -15,3 +15,13 @@ article{padding:16px 0;border-top:1px solid #325063}article a{display:block;font
 #evidence details,.record{border-top:1px solid #365368;padding:14px 0;overflow-wrap:anywhere}
 .record p,.first,.second{margin:6px 0}
 #series button,.record button{margin:6px 8px 6px 0}
+
+#linkChart{margin:16px 0;padding:12px;background:#091623;border-radius:10px}
+#linkChart strong{color:#efbd79}
+#linkChart div{border-inline-start:2px solid #51748b;padding:8px 0 4px 14px;margin-inline-start:5px}
+#linkChart button{display:block;background:#143646;color:#98eada;text-align:start;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+#linkChart button:hover{background:#214659}
+#linkChart small{display:block}
+#pathRows ul{padding-inline-start:16px}
+#relationPaths select,#sequence select,#sequence input[type=number]{min-width:0;max-width:100%}
+#relationPaths button,#sequence button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
