@@ -1399,6 +1399,16 @@ function relationshipPaths(){
     if(r.donor)link(r.donor,"donated "+r.currency+" "+r.donations,r.recipient,r);
     if(r.payer)link(r.payer,"disclosure "+r.currency+" "+r.amount,r.recipient,r);
   }
+  function sourceKey(value){
+    try{
+      const u=new URL(value);
+      u.hash="";
+      for(const key of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(key))u.searchParams.delete(key);
+      u.searchParams.sort();
+      return u.href;
+    }catch{return "";}
+  }
+  for(const edge of edges.values())edge.linkCount=new Set(edge.sources.map(s=>sourceKey(s.url)).filter(Boolean)).size;
   const slider=$("linkTime");
   let years=[];
   const prior=root.value;
@@ -1418,6 +1428,7 @@ function relationshipPaths(){
       for(const id of adjacency.get(name)||[]){
         if(seen.has(id))continue;
         const edge=edges.get(id);
+        if($("linkMinimum").value==="2"&&edge.linkCount<2)continue;
         if(edge.date.slice(0,4)>through)continue;
         if(depth===2&&(edge.from===start||edge.to===start))continue;
         seen.add(id);
@@ -1425,7 +1436,7 @@ function relationshipPaths(){
         const row=node("li",""), box=node("details","");
         const next=edge.from===name?edge.to:edge.from;
         box.append(node("summary",edge.date+" · "+edge.from+" → "+edge.relation+" → "+edge.to+" · sources "+edge.sources.length));
-        if(new Set(edge.sources.map(s=>s.url).filter(Boolean)).size===1)box.firstChild.append(" · single link");
+        if(edge.linkCount===1)box.firstChild.append(" · single link");
         for(const r of edge.sources)box.append(evidenceRow(r.title,r.label,r.url,r.source));
         const button=node("button","Start from "+next);
         button.onclick=()=>{root.value=next;resetYears();root.focus();};
@@ -1447,11 +1458,11 @@ function relationshipPaths(){
       if(list.childElementCount)parent.append(list);
     }
     visit(start,1,area,chart);
-    if(!displayed.length)area.textContent="No linked evidence loaded.";
+    if(!displayed.length)area.textContent="No relationships match the current filters.";
     const endpoints=new Set(displayed.flatMap(e=>[e.from,e.to]));
-    const urls=new Set(displayed.flatMap(e=>e.sources.map(s=>s.url)).filter(Boolean));
-    const evidence={entities:endpoints.size,relationships:displayed.length,distinctLinks:urls.size,
-      singleLink:displayed.filter(e=>new Set(e.sources.map(s=>s.url).filter(Boolean)).size===1).length};
+    const urls=new Set(displayed.flatMap(e=>e.sources.map(s=>sourceKey(s.url))).filter(Boolean));
+    const evidence={filter:$("linkMinimum").value==="2"?"multiple links":"all",entities:endpoints.size,relationships:displayed.length,distinctLinks:urls.size,
+      singleLink:displayed.filter(e=>e.linkCount===1).length};
     $("networkEvidence").textContent=evidence.entities+" entities · "+evidence.relationships+" relationships · "+evidence.distinctLinks+" distinct source links · "+evidence.singleLink+" relationships with one source link. Different URLs may share an origin.";
     $("pathSave").disabled=!displayed.length;
     $("pathSave").onclick=()=>downloadLocal("wwam-relationships.json",JSON.stringify({release:manifest.release_id,start,through,depth:Number($("pathDepth").value),evidence,displayed},null,2));
@@ -1478,7 +1489,7 @@ function relationshipPaths(){
     draw();
   }
   root.onchange=$("pathDepth").onchange=resetYears;
-  slider.oninput=()=>{pauseLinks();draw();};
+  $("linkMinimum").onchange=slider.oninput=()=>{pauseLinks();draw();};
   $("linkStop").onclick=pauseLinks;
   $("linkLatest").onclick=()=>{pauseLinks();slider.value=slider.max;draw();};
   $("linkPlay").onclick=()=>{
@@ -1788,7 +1799,21 @@ function dossiers(){
       release:manifest.release_id,generated:manifest.generated,code,title,missing,
       counts:Object.fromEntries(types),offices,officeStatus:leaders?.status,records
     },null,2));
-    area.append(download);
+    const citations=node("button","Download "+code+" cited chronology (.txt)");
+    citations.disabled=!records.length;
+    citations.onclick=()=>{
+      const links=new Map();
+      const lines=[title+" ("+code+")","WWAM release "+manifest.release_id,
+        "Selected records. Missing entries do not establish absence.",
+        "Unavailable at export: "+(missing.join(", ")||"none reported"),""];
+      for(const r of [...records].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"))){
+        if(r.url&&!links.has(r.url))links.set(r.url,links.size+1);
+        lines.push(r.title+" "+(r.url?"["+links.get(r.url)+"]":"[no link]"),r.label,"");
+      }
+      lines.push("Source links",...[...links].map(([url,n])=>"["+n+"] "+url));
+      downloadLocal("wwam-"+code+"-chronology.txt",lines.join("\n"));
+    };
+    area.append(download,citations);
     for(const [type,count] of [...types].sort((a,b)=>b[1]-a[1])){
       const button=node("button",code+" · "+type+" ("+count+")");
       button.onclick=()=>{
