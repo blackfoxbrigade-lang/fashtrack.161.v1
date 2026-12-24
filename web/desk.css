@@ -37,3 +37,12 @@ article{padding:16px 0;border-top:1px solid #325063}article a{display:block;font
 #custodyGrid th:first-child{width:17%}
 #custodyGrid td,#custodyGrid th{font-size:clamp(12px,3.4vw,16px);padding:8px 2px}
 #custodySources{margin-top:12px}
+
+@media(max-width:640px){
+  header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  header nav a{display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere;margin:0}
+  header nav a:first-child{margin-right:0}
+  #custodyGrid th:first-child{position:sticky;left:0;background:#102338;z-index:1}
+  #custodyGrid td{min-width:5rem}
+  #dossier button,#links select{max-width:100%;white-space:normal;min-height:44px}
+}

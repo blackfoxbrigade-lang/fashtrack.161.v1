@@ -28,4 +28,4 @@ class ResearchRelease(unittest.TestCase):
             self.assertIs(type(row["detained"]), int)
             self.assertGreaterEqual(row["detained"], 0)
             self.assertTrue(row["url"].startswith("https://cpj.org/"))
-        self.assertGreaterEqual(len(editions), 45)
+        self.assertGreaterEqual(len(editions), 50)

@@ -27,3 +27,18 @@ class Recovery(unittest.TestCase):
         self.assertTrue(health[0]["ok"])
         self.assertEqual(health[0]["skipped_already_done"], 1)
         self.assertEqual(len(done), 2)
+
+    @patch("pipeline.sources.parse_gkg")
+    @patch("pipeline.sources.http_get")
+    def test_stale_index_then_recovery(self, get, parse):
+        get.side_effect = lambda url, **kw: "19700101000000.gkg.csv.zip" if url.endswith(".txt") else b""
+        done = set()
+        _, health = fetch_gdelt_files({"gkg_slices": 1}, 9000, done)
+        self.assertTrue(health[0]["index_fallback"])
+        self.assertFalse(health[0]["ok"])
+        self.assertFalse(done)
+        get.side_effect = lambda url, **kw: "19700101021500.gkg.csv.zip" if url.endswith(".txt") else b"data"
+        parse.return_value = []
+        _, health = fetch_gdelt_files({"gkg_slices": 1}, 9000, done)
+        self.assertTrue(health[0]["ok"])
+        self.assertEqual(done, {"19700101021500"})

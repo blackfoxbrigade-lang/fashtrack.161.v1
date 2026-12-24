@@ -2179,5 +2179,228 @@
     "reportYear": 2020,
     "detained": 0,
     "eventKey": "CPJ-USA-2020"
+  },
+  {
+    "id": "archive:TUR:Press:2017:2017",
+    "jurisdiction": "TUR",
+    "category": "Press detention",
+    "date": "2017-12-01",
+    "title": "Journalists imprisoned for their work · TUR · 2017",
+    "summary": "CPJ December 1 census · at least 73 journalists · 2017 report · detaining authority, not nationality",
+    "publisher": "Committee to Protect Journalists",
+    "url": "https://cpj.org/2017/12/record-number-of-jailed-journalists-for-second-yea/",
+    "censusYear": 2017,
+    "reportYear": 2017,
+    "detained": 73,
+    "eventKey": "CPJ-TUR-2017"
+  },
+  {
+    "id": "archive:CHN:Press:2017:2017",
+    "jurisdiction": "CHN",
+    "category": "Press detention",
+    "date": "2017-12-01",
+    "title": "Journalists imprisoned for their work · CHN · 2017",
+    "summary": "CPJ December 1 census · 41 journalists · 2017 report · detaining authority, not nationality",
+    "publisher": "Committee to Protect Journalists",
+    "url": "https://cpj.org/2017/12/record-number-of-jailed-journalists-for-second-yea/",
+    "censusYear": 2017,
+    "reportYear": 2017,
+    "detained": 41,
+    "eventKey": "CPJ-CHN-2017"
+  },
+  {
+    "id": "archive:EGY:Press:2017:2017",
+    "jurisdiction": "EGY",
+    "category": "Press detention",
+    "date": "2017-12-01",
+    "title": "Journalists imprisoned for their work · EGY · 2017",
+    "summary": "CPJ December 1 census · 20 journalists · 2017 report · detaining authority, not nationality",
+    "publisher": "Committee to Protect Journalists",
+    "url": "https://cpj.org/2017/12/record-number-of-jailed-journalists-for-second-yea/",
+    "censusYear": 2017,
+    "reportYear": 2017,
+    "detained": 20,
+    "eventKey": "CPJ-EGY-2017"
+  },
+  {
+    "id": "archive:TUR:Press:2018:2018",
+    "jurisdiction": "TUR",
+    "category": "Press detention",
+    "date": "2018-12-01",
+    "title": "Journalists imprisoned for their work · TUR · 2018",
+    "summary": "CPJ December 1 census · at least 68 journalists · 2018 report · detaining authority, not nationality",
+    "publisher": "Committee to Protect Journalists",
+    "url": "https://cpj.org/2018/12/hundreds-of-jailed-journalists-the-new-norm-cpj-ce/?noamp=mobile",
+    "censusYear": 2018,
+    "reportYear": 2018,
+    "detained": 68,
+    "eventKey": "CPJ-TUR-2018"
+  },
+  {
+    "id": "archive:CHN:Press:2018:2019",
+    "jurisdiction": "CHN",
+    "category": "Press detention",
+    "date": "2018-12-01",
+    "title": "Journalists imprisoned for their work · CHN · 2018",
+    "summary": "CPJ December 1 census · at least 47 journalists · 2019 report · detaining authority, not nationality",
+    "publisher": "Committee to Protect Journalists",
+    "url": "https://cpj.org/2019/03/journalists-jailed-china-censored/",
+    "censusYear": 2018,
+    "reportYear": 2019,
+    "detained": 47,
+    "eventKey": "CPJ-CHN-2018"
+  },
+  {
+    "id": "archive:NOR:UNSG:1946",
+    "jurisdiction": "NOR",
+    "category": "Office",
+    "date": "1946",
+    "title": "Trygve Lie",
+    "summary": "UN Secretary-General · 1946–1952 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Trygve Lie",
+    "profileId": "NOR-unsg",
+    "edge": [
+      "Trygve Lie",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:SWE:UNSG:1953",
+    "jurisdiction": "SWE",
+    "category": "Office",
+    "date": "1953",
+    "title": "Dag Hammarskjöld",
+    "summary": "UN Secretary-General · 1953–1961 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Dag Hammarskjöld",
+    "profileId": "SWE-unsg",
+    "edge": [
+      "Dag Hammarskjöld",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:MMR:UNSG:1961",
+    "jurisdiction": "MMR",
+    "category": "Office",
+    "date": "1961",
+    "title": "U Thant",
+    "summary": "UN Secretary-General · 1961–1971 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "U Thant",
+    "profileId": "MMR-unsg",
+    "edge": [
+      "U Thant",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:AUT:UNSG:1972",
+    "jurisdiction": "AUT",
+    "category": "Office",
+    "date": "1972",
+    "title": "Kurt Waldheim",
+    "summary": "UN Secretary-General · 1972–1981 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Kurt Waldheim",
+    "profileId": "AUT-unsg",
+    "edge": [
+      "Kurt Waldheim",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:PER:UNSG:1982",
+    "jurisdiction": "PER",
+    "category": "Office",
+    "date": "1982",
+    "title": "Javier Pérez de Cuéllar",
+    "summary": "UN Secretary-General · 1982–1991 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Javier Pérez de Cuéllar",
+    "profileId": "PER-unsg",
+    "edge": [
+      "Javier Pérez de Cuéllar",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:EGY:UNSG:1992",
+    "jurisdiction": "EGY",
+    "category": "Office",
+    "date": "1992",
+    "title": "Boutros Boutros-Ghali",
+    "summary": "UN Secretary-General · 1992–1996 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Boutros Boutros-Ghali",
+    "profileId": "EGY-unsg",
+    "edge": [
+      "Boutros Boutros-Ghali",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:GHA:UNSG:1997",
+    "jurisdiction": "GHA",
+    "category": "Office",
+    "date": "1997",
+    "title": "Kofi Annan",
+    "summary": "UN Secretary-General · 1997–2006 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Kofi Annan",
+    "profileId": "GHA-unsg",
+    "edge": [
+      "Kofi Annan",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:KOR:UNSG:2007",
+    "jurisdiction": "KOR",
+    "category": "Office",
+    "date": "2007",
+    "title": "Ban Ki-moon",
+    "summary": "UN Secretary-General · 2007–2016 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "Ban Ki-moon",
+    "profileId": "KOR-unsg",
+    "edge": [
+      "Ban Ki-moon",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
+  },
+  {
+    "id": "archive:PRT:UNSG:2017",
+    "jurisdiction": "PRT",
+    "category": "Office",
+    "date": "2017",
+    "title": "António Guterres",
+    "summary": "UN Secretary-General · term began in 2017 · country denotes origin only",
+    "publisher": "United Nations Dag Hammarskjöld Library",
+    "url": "https://ask.un.org/faq/14625",
+    "person": "António Guterres",
+    "profileId": "PRT-unsg",
+    "edge": [
+      "António Guterres",
+      "began serving as Secretary-General of",
+      "United Nations"
+    ]
   }
 ]

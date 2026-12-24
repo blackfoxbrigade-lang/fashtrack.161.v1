@@ -400,7 +400,7 @@ async function release(page, mods) {
   await desk.route("**/data/archive_registered.json",r=>r.fulfill({body:turnoutFixture}));
   const regimesFixture=JSON.stringify({fetched:1700000000,countries:{CAN:{2000:0,2001:1,2003:3},DEU:{2001:3,2002:1},CHL:{1972:2,1973:0}}});
   await desk.route("**/data/archive_regime.json",r=>r.fulfill({body:regimesFixture}));
-  const reviewFixture=JSON.stringify({items:[{id:"test",title:"Example headline",verdict:"courts"}]});
+  const reviewFixture=JSON.stringify({items:[{id:"test",title:"Example headline",verdict:"courts"},{id:"test2",title:"Ｅxample HEADLINE！",verdict:"press"}]});
   await desk.route("**/data/review_sample.json",r=>r.fulfill({body:reviewFixture}));
   const partiesFixture=JSON.stringify({url:"https://example.org/data",sha256:"fixture",fetched:1700000000,
     rows:[["CAN","2001-01-01","1","Demo","D","Demo","parliament","12","0","0","10"],
@@ -429,6 +429,7 @@ async function release(page, mods) {
   await desk.selectOption("#shiftSpan","1");
   await desk.click("#studyShifts");
   await desk.waitForSelector("#shiftView .pivot");
+  ok((await desk.innerText("#shiftView")).includes("years observed"),"transition completeness");
   ok(await desk.locator("#shiftView tbody tr").count()===3 && (await desk.innerText("#shiftView")).includes("0.000"),"relative window preserves zero");
   ok((await desk.innerText("#shiftView")).includes("−1 to 0: —"),"no change computed with missing endpoint");
   await desk.selectOption("#shiftB","CHL");
@@ -482,7 +483,7 @@ async function release(page, mods) {
   await desk.selectOption("#custodyCode","CHN");
   ok(await desk.isDisabled("#custodyDownload"),"no revision matches");
   await desk.uncheck("#custodyChanges");
-  ok(await desk.locator("#custodySources details").count()===8,"eight China observations");
+  ok(await desk.locator("#custodySources details").count()===10,"ten China observations");
   await desk.selectOption("#custodyPeer","MMR");
   ok((await desk.innerText("#custodyGrid")).includes("43 (Δ -7)") && (await desk.innerText("#custodyGrid")).includes("42 (Δ +16)"),"paired census changes");
   await desk.selectOption("#custodyPeer","");
@@ -501,6 +502,9 @@ async function release(page, mods) {
   await desk.click("#turnout > summary");
   await desk.click("#dossier summary");
   const [chronFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN cited chronology/}).click()]);
+  const [risFile]=await Promise.all([desk.waitForEvent("download"),desk.getByRole("button",{name:/Download CAN sources/}).click()]);
+  const risText=fs.readFileSync(await risFile.path(),"utf8");
+  ok(risText.includes("TY  - ELEC")&&risText.includes("UR  - https://")&&risText.includes("ER  -"),"RIS source export");
   const chronText=fs.readFileSync(await chronFile.path(),"utf8");
   ok(chronText.includes("WWAM release")&&chronText.includes("[1] https://"),"cited chronology export");
   await desk.getByRole("button",{name:/^CAN · Party result/}).click();
@@ -529,6 +533,7 @@ async function release(page, mods) {
   await desk.click("#startSample");
   await desk.waitForSelector("#relevant");
   ok(!(await desk.innerText("#reviewCard")).includes("courts"),"blind headline review");
+  ok((await desk.innerText("#repeatHint")).includes("2 similar"),"Unicode headline overlap");
   await desk.click("#relevant");
   await desk.click("#undoLabel");
   ok(await desk.innerText("#reviewHeadline")==="Example headline","review undo");
@@ -548,6 +553,10 @@ async function release(page, mods) {
   await desk.click("#relationPaths > summary");
   const oldSize=desk.viewportSize();
   await desk.setViewportSize({width:360,height:780});
+  await desk.selectOption("#pathRoot","United Nations");
+  ok((await desk.innerText("#pathRows")).includes("Kofi Annan"),"UN leadership links");
+  await desk.selectOption("#linkMinimum","hosts");
+  ok(!(await desk.innerText("#pathRows")).includes("Kofi Annan"),"single host excluded");
   await desk.selectOption("#linkMinimum","2");
   ok(!(await desk.innerText("#pathRows")).includes("single link"),"filter single-link relationships");
   await desk.selectOption("#linkMinimum","1");
@@ -570,7 +579,8 @@ async function release(page, mods) {
   await desk.click("#relationPaths > summary");
   await desk.click("#officeHistory > summary");
   await desk.locator("#roleList summary").first().click();
-  ok(await desk.locator("#roleList .record a[href]").count()===13,"role histories link to sources");
+  ok(await desk.locator('#roleList .record a[href]:not([href="https://ask.un.org/faq/14625"])').count()===13,"role histories link to sources");
+  ok(await desk.locator('#roleList .record a[href="https://ask.un.org/faq/14625"]').count()===9,"nine UN office histories link to the UN register");
   await desk.click("#officeHistory > summary");
   await desk.click("#contests > summary");
   await desk.selectOption("#contestCountry","BRA");
@@ -658,6 +668,10 @@ async function release(page, mods) {
   const draftPath=await file.path(), draft=JSON.parse(fs.readFileSync(draftPath,"utf8"));
   ok(draft.refs.length===3 && draft.refs[0].includes("A123") && draft.body==="Research draft","desk: local draft and citations");
   await desk.fill("#working","changed");
+  await desk.fill("#body","Review https://example.org/?token=private");
+  await desk.click("#protect");
+  ok((await desk.innerText("#notice")).includes("private links")&&!await desk.inputValue("#reviewKey"),"review check before encryption");
+  await desk.fill("#body","Research draft");
   const [protectedFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#protect")]);
   const protectedPath=await protectedFile.path();
   const secret=await desk.inputValue("#reviewKey");
