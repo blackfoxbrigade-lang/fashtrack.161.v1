@@ -479,8 +479,8 @@ async function release(page, mods) {
   ok(await desk.inputValue("#hub")==="DEU","network: navigate through a registered firm");
   await desk.waitForSelector("#custodyGrid td");
   const [censusCsv]=await Promise.all([desk.waitForEvent("download"),desk.click("#custodyCsv")]);
-  const csvRows=fs.readFileSync(await censusCsv.path(),"utf8").trim().split("\r\n");
-  ok(csvRows.length>=143&&csvRows.filter(row=>row.includes("Occupied Palestinian Territories")).length===3,"combined counts kept separate");
+  const censusRows=fs.readFileSync(await censusCsv.path(),"utf8").trim().split("\r\n");
+  ok(censusRows.length>=143&&censusRows.filter(row=>row.includes("Occupied Palestinian Territories")).length===3,"combined counts kept separate");
   await desk.check("#custodyChanges");
   ok(await desk.locator("#combinedCensus").count()===0,"combined geography excluded from revision filters");
   ok(await desk.locator("#custodyGrid tbody tr").count()===1 && (await desk.innerText("#custodyGrid")).includes("29 / 30"),"CPJ revisions retained");
