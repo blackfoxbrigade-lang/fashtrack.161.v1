@@ -663,6 +663,10 @@ async function release(page, mods) {
   }
   await desk.locator("#write summary").first().click();
   await desk.fill("#comments","Check this source");
+  const outbound=[];
+  const recordRequest=()=>outbound.push(true);
+  await desk.context().setOffline(true);
+  desk.on("request",recordRequest);
   const [returnFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#sealFeedback")]);
   const sealedPath=await returnFile.path(), envelope=JSON.parse(fs.readFileSync(sealedPath,"utf8"));
   const responseKey=await desk.inputValue("#feedbackKey");
@@ -681,12 +685,23 @@ async function release(page, mods) {
   await desk.fill("#feedbackKey",responseKey);
   await desk.setInputFiles("#readFeedback",sealedPath);
   await desk.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("encrypted · Revise · Check this source"));
+  const reverseIv=crypto.randomBytes(12);
+  const writer=crypto.createCipheriv("aes-256-gcm",Buffer.from(responseKey,"base64"),reverseIv);
+  const wire=Buffer.concat([writer.update(JSON.stringify({...feedbackData,comments:"Révision reçue"}),"utf8"),writer.final(),writer.getAuthTag()]);
+  await desk.setInputFiles("#readFeedback",{name:"feedback.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({
+    format:"wwam-protected-feedback-1",iv:reverseIv.toString("base64"),data:wire.toString("base64")
+  }))});
+  await desk.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("Révision reçue"));
+  ok(true,"browser reads Node feedback with multilingual text");
   await desk.fill("#body","Different draft");
-  ok(!(await desk.innerText("#feedback")).includes("Check this source"),"stale feedback cleared after edit");
+  ok((await desk.innerText("#feedback")).includes("Manuscript changed"),"stale feedback cleared after edit");
   await desk.setInputFiles("#readFeedback",sealedPath);
   await desk.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("different manuscript"));
   await desk.fill("#body","Research draft");
   await desk.click("#clearFeedbackKey");
+  desk.off("request",recordRequest);
+  await desk.context().setOffline(false);
+  ok(!outbound.length,"offline feedback exchange makes no page requests");
   await desk.locator("#write summary").filter({hasText:"Plain text export"}).click();
   const [responseFile]=await Promise.all([desk.waitForEvent("download"),desk.click("#giveFeedback")]);
   await desk.setInputFiles("#readFeedback",await responseFile.path());
