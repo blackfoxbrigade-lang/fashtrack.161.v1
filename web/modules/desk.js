@@ -498,7 +498,7 @@ function saved() {
     const remove = node("button", "Remove source " + (i + 1));
     remove.onclick = () => {
       if (!confirm("Remove this source and renumber the list? Check references in your text afterwards.")) return;
-      refs.splice(i, 1);
+      refs.splice(i, 1); invalidateFeedback();
       changed = true;
       saved();
     };
@@ -516,7 +516,7 @@ function cite(ref) {
   const b = node("button", "Cite in draft");
   b.dataset.ref = ref;
   b.onclick = () => {
-    if (!refs.includes(ref)) refs.push(ref);
+    if (!refs.includes(ref)) { refs.push(ref); invalidateFeedback(); }
     changed = true;
     saved();
   };
@@ -525,7 +525,10 @@ function cite(ref) {
 function words() {
   $("words").textContent = ($("body").value.match(/\S+/gu) || []).length + " words in manuscript";
 }
-fields.forEach(k => $(k).oninput = () => { changed = true; words(); });
+function invalidateFeedback(){
+  if($("feedback").textContent.startsWith("Matched at import"))$("feedback").textContent="Manuscript changed. Check the feedback file again.";
+}
+fields.forEach(k => $(k).oninput = () => { changed = true; words(); if(k!=="author")invalidateFeedback(); });
 window.addEventListener("beforeunload", e => {
   if (changed) { e.preventDefault(); e.returnValue = true; }
 });
@@ -559,29 +562,77 @@ function downloadLocal(name,body){
 $("bibliography").onclick=()=>downloadLocal("wwam-bibliography.txt",refs.map((v,i)=>"["+(i+1)+"] "+v).join("\n\n"));
 $("working").oninput=()=>{changed=true;};
 $("comments").oninput=()=>{changed=true;};
+function manuscriptSnapshot(){
+  return JSON.stringify([$("title").value,$("abstract").value,$("body").value,$("notes").value,refs]);
+}
 async function draftDigest(){
-  const body=JSON.stringify([$("title").value,$("abstract").value,$("body").value,$("notes").value,refs]);
+  const body=manuscriptSnapshot();
   const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(body));
   return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
 }
-$("giveFeedback").onclick=async()=>{
-  const comments=$("comments").value.trim();
-  if(!comments||!$("body").value.trim()||comments.length>50000){$("feedback").textContent="Add manuscript text and 1–50,000 comment characters.";return;}
+async function sealLocal(bytes,format){
+  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes);
+  const secret=encode64(new Uint8Array(await crypto.subtle.exportKey("raw",key)));
+  return {secret,packet:JSON.stringify({format,iv:encode64(iv),data:encode64(new Uint8Array(data))})};
+}
+async function exportFeedback(protectedCopy){
+  const comments=$("comments").value.trim(),status=$("feedback"),field=$("feedbackKey");
+  if(!comments||!$("body").value.trim()||comments.length>50000){status.textContent="Add manuscript text and 1–50,000 comment characters.";return;}
+  if(protectedCopy&&field.value){status.textContent="Save the current feedback key and clear it first.";return;}
   const decision=$("decision").value;
-  downloadLocal("wwam-feedback.json",JSON.stringify({format:"wwam-feedback-1",decision,comments,digest:await draftDigest()},null,2));
+  $("sealFeedback").disabled=$("giveFeedback").disabled=true;
+  try{
+    const body=JSON.stringify({format:"wwam-feedback-1",decision,comments,digest:await draftDigest()});
+    if(protectedCopy){
+      const sealed=await sealLocal(new TextEncoder().encode(body),"wwam-protected-feedback-1");
+      if(field.value){status.textContent="Feedback key changed. Save and clear it first.";return;}
+      field.type="password";
+      $("showFeedbackKey").textContent="Show feedback key";
+      field.value=sealed.secret;
+      downloadLocal("wwam-feedback-encrypted.json",sealed.packet);
+      status.textContent="Encrypted feedback prepared. Save the feedback key separately.";
+    }else{
+      downloadLocal("wwam-feedback.json",body);
+      status.textContent="Unencrypted feedback prepared.";
+    }
+  }catch{status.textContent="Unable to prepare feedback. No automatic plain text fallback.";}
+  finally{$("sealFeedback").disabled=$("giveFeedback").disabled=false;}
+}
+$("sealFeedback").onclick=()=>exportFeedback(true);
+$("giveFeedback").onclick=()=>exportFeedback(false);
+function hideFeedbackKey(){
+  $("feedbackKey").type="password";
+  $("showFeedbackKey").textContent="Show feedback key";
+}
+$("showFeedbackKey").onclick=()=>{
+  if($("feedbackKey").type==="text")hideFeedbackKey();
+  else{$("feedbackKey").type="text";$("showFeedbackKey").textContent="Hide feedback key";}
 };
+$("clearFeedbackKey").onclick=()=>{$("feedbackKey").value="";hideFeedbackKey();};
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    hideFeedbackKey();
+    $("reviewKey").type="password";
+    $("reveal").textContent="Show key";
+  }
+});
 $("readFeedback").onchange=async e=>{
   const f=e.target.files[0];
   if(!f)return;
   e.target.value="";
   try{
     if(f.size>500000)throw Error();
-    const d=JSON.parse(await f.text());
+    let d=JSON.parse(await f.text());
+    const encrypted=d.format==="wwam-protected-feedback-1";
+    if(encrypted)d=await unlock(d,"feedbackKey");
     if(d.format!=="wwam-feedback-1"||typeof d.comments!=="string"||d.comments.length>50000||
       ![...$("decision").options].some(o=>o.value===d.decision))throw Error();
-    if(d.digest!==await draftDigest())throw Error();
-    $("feedback").textContent="Matched at import · "+d.decision+" · "+d.comments;
-  }catch{$("feedback").textContent="Invalid feedback or different manuscript version.";}
+    const snapshot=manuscriptSnapshot();
+    if(d.digest!==await draftDigest()||snapshot!==manuscriptSnapshot())throw Error();
+    $("feedback").textContent="Matched at import · "+(encrypted?"encrypted":"plain text")+" · "+d.decision+" · "+d.comments;
+  }catch{$("feedback").textContent="Invalid feedback, wrong feedback key or different manuscript version.";}
 };
 const encode64=bytes=>{
   let str="";
@@ -616,17 +667,18 @@ $("protect").onclick=async()=>{
     for(const k of fields)draft[k]=k==="author"?"":$(k).value;
     const bytes=new TextEncoder().encode(JSON.stringify(draft));
     if(!draft.body.trim()||bytes.length>3500000||refs.length>2000)throw Error();
-    const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]);
-    const iv=crypto.getRandomValues(new Uint8Array(12));
-    const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes);
-    $("reviewKey").value=encode64(new Uint8Array(await crypto.subtle.exportKey("raw",key)));
-    downloadLocal("wwam-protected.json",JSON.stringify({format:"wwam-protected-1",iv:encode64(iv),data:encode64(new Uint8Array(data))}));
+    const sealed=await sealLocal(bytes,"wwam-protected-1");
+    if($("reviewKey").value){$("notice").textContent="Review key changed. Save and clear it first.";return;}
+    $("reviewKey").type="password";
+    $("reveal").textContent="Show key";
+    $("reviewKey").value=sealed.secret;
+    downloadLocal("wwam-protected.json",sealed.packet);
     $("notice").textContent="Save the key separately before leaving. Use Restore with the key to open this file.";
   }catch{$("notice").textContent="Could not encrypt. Check browser support, manuscript text and size (3.5 MB, 2,000 sources).";}
   finally{$("protect").disabled=false;}
 };
-async function unlock(packet){
-  const raw=decode64($("reviewKey").value.trim()),iv=decode64(packet.iv);
+async function unlock(packet,field="reviewKey"){
+  const raw=decode64($(field).value.trim()),iv=decode64(packet.iv);
   if(raw.length!==32||iv.length!==12)throw Error();
   const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,decode64(packet.data));

@@ -144,10 +144,14 @@
 <h3 id="saved" aria-live="polite">Sources · 0</h3><ol id="refs"></ol><p id="words"></p>
 <details><summary>Editorial review · local only</summary><p>Private intake is closed. Do not upload drafts to public issue trackers. Review copies omit the byline. Check text and links for identifying details before sharing.</p>
 <p>Local checks flag email addresses, private link parameters and repeated bylines. They cannot guarantee anonymity.</p><button id="review">Check draft for review</button>
-<h3>Exchange review notes</h3><p>Open the editable review copy, then download feedback for that manuscript. The recipient can load the feedback against the matching draft. The fingerprint checks the content version only. Files are unencrypted and reviewer identity is unverified.</p>
+<h3>Exchange review notes</h3><p>Open the editable review copy, then download feedback for that manuscript. The recipient can load the feedback against the matching draft. The fingerprint checks the content version only. Choose encrypted feedback for a protected file. The recommendation and comments are tied to this manuscript version. Reviewer identity remains unverified.</p>
 <label>Recommendation<select id="decision"><option>Revise</option><option>Ready for editorial review</option><option>Hold</option></select></label>
-<label>Reviewer comments<textarea id="comments" rows="4"></textarea></label>
-<button id="giveFeedback">Download feedback</button><label>Check feedback file<input type="file" id="readFeedback" accept=".json"></label><p id="feedback" role="status"></p><p id="checks" role="status"></p></details>
+<label>Reviewer comments<textarea id="comments" rows="4" maxlength="50000" autocomplete="off" spellcheck="false"></textarea></label>
+<button id="sealFeedback">Download encrypted feedback</button>
+<p>Only the recommendation, comments and manuscript fingerprint go into the encrypted file. Check comments for identifying details. Save this separate feedback key before closing the page. Share it through a different trusted channel. WWAM cannot recover it.</p>
+<label>Feedback key · enter before checking encrypted feedback<input type="password" autocomplete="off" spellcheck="false" id="feedbackKey"></label>
+<button id="showFeedbackKey">Show feedback key</button><button id="clearFeedbackKey">Clear feedback key</button>
+<details><summary>Plain text export</summary><p>Anyone with this file can read the comments and decision.</p><button id="giveFeedback">Download unencrypted feedback</button></details><label>Check feedback file<input type="file" id="readFeedback" accept=".json"></label><p id="feedback" role="status"></p><p id="checks" role="status"></p></details>
 <details><summary>Investigation workspace</summary><p>Editable copies include the selected countries, historical series, year ranges, timeline query and private research notes. Restore opens those settings against the current release. Downloaded files are unencrypted. Review copies exclude workspace settings and private notes.</p><label>Investigation name<input id="caseName" maxlength="120"></label>
 <button id="bookmark">Save current timeline filters</button>
 <p>Save an editable copy to keep these searches. Reopening uses the current data. Use the filtered evidence download to preserve the original results.</p>

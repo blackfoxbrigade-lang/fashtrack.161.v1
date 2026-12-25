@@ -52,3 +52,7 @@ Please do not post details of a vulnerability in a public issue. Use GitHub's pr
 Each release lists the SHA-256 of every dataset (`data/release.json`); the page checks them before switching to a new
 release. A state guard stops a run from saving state that would lose archived records, and a daily workflow keeps
 30 days of backups and proves they restore (docs/RUNBOOK.md, part G).
+
+## Contributor files
+
+[Local exchange procedure and independent review scope](docs/CONTRIBUTOR_REVIEW.md). Private intake remains closed. Browser and Node interoperability checks are automated engineering evidence only.
