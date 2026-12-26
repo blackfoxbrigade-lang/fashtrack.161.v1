@@ -56,3 +56,5 @@ release. A state guard stops a run from saving state that would lose archived re
 ## Contributor files
 
 [Local exchange procedure and independent review scope](docs/CONTRIBUTOR_REVIEW.md). Private intake remains closed. Browser and Node interoperability checks are automated engineering evidence only.
+
+[Independent assessment request, proposed access controls and incident exercise](docs/INDEPENDENT_ASSESSMENT.md)

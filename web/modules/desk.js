@@ -614,6 +614,7 @@ $("clearFeedbackKey").onclick=()=>{$("feedbackKey").value="";hideFeedbackKey();}
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     hideFeedbackKey();
+    maskWorkspaceKey();
     $("reviewKey").type="password";
     $("reveal").textContent="Show key";
   }
@@ -684,11 +685,40 @@ async function unlock(packet,field="reviewKey"){
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,decode64(packet.data));
   return JSON.parse(new TextDecoder().decode(plain));
 }
-function save(editable,review=false) {
+function buildDraft(editable,review=false) {
   const draft = { format: "wwam-draft-1", refs };
   for (const k of fields) draft[k] = $(k).value;
   if(review)draft.author="";
   else if(editable)draft.workspace={searches,release:manifest?.release_id||"",...Object.fromEntries(settings.map(k=>[k,$(k).value]))};
+  return draft;
+}
+function maskWorkspaceKey(){
+  $("workspaceKey").type="password";
+  $("showWorkspaceKey").textContent="Show workspace key";
+}
+$("showWorkspaceKey").onclick=()=>{
+  if($("workspaceKey").type==="text")maskWorkspaceKey();
+  else{$("workspaceKey").type="text";$("showWorkspaceKey").textContent="Hide workspace key";}
+};
+$("forgetWorkspaceKey").onclick=()=>{$("workspaceKey").value="";maskWorkspaceKey();};
+$("lockWorkspace").onclick=async()=>{
+  const field=$("workspaceKey"), button=$("lockWorkspace"), notice=$("notice");
+  if(field.value){notice.textContent="Save and clear the existing workspace key first.";return;}
+  button.disabled=true;
+  try{
+    const bytes=new TextEncoder().encode(JSON.stringify(buildDraft(true)));
+    if(bytes.length>3500000||refs.length>2000)throw Error();
+    const sealed=await sealLocal(bytes,"wwam-workspace-1");
+    if(field.value){notice.textContent="Workspace key changed. Save and clear it first.";return;}
+    maskWorkspaceKey();
+    field.value=sealed.secret;
+    downloadLocal("wwam-workspace-encrypted.json",sealed.packet);
+    notice.textContent="Encrypted backup requested. Save your workspace key separately and verify recovery.";
+  }catch{notice.textContent="Backup failed. Check browser support and size limits (3.5 MB, 2,000 sources). No plain text fallback.";}
+  finally{button.disabled=false;}
+};
+function save(editable,review=false) {
+  const draft=buildDraft(editable,review);
   const body = editable ? JSON.stringify(draft, null, 2) :
     [draft.title, draft.author, draft.abstract, draft.body, draft.notes, "Sources",
       ...refs.map((s,i) => "[" + (i+1) + "] " + s)].join("\n\n");
@@ -708,7 +738,10 @@ $("file").onchange = async e => {
   try {
     if (f.size > 5000000) throw Error();
     let d = JSON.parse(await f.text());
-    if(d.format==="wwam-protected-1")d=await unlock(d);
+    if(d.format==="wwam-workspace-1"){
+      d=await unlock(d,"workspaceKey");
+      if(!d.workspace||!Array.isArray(d.workspace.searches))throw Error();
+    }else if(d.format==="wwam-protected-1")d=await unlock(d);
     if (d.format !== "wwam-draft-1" || !fields.every(k => typeof d[k] === "string") ||
         !Array.isArray(d.refs) || d.refs.length > 2000 || !d.refs.every(x => typeof x === "string")) throw Error();
     if (changed && !confirm("Replace the current draft and sources?")) return;
@@ -734,7 +767,7 @@ $("file").onchange = async e => {
     }
     saved(); words(); changed = true;
     $("notice").textContent = "Draft restored on this device.";
-  } catch { $("notice").textContent = "Unable to restore. Check the review key or choose a WWAM draft JSON up to 5 MB and 2,000 sources."; }
+  } catch { $("notice").textContent = "Unable to restore. Check the workspace or review key, or choose a WWAM draft JSON up to 5 MB and 2,000 sources."; }
 };
 let manifest, countries, leaders, reports = [], renderId = 0, shown = 15;
 const metric = { score:"Overall score", baseline:"Baseline", adjustment:"Event adjustment", violence:"Political violence",
