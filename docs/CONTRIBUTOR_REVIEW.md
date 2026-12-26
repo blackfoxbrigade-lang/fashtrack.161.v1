@@ -28,3 +28,9 @@ The automated scenario uses a synthetic manuscript and Chromium with service wor
 ## Decision record
 
 The independent reviewer should deliver a private report identifying their independence, reviewed commit, scope exclusions, evidence, findings, owners, remediation and retest results. Record a dated decision and the residual risks accepted by the operator. A new hosted intake service requires its own architecture and deployment assessment. Passing CI grants no permission to accept sensitive submissions.
+
+## Personal recovery drill
+
+Use fictional notes and sources. Download an encrypted workspace and keep the workspace key apart from the file. Verify that an unrelated key leaves unsaved text unchanged. Restore with the workspace key on a trusted test device. Compare author, draft, citations, private notes and saved searches. Confirm the selected release separately because the archive may change. The workspace excludes review feedback and keys. Clear the key fields and dispose of test downloads when done.
+
+Never give a reviewer the personal recovery file. For the independent review request and operational controls see the [assessment brief](INDEPENDENT_ASSESSMENT.md).
