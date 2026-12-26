@@ -164,6 +164,14 @@
 <button id="reveal">Show key</button><button id="clearKey">Clear key</button>
 <button id="editionReceipt">Download revision receipt</button>
 <p>Receipts identify the reviewed text and source list by fingerprint. They do not verify authorship or publish the work.</p>
-<button id="download">Download manuscript (.txt)</button> <button id="backup">Save editable copy (.json)</button>
-<label>Restore an editable copy from this device<input type="file" id="file" accept=".json"></label><p id="notice" role="status"></p></section>
+<h3>Personal workspace backup</h3>
+<p>For your own recovery only. Includes byline, draft, references, private notes and saved search settings. Excludes reviewer feedback, keys and underlying datasets. Never send this backup for editorial review.</p>
+<button id="lockWorkspace">Download encrypted workspace</button>
+<label>Workspace key · save separately and enter before restoring<input id="workspaceKey" type="password" autocomplete="off" spellcheck="false"></label>
+<button id="showWorkspaceKey">Show workspace key</button>
+<button id="forgetWorkspaceKey">Clear workspace key</button>
+<p>WWAM cannot recover lost keys. Check your backup on another trusted device before discarding the original.</p>
+<h3>Unencrypted exports</h3>
+<button id="download">Download manuscript (.txt)</button> <button id="backup">Save unencrypted editable copy (.json)</button>
+<label>Restore a workspace, draft or review from this device<input type="file" id="file" accept=".json"></label><p id="notice" role="status"></p></section>
 </main></body></html>
