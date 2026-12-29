@@ -695,7 +695,7 @@ function status() {
   if (D.gen && hs && hs !== "HEALTHY") msg += ` · <a href="#/data" class="up hlink">${esc(hs[0] + hs.slice(1).toLowerCase())}</a>: ${esc((D.health.reasons || [])[0] || "")}`;
   else if (D.gen && degraded) msg += ` · ${failed} of ${src.length} sources failed in the last run`;
   if (REL.updating) msg = "Updating… " + msg;
-  bar.className = "bar " + cls; bar.innerHTML = msg + (retry ? ` <button type="button" id="retry">Retry</button>` : "");
+  bar.className = "bar " + cls; bar.innerHTML = '<strong class="beta">Public beta</strong> ' + msg + (retry ? ` <button type="button" id="retry">Retry</button>` : "");
   const b = $("#retry"); if (b) b.onclick = () => refresh(true);
 }
 window.addEventListener("online", () => { REL.offline = false; refresh(true) });

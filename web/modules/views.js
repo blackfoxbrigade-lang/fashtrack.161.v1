@@ -84,6 +84,20 @@ function cmpPage() {
   if (new Set(conf).size > 1 && conf.some(x => x === "low" || x === "none")) warn.push("Coverage differs a lot between these countries: differences in event adjustment may reflect how much reporting reaches WWAM rather than events.");
   if (cs.some(([, c]) => !chg(c))) warn.push("Trend comparisons need at least 7 days of comparable observations.");
   $("#cmpwarn").innerHTML = warn.length ? `<div class="note"><b>Read with care.</b> ${warn.map(esc).join(" ")}</div>` : "";
+  const copy = $("#cmpcopy"), result = $("#cmpresult");
+  result.textContent = "";
+  copy.disabled = cs.length < 2;
+  copy.onclick = async () => {
+    const url = new URL(location.pathname, location.origin);
+    url.hash = "/compare/" + cs.map(([id]) => id).join(",");
+    const handler = copy.onclick;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      if (copy.onclick === handler) result.textContent = "Copied";
+    } catch {
+      if (copy.onclick === handler) result.textContent = url.href;
+    }
+  };
   $("#cmpcsv").onclick = () => { const csv = [["measure", ...cs.map(([id]) => id)].join(","), ...rows.map(([l, f]) => [l, ...cs.map(([id, c]) => f(c, id))].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))].join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "wwam-compare-" + cs.map(x => x[0]).join("-") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) };
   loadArchive().then(({ idx, days }) => {
