@@ -20,7 +20,7 @@ releases; removing or renaming a listed field is a breaking change recorded in t
 | Path | Content |
 |---|---|
 | `data/countries.json` | Country scores |
-| `data/events.json` | Recent classified stories (30 days) |
+| `data/events.json` | Up to 600 eligible clusters worldwide from the past 14 days, newest first. Equal timestamps sort by ID. |
 | `data/places.json` | Provinces/states and cities with a local score |
 | `data/entities.json` | Human-reviewed group and public-figure profiles |
 | `data/activity.json` | Stories per day and category, 30 days |

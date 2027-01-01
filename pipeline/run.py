@@ -48,6 +48,14 @@ from .store import Store
 from .util import HttpCache, load_json, log, save_json
 
 
+def recent_public_events(events, now):
+    """Select newest first after consolidation, independently of storage order."""
+    eligible = (e for e in events if e.get("publish", True) is True
+                and e["type"] not in ("drop", "unreviewed", "candidate")
+                and now - 14 * 86400 <= e["ts"] <= now)
+    return sorted(eligible, key=lambda e: (-e["ts"], e["id"]))[:600]
+
+
 def place_records(events, gaz, now, cfg):
     ids = {p for e in events if e.get("publish", True) for p in e.get("places", [])}
     out = []
@@ -337,7 +345,7 @@ def run(args):
     for eid, lst in fups.items():
         for f in lst:
             earlier.setdefault(f["id"], []).append(eid)
-    pub = [e for e in st.events if e.get("publish", True) and e["type"] not in ("drop", "unreviewed") and e["ts"] >= now - 14 * 86400][:600]
+    pub = recent_public_events(st.events, now)
     events_out = [{"id": e["id"], "ts": e["ts"], "iso3": e["iso3"], "places": e.get("places", []), "type": e["type"], "sev": e["sev"],
                    "title": e["title"], "url": e["url"], "source": e["source"], "n_src": len(e["domains"]),
                    "n_articles": e.get("articles", 1), "n_syndicated": len(e.get("syndicated", [])), "ideo": e.get("ideo", []),
