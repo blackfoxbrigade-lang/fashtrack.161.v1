@@ -342,9 +342,13 @@ async function release(page, mods) {
   await pg.selectOption("#ovsel", "institutions"); await pg.waitForTimeout(200);
   ok(/Institution watch, 30 days/.test(await txt("#legend")) && /4\+/.test(await txt("#legend")), "institution watch map layer");
   // map playback over archived days (three days served for this check; the fixture build has one)
-  { const fx = JSON.parse(require("fs").readFileSync(require("path").join(site, "data/archive/2026-12.json"), "utf8")), d0 = Object.keys(fx.days)[0], snap = fx.days[d0];
+  { // Read the generated month, then rebase the three simulated playback days together.
+    const readFixture = url => JSON.parse(require("fs").readFileSync(require("path").join(site, url), "utf8"));
+    const index = readFixture("data/archive.json");
+    const month = index.months.find(entry => entry.days.includes(index.last));
+    const snap = readFixture(month.url).days[index.last];
     const mk = (d, k) => ({ ...snap, date: d, countries: Object.fromEntries(Object.entries(snap.countries).map(([c, v]) => [c, [Math.min(100, v[0] + k), ...v.slice(1)]])) });
-    const days = { "2026-12-01": mk("2026-12-01", 30), "2026-12-02": mk("2026-12-02", 10), [d0]: snap };
+    const days = { "2026-12-01": mk("2026-12-01", 30), "2026-12-02": mk("2026-12-02", 10), "2026-12-03": mk("2026-12-03", 0) };
     await pg.route(/data\/archive\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ months: [{ month: "2026-12", url: "data/archive/2026-12.json" }] }) }));
     await pg.route(/data\/archive\/2026-12\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ month: "2026-12", days }) }));
     await pg.evaluate(() => { ARCH = null; HIST = null });
