@@ -97,6 +97,7 @@ class IngestionTests(unittest.TestCase):
 class AIPassBudgetTest(unittest.TestCase):
     def test_unjudged_candidates_are_dropped_when_time_runs_out(self):
         import json
+        from unittest.mock import patch
 
         from pipeline import nli, run
 
@@ -120,8 +121,11 @@ class AIPassBudgetTest(unittest.TestCase):
                 items = [{"title": f"Turkey: {w} in the capital draws questions", "url": f"https://x{i}.example/a", "ts": 1797600000 + i,
                           "source": f"x{i}.example"} for i, w in enumerate(["opposition gathering", "regime statement", "media regulator move"])]
                 json.dump(items, open(os.path.join(d, "fx.json"), "w"))
-                run.main(["--fixture", os.path.join(d, "fx.json"), "--out", os.path.join(d, "out", "data"), "--state", os.path.join(d, "st"),
-                          "--config", os.path.join(d, "cfg.json"), "--entities", os.path.join(root, "config", "entities.json")])
+                # Freeze only the orchestrator clock so these candidates never age out of the 14-day export.
+                with patch.object(run, "time") as clock:
+                    clock.time.return_value = max(item["ts"] for item in items) + 60
+                    run.main(["--fixture", os.path.join(d, "fx.json"), "--out", os.path.join(d, "out", "data"), "--state", os.path.join(d, "st"),
+                              "--config", os.path.join(d, "cfg.json"), "--entities", os.path.join(root, "config", "entities.json")])
                 meta = json.load(open(os.path.join(d, "out", "data", "meta.json")))
                 self.assertEqual(Fake.calls[0][1], cfg["nli"]["time_budget_s"])
                 self.assertEqual(meta["counts"]["nli_judged"], 1)
